@@ -5,4 +5,8 @@
  */
 export { default as AnimatedList } from "./AnimatedList";
 export { default as CountUp } from "./CountUp";
+export { default as GlideSelect } from "./GlideSelect";
+export { default as PulseHeart } from "./PulseHeart";
+export { default as RubberSegment } from "./RubberSegment";
 export { default as SplitText } from "./SplitText";
+export { default as Stepper } from "./Stepper";
