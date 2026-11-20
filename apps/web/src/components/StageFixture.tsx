@@ -401,6 +401,7 @@ function MatchdayTable({
 					<Badge variant="outline">{matchday.items.length} partidos</Badge>
 				</div>
 				<Button
+					className="whitespace-nowrap"
 					variant="ghost"
 					size="sm"
 					icon={CalendarClock}
@@ -418,13 +419,17 @@ function MatchdayTable({
 			<Table className="mt-2">
 				<TableHeader>
 					<TableRow>
-						<TableHead className="w-12">#</TableHead>
-						<TableHead>Partido</TableHead>
-						{hasGroupColumn && <TableHead>Grupo</TableHead>}
-						<TableHead>Fecha y hora</TableHead>
-						<TableHead>Sede y cancha</TableHead>
-						<TableHead>Estado</TableHead>
-						<TableHead className="text-right">Acciones</TableHead>
+						<TableHead className="w-12 whitespace-nowrap">#</TableHead>
+						<TableHead className="whitespace-nowrap">Partido</TableHead>
+						{hasGroupColumn && (
+							<TableHead className="whitespace-nowrap">Grupo</TableHead>
+						)}
+						<TableHead className="whitespace-nowrap">Fecha y hora</TableHead>
+						<TableHead className="whitespace-nowrap">Sede y cancha</TableHead>
+						<TableHead className="whitespace-nowrap">Estado</TableHead>
+						<TableHead className="text-right whitespace-nowrap">
+							Acciones
+						</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -496,7 +501,10 @@ function MatchdayTable({
 									)}
 								</TableCell>
 								<TableCell>
-									<Badge variant={matchStatusBadgeVariant(status)}>
+									<Badge
+										variant={matchStatusBadgeVariant(status)}
+										className="whitespace-nowrap"
+									>
 										{MATCH_STATUS_LABELS[status] ?? status}
 									</Badge>
 								</TableCell>
@@ -516,6 +524,7 @@ function MatchdayTable({
 											className="no-underline"
 										>
 											<Button
+												className="whitespace-nowrap"
 												variant="outline"
 												size="sm"
 												icon={ExternalLink}

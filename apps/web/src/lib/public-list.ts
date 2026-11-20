@@ -7,3 +7,10 @@ export function normalizePage(value: unknown): number | undefined {
 	const page = Number(value);
 	return Number.isInteger(page) && page > 1 ? page : undefined;
 }
+
+/** Filtro de texto libre de una lista pública: string no vacío o nada.
+ * Un filtro inválido en la URL se ignora, no rompe (mismo idiom que
+ * `readSearch` de /matches). */
+export function normalizeFilterText(value: unknown): string | undefined {
+	return typeof value === "string" && value ? value : undefined;
+}

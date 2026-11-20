@@ -1,4 +1,4 @@
-import { queryKeys, unwrap } from "@sports/api-client";
+import { type Player, queryKeys, unwrap } from "@sports/api-client";
 import {
 	ArrowRight,
 	Card,
@@ -10,20 +10,36 @@ import {
 	Search,
 	UserRound,
 } from "@sports/ui";
+import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { api } from "../../lib/api";
+import { normalizeFilterText } from "../../lib/public-list";
+
+export interface PlayersSearch {
+	search?: string;
+}
+
+/** Los search params se leen por cast y se sanitizan acá (idiom del repo,
+ * docs/decided.md): un filtro inválido en la URL se ignora, no rompe. */
+function readSearch(raw: Record<string, unknown>): PlayersSearch {
+	return { search: normalizeFilterText(raw.search) };
+}
+
+function queryFilters(search: PlayersSearch) {
+	return search.search ? { search: search.search } : {};
+}
 
 export const Route = createFileRoute("/players/")({
-	loader: async ({ context }) => {
-		const qc = (
-			context as { queryClient: import("@tanstack/react-query").QueryClient }
-		).queryClient;
+	loaderDeps: ({ search }) => readSearch(search as Record<string, unknown>),
+	loader: async ({ context, deps }) => {
+		const qc = (context as { queryClient: QueryClient }).queryClient;
+		const filters = queryFilters(deps);
 		await qc.query({
 			staleTime: "static",
-			queryKey: queryKeys.players.list(),
-			queryFn: () => unwrap(api.players.get({ query: {} as never })),
+			queryKey: queryKeys.players.list(filters),
+			queryFn: () => unwrap(api.players.get({ query: filters })),
 		});
 	},
 	head: () => ({
@@ -33,31 +49,36 @@ export const Route = createFileRoute("/players/")({
 });
 
 function PlayersPage() {
-	const [search, setSearch] = React.useState<string | undefined>(undefined);
-	const [input, setInput] = React.useState("");
+	const navigate = useNavigate();
+	const search = readSearch(Route.useSearch() as Record<string, unknown>);
+	const filters = queryFilters(search);
 
+	const { data } = useSuspenseQuery({
+		queryKey: queryKeys.players.list(filters),
+		queryFn: () => unwrap(api.players.get({ query: filters })),
+	});
+	// Eden entrega unknown (unwrap sin genérico): la API ya validó la
+	// respuesta contra el contrato; acá se nombra con los tipos del esquema.
+	// La cédula y el nacimiento solo llegan a staff (ADR 013); la vista
+	// pública únicamente muestra el nombre.
+	const playersEnvelope = data as { items: Player[]; total: number };
+	const players = playersEnvelope.items;
+
+	// La búsqueda viaja a la URL con debounce: cada tecla no es una
+	// navegación. El input sigue a la URL cuando cambia desde afuera (back).
+	const [input, setInput] = React.useState(search.search ?? "");
+	React.useEffect(() => {
+		setInput(search.search ?? "");
+	}, [search.search]);
 	React.useEffect(() => {
 		const t = setTimeout(() => {
-			setSearch(input || undefined);
+			const next = input || undefined;
+			if (next !== search.search) {
+				void navigate({ to: "/players", search: { search: next } });
+			}
 		}, 300);
 		return () => clearTimeout(t);
 	}, [input]);
-
-	const { data } = useSuspenseQuery({
-		queryKey: queryKeys.players.list(search ? { search } : undefined),
-		queryFn: () =>
-			unwrap(api.players.get({ query: (search ? { search } : {}) as never })),
-	});
-	const players = (
-		data as {
-			items: Array<{
-				id: string;
-				firstName: string;
-				lastName: string;
-			}>;
-			total: number;
-		}
-	).items;
 
 	return (
 		<div className="demo-page space-y-4">
@@ -68,7 +89,8 @@ function PlayersPage() {
 					className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--sea-ink-soft)"
 				/>
 				<Input
-					placeholder="Buscar por apellido…"
+					placeholder="Buscar por nombre o apellido…"
+					aria-label="Buscar por nombre o apellido"
 					value={input}
 					onChange={(e) => setInput(e.target.value)}
 					className="max-w-sm pl-9"
@@ -100,7 +122,11 @@ function PlayersPage() {
 				<EmptyState
 					icon={UserRound}
 					title="No hay jugadores"
-					description="Aún no se publica ningún jugador."
+					description={
+						search.search
+							? "Ningún jugador coincide con la búsqueda."
+							: "Aún no se publica ningún jugador."
+					}
 				/>
 			)}
 		</div>

@@ -1,22 +1,30 @@
 import type { StageFixture } from "@sports/api-client";
 import {
 	Badge,
+	Button,
 	CalendarClock,
 	Card,
+	Clock,
 	DECORATIVE,
 	EmptyState,
+	Field,
 	MATCH_STATUS_LABELS,
 	MapPin,
 	type MatchStatus,
 	Radio,
+	RubberSegment,
+	Select,
 	Swords,
 	Table2,
+	X,
 } from "@sports/ui";
 import { Link } from "@tanstack/react-router";
 import {
+	formatDateKey,
 	formatDay,
 	formatTime,
 	groupByMatchday,
+	localDateKey,
 	matchdayDateLabel,
 	toDate,
 } from "../lib/fixture-date";
@@ -24,22 +32,81 @@ import {
 type FixtureItem = StageFixture["items"][number];
 type GroupOption = { id: string; name: string };
 
+/** Filtros del fixture público: viajan en la URL de la página de etapa.
+ * `day` es el día local del espectador (YYYY-MM-DD), no un instante UTC. */
+export interface FixtureFilters {
+	day?: string;
+	groupId?: string;
+	venueId?: string;
+}
+
+// Hasta esta cantidad de grupos el selector segmentado entra cómodo;
+// con más, un select etiquetado (el control no se desborda).
+const SEGMENT_GROUP_LIMIT = 6;
+
 /**
  * Fixture público de una etapa, agrupado por jornada. La API ya entrega el
- * fixture completo y ordenado; acá solo se agrupa y se muestra la fecha local,
- * la sede y la cancha. Los partidos de llave siguen teniendo su bracket aparte.
+ * fixture completo y ordenado; acá se filtra client-side por día local,
+ * grupo y sede, y se muestra la fecha en la zona del navegador con la zona
+ * visible. Los partidos de llave siguen teniendo su bracket aparte.
  */
 export function PublicFixture({
 	items,
 	groups,
 	roundLabel = "Jornada",
+	filters,
+	onFiltersChange,
 }: {
 	items: FixtureItem[];
 	groups: GroupOption[];
 	roundLabel?: string;
+	filters?: FixtureFilters;
+	onFiltersChange?: (patch: Partial<FixtureFilters>) => void;
 }) {
 	const groupNameById = new Map(groups.map((group) => [group.id, group.name]));
-	const matchdays = groupByMatchday(items);
+
+	// Opciones derivadas del fixture completo: solo días y sedes presentes.
+	const days = Array.from(
+		new Set(
+			items
+				.map((item) => localDateKey(item.scheduledAt))
+				.filter((key): key is string => key !== null),
+		),
+	).sort();
+	const venueById = new Map<string, string>();
+	for (const item of items) {
+		if (item.venue) venueById.set(item.venue.id, item.venue.name);
+	}
+	const venues = Array.from(venueById.entries()).sort((a, b) =>
+		a[1].localeCompare(b[1]),
+	);
+
+	// Un filtro que no existe en este fixture se ignora, no rompe: la URL
+	// puede traer un grupo o una sede de otra etapa (idiom del repo).
+	const day = days.includes(filters?.day ?? "") ? filters?.day : undefined;
+	const groupId = groups.some((g) => g.id === filters?.groupId)
+		? filters?.groupId
+		: undefined;
+	const venueId = venueById.has(filters?.venueId ?? "")
+		? filters?.venueId
+		: undefined;
+	const hasFilters = Boolean(day || groupId || venueId);
+
+	const filtered = items.filter(
+		(item) =>
+			(!day || localDateKey(item.scheduledAt) === day) &&
+			(!groupId || item.groupId === groupId) &&
+			(!venueId || item.venue?.id === venueId),
+	);
+	const matchdays = groupByMatchday(filtered);
+	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+	const clearFilters = () =>
+		onFiltersChange?.({
+			day: undefined,
+			groupId: undefined,
+			venueId: undefined,
+		});
 
 	if (items.length === 0) {
 		return (
@@ -53,6 +120,114 @@ export function PublicFixture({
 
 	return (
 		<div className="space-y-5">
+			{onFiltersChange && (
+				<div className="space-y-3">
+					<div className="flex flex-wrap items-end gap-3">
+						{days.length > 0 && (
+							<Field label="Día" htmlFor="fixture-day" className="min-w-40">
+								<Select
+									id="fixture-day"
+									value={day ?? ""}
+									onChange={(e) =>
+										onFiltersChange({ day: e.target.value || undefined })
+									}
+								>
+									<option value="">Todos los días</option>
+									{days.map((key) => (
+										<option key={key} value={key}>
+											{formatDateKey(key)}
+										</option>
+									))}
+								</Select>
+							</Field>
+						)}
+						{groups.length > 0 &&
+							(groups.length <= SEGMENT_GROUP_LIMIT ? (
+								<div className="flex flex-col gap-1.5">
+									<span className="text-sm font-semibold leading-none text-(--sea-ink)">
+										Grupo
+									</span>
+									<RubberSegment
+										size="sm"
+										aria-label="Filtrar por grupo"
+										items={[
+											{ value: "", label: "Todos" },
+											...groups.map((g) => ({ value: g.id, label: g.name })),
+										]}
+										value={groupId ?? ""}
+										onChange={(value) =>
+											onFiltersChange({ groupId: value || undefined })
+										}
+									/>
+								</div>
+							) : (
+								<Field
+									label="Grupo"
+									htmlFor="fixture-group"
+									className="min-w-40"
+								>
+									<Select
+										id="fixture-group"
+										value={groupId ?? ""}
+										onChange={(e) =>
+											onFiltersChange({ groupId: e.target.value || undefined })
+										}
+									>
+										<option value="">Todos los grupos</option>
+										{groups.map((g) => (
+											<option key={g.id} value={g.id}>
+												{g.name}
+											</option>
+										))}
+									</Select>
+								</Field>
+							))}
+						{venues.length > 0 && (
+							<Field label="Sede" htmlFor="fixture-venue" className="min-w-48">
+								<Select
+									id="fixture-venue"
+									value={venueId ?? ""}
+									onChange={(e) =>
+										onFiltersChange({ venueId: e.target.value || undefined })
+									}
+								>
+									<option value="">Todas las sedes</option>
+									{venues.map(([id, name]) => (
+										<option key={id} value={id}>
+											{name}
+										</option>
+									))}
+								</Select>
+							</Field>
+						)}
+						{hasFilters && (
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={clearFilters}
+								className="gap-1.5"
+							>
+								<X {...DECORATIVE} className="size-3.5" />
+								Limpiar
+							</Button>
+						)}
+					</div>
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<p
+							className="inline-flex items-center gap-1.5 text-xs text-(--sea-ink-soft)"
+							suppressHydrationWarning
+						>
+							<Clock {...DECORATIVE} className="size-3.5 shrink-0" />
+							Horarios en tu zona: {timeZone}
+						</p>
+						{hasFilters && (
+							<Badge variant="outline">
+								{filtered.length} de {items.length} partidos
+							</Badge>
+						)}
+					</div>
+				</div>
+			)}
 			{matchdays.map((matchday) => (
 				<section key={matchday.roundNumber} className="space-y-3">
 					<div className="flex flex-wrap items-center gap-2">
@@ -82,6 +257,26 @@ export function PublicFixture({
 					</div>
 				</section>
 			))}
+			{matchdays.length === 0 && (
+				<EmptyState
+					icon={Swords}
+					title="Sin partidos con esos filtros"
+					description="Prueba con otro día, grupo o sede."
+					action={
+						onFiltersChange ? (
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={clearFilters}
+								className="gap-1.5"
+							>
+								<X {...DECORATIVE} className="size-3.5" />
+								Limpiar filtros
+							</Button>
+						) : undefined
+					}
+				/>
+			)}
 		</div>
 	);
 }
