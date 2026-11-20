@@ -2,29 +2,44 @@ import { queryKeys, unwrap } from "@sports/api-client";
 import {
 	ArrowRight,
 	Badge,
-	CalendarDays,
 	Card,
 	CardContent,
 	CardHeader,
 	CardTitle,
 	DECORATIVE,
-	EDITION_STATUS_LABELS,
 	type EditionStatus,
 	EmptyState,
 	Layers,
+	TournamentHeader,
 	Users,
 } from "@sports/ui";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AdminBreadcrumbs } from "../../components/AdminBreadcrumbs";
 import { StageTypeLabels } from "../../components/SortableStageList";
 import { api } from "../../lib/api";
-import { formatDay } from "../../lib/fixture-date";
 
 // Planteles de la edición completa (todos los equipos con plantel). La clave
 // cuelga del dominio rosters para que la invalidación jerárquica la alcance.
 const editionRostersKey = (editionId: string) =>
 	[...queryKeys.rosters.all(), "byEdition", editionId] as const;
+
+interface EditionRow {
+	id: string;
+	name: string;
+	status: EditionStatus;
+	startDate?: string | null;
+	endDate?: string | null;
+	tournamentId: string;
+}
+
+interface StageRow {
+	id: string;
+	name: string;
+	stageType: keyof typeof StageTypeLabels;
+	sequenceOrder: number;
+}
 
 export const Route = createFileRoute("/editions/$editionId")({
 	loader: async ({ context, params }) => {
@@ -35,6 +50,7 @@ export const Route = createFileRoute("/editions/$editionId")({
 			queryFn: () =>
 				unwrap(api.tournaments.editions({ editionId: params.editionId }).get()),
 		});
+		const editionRow = edition as EditionRow;
 		await Promise.all([
 			qc.query({
 				staleTime: "static",
@@ -55,6 +71,21 @@ export const Route = createFileRoute("/editions/$editionId")({
 							.editions({ editionId: params.editionId })
 							.rosters.get(),
 					),
+			}),
+			// El encabezado público nombra el torneo y su deporte: la edición
+			// ya trae el tournamentId, el catálogo de deportes es público.
+			qc.query({
+				staleTime: "static",
+				queryKey: queryKeys.tournaments.detail(editionRow.tournamentId),
+				queryFn: () =>
+					unwrap(
+						api.tournaments({ tournamentId: editionRow.tournamentId }).get(),
+					),
+			}),
+			qc.query({
+				staleTime: "static",
+				queryKey: queryKeys.sports.list(),
+				queryFn: () => unwrap(api.sports.get({ query: {} })),
 			}),
 		]);
 		return edition;
@@ -85,41 +116,61 @@ function EditionDetailPage() {
 		queryFn: () => unwrap(api.tournaments.editions({ editionId }).stages.get()),
 	});
 
-	const edition = editionData as {
+	const edition = editionData as EditionRow;
+	const stagesEnvelope = stagesData as { items: StageRow[]; total: number };
+	const stages = stagesEnvelope.items;
+
+	const { data: tournamentData } = useSuspenseQuery({
+		queryKey: queryKeys.tournaments.detail(edition.tournamentId),
+		queryFn: () =>
+			unwrap(api.tournaments({ tournamentId: edition.tournamentId }).get()),
+	});
+	const tournament = tournamentData as {
 		id: string;
 		name: string;
-		status: EditionStatus;
-		startDate?: string | null;
-		endDate?: string | null;
+		sportId: string;
 	};
-	const stagesEnvelope = stagesData as {
-		items: Array<{
-			id: string;
-			name: string;
-			stageType: keyof typeof StageTypeLabels;
-			sequenceOrder: number;
-		}>;
-		total: number;
+	const { data: sportsData } = useSuspenseQuery({
+		queryKey: queryKeys.sports.list(),
+		queryFn: () => unwrap(api.sports.get({ query: {} })),
+	});
+	const sportsEnvelope = sportsData as {
+		items: Array<{ id: string; name: string }>;
 	};
-	const stages = stagesEnvelope.items;
+	const sportName = sportsEnvelope.items.find(
+		(s) => s.id === tournament.sportId,
+	)?.name;
+
+	const chain = [
+		{ label: tournament.name, to: `/tournaments/${tournament.id}` },
+		{ label: edition.name },
+	];
+	// La cadena viaja por search a las páginas hijas: etapa y equipo no
+	// tienen GET single con contexto en la API (idiom del repo).
+	const chainSearch = {
+		editionId,
+		tournamentId: edition.tournamentId,
+	};
 
 	return (
 		<div className="demo-page space-y-6">
-			<div>
-				<h1 className="demo-title">{edition.name}</h1>
-				<div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-(--sea-ink-soft)">
-					<Badge variant="secondary">
-						{EDITION_STATUS_LABELS[edition.status]}
-					</Badge>
-					<span className="inline-flex items-center gap-1.5">
-						<CalendarDays {...DECORATIVE} className="size-3.5 shrink-0" />
-						{edition.startDate
-							? formatDay(edition.startDate)
-							: "Sin fecha de inicio"}
-						{edition.endDate && ` – ${formatDay(edition.endDate)}`}
-					</span>
-				</div>
-			</div>
+			<AdminBreadcrumbs pieces={chain} />
+			<TournamentHeader
+				tournament={{
+					id: tournament.id,
+					name: tournament.name,
+					sportId: tournament.sportId,
+					sportName: sportName ?? "Deporte",
+				}}
+				edition={{
+					id: edition.id,
+					name: edition.name,
+					status: edition.status,
+					startDate: edition.startDate,
+					endDate: edition.endDate,
+				}}
+			/>
+			<h1 className="demo-title">{edition.name}</h1>
 
 			<div>
 				<h2 className="demo-section-title mb-3">Etapas</h2>
@@ -129,6 +180,7 @@ function EditionDetailPage() {
 							key={s.id}
 							to="/stages/$stageId"
 							params={{ stageId: s.id }}
+							search={chainSearch}
 							className="no-underline"
 						>
 							<Card className="p-4 hover:border-(--lagoon-deep)">
@@ -156,7 +208,11 @@ function EditionDetailPage() {
 				)}
 			</div>
 
-			<RosterSection editionId={editionId} stages={stages} />
+			<RosterSection
+				editionId={editionId}
+				tournamentId={edition.tournamentId}
+				stages={stages}
+			/>
 		</div>
 	);
 }
@@ -174,9 +230,11 @@ interface EditionRosterItem {
 
 function RosterSection({
 	editionId,
+	tournamentId,
 	stages,
 }: {
 	editionId: string;
+	tournamentId: string;
 	stages: Array<{ id: string; name: string }>;
 }) {
 	const { data } = useSuspenseQuery({
@@ -216,6 +274,7 @@ function RosterSection({
 							<Link
 								to="/stages/$stageId"
 								params={{ stageId: firstStage.id }}
+								search={{ editionId, tournamentId }}
 								className="inline-flex items-center gap-1.5 text-sm font-bold text-(--lagoon-deep) no-underline underline-offset-4 hover:underline"
 							>
 								Ver la etapa
@@ -233,6 +292,7 @@ function RosterSection({
 									<Link
 										to="/teams/$teamId"
 										params={{ teamId: team.id }}
+										search={{ editionId, tournamentId }}
 										className="no-underline hover:underline"
 									>
 										{team.name}

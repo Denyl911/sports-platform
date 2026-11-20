@@ -31,12 +31,17 @@ export interface StandingsTableProps
 	rows: StandingRow[];
 	caption?: string;
 	highlightTeamIds?: string[];
+	/** Nombre del equipo como enlace: la vista pública lo lleva a la ficha
+	 * del equipo; el paquete UI no conoce el router, así que el caller
+	 * inyecta el nodo (p. ej. un Link de TanStack). */
+	renderTeamName?: (team: { id: string; name: string }) => React.ReactNode;
 }
 
 export function StandingsTable({
 	rows,
 	caption,
 	highlightTeamIds,
+	renderTeamName,
 	className,
 	...props
 }: StandingsTableProps) {
@@ -62,7 +67,7 @@ export function StandingsTable({
 					{caption}
 				</div>
 			)}
-			<Table>
+			<Table className="tabular-nums">
 				<TableHeader>
 					<TableRow>
 						<TableHead className="w-10">#</TableHead>
@@ -112,7 +117,11 @@ export function StandingsTable({
 											<span className="flex h-6 w-6 items-center justify-center rounded-full border border-(--line) bg-(--chip-bg) text-[10px] font-black">
 												{r.team.name.slice(0, 2).toUpperCase()}
 											</span>
-											<span className="font-semibold">{r.team.name}</span>
+											{renderTeamName ? (
+												renderTeamName(r.team)
+											) : (
+												<span className="font-semibold">{r.team.name}</span>
+											)}
 										</div>
 									</TableCell>
 									<TableCell className="text-center">{r.played}</TableCell>

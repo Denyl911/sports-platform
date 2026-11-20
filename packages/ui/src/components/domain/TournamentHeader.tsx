@@ -32,6 +32,14 @@ export const EDITION_STATUS_LABELS: Record<EditionStatus, string> = {
 	cancelled: "Cancelada",
 };
 
+// Fechas de la edición en español (Intl, no toLocaleDateString del motor):
+// el paquete UI no importa los helpers de la web, así que el formato vive acá.
+const EDITION_DAY_FORMAT = new Intl.DateTimeFormat("es-AR", {
+	day: "numeric",
+	month: "short",
+	year: "numeric",
+});
+
 export interface TournamentHeaderProps
 	extends React.HTMLAttributes<HTMLDivElement> {
 	tournament: {
@@ -50,7 +58,9 @@ export interface TournamentHeaderProps
 	stage?: {
 		id: string;
 		name: string;
-		stageType?: string;
+		/** Etiqueta del formato ya traducida por el caller (el paquete UI
+		 * no conoce los enums del dominio): "Liguilla", no "round_robin". */
+		stageTypeLabel?: string;
 		sequenceOrder?: number;
 	} | null;
 	group?: { id: string; name: string } | null;
@@ -107,9 +117,9 @@ export function TournamentHeader({
 						<CalendarDays {...DECORATIVE} className="size-3.5" />
 						{edition.name}{" "}
 						{edition.startDate &&
-							`· ${new Date(edition.startDate).toLocaleDateString()}`}
+							`· ${EDITION_DAY_FORMAT.format(new Date(edition.startDate))}`}
 						{edition.endDate &&
-							` – ${new Date(edition.endDate).toLocaleDateString()}`}
+							` – ${EDITION_DAY_FORMAT.format(new Date(edition.endDate))}`}
 					</span>
 				</p>
 			)}
@@ -118,7 +128,7 @@ export function TournamentHeader({
 					<span className="inline-flex items-center gap-1">
 						<Layers {...DECORATIVE} className="size-3.5" />
 						Etapa {stage.sequenceOrder ?? "—"}: {stage.name}{" "}
-						{stage.stageType && `· ${stage.stageType}`}
+						{stage.stageTypeLabel && `· ${stage.stageTypeLabel}`}
 					</span>
 				</p>
 			)}
