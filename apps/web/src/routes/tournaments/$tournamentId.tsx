@@ -10,12 +10,18 @@ import {
 	EDITION_STATUS_LABELS,
 	type EditionStatus,
 	EmptyState,
+	PulseHeart,
 	TournamentHeader,
 } from "@sports/ui";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { api } from "../../lib/api";
+import {
+	clearFavorite,
+	subscribeFavorite,
+	useFavorite,
+} from "../../lib/favorites";
 import { formatDay } from "../../lib/fixture-date";
 
 export const Route = createFileRoute("/tournaments/$tournamentId")({
@@ -95,6 +101,8 @@ function TournamentDetailPage() {
 		total: number;
 	};
 	const sportName = sportsEnvelope.items.find((s) => s.id === t.sportId)?.name;
+	const favorite = useFavorite();
+	const following = favorite?.id === t.id;
 
 	return (
 		<div className="demo-page space-y-6">
@@ -106,6 +114,21 @@ function TournamentDetailPage() {
 					sportName: sportName ?? "Deporte",
 				}}
 			/>
+			<div className="flex items-center gap-2.5">
+				<PulseHeart
+					liked={following}
+					onChange={(liked) => {
+						if (liked) subscribeFavorite({ id: t.id, name: t.name });
+						else clearFavorite();
+					}}
+					showCount={false}
+					size={36}
+					label={following ? "Dejar de seguir el torneo" : "Seguir el torneo"}
+				/>
+				<span className="text-sm font-semibold text-(--sea-ink)">
+					{following ? "Siguiendo este torneo" : "Seguir este torneo"}
+				</span>
+			</div>
 			<p className="text-sm text-(--sea-ink-soft)">
 				{t.description ?? "Sin descripción"}
 			</p>

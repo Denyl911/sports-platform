@@ -52,7 +52,7 @@ export function Sheet({
 			<div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
 			<div
 				className={cn(
-					"absolute inset-y-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-(--line) bg-[linear-gradient(165deg,var(--surface-strong),var(--surface))] p-5 shadow-[0_24px_48px_rgba(23,58,64,0.25)]",
+					"absolute inset-y-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto overscroll-contain border-(--line) bg-(--card) p-5 shadow-lg",
 					side === "right" ? "right-0 border-l" : "left-0 border-r",
 				)}
 			>

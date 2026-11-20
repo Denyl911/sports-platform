@@ -54,7 +54,7 @@ export function EditDialog({
 			<div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
 			<div
 				className={cn(
-					"relative w-full rounded-2xl border border-(--line) bg-[linear-gradient(165deg,var(--surface-strong),var(--surface))] p-6 shadow-[0_24px_48px_rgba(23,58,64,0.25)]",
+					"relative max-h-[85vh] w-full overflow-y-auto overscroll-contain rounded-xl border border-(--line) bg-(--card) p-6 shadow-lg",
 					wide ? "max-w-2xl" : "max-w-lg",
 				)}
 			>

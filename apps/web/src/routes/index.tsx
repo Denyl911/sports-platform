@@ -12,6 +12,7 @@ import {
 	DECORATIVE,
 	Dumbbell,
 	EmptyState,
+	Heart,
 	MATCH_STATUS_LABELS,
 	MatchCard,
 	Medal,
@@ -24,6 +25,7 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { api } from "../lib/api";
+import { useFavorite } from "../lib/favorites";
 
 type TournamentItem = {
 	id: string;
@@ -76,6 +78,7 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
 	const navigate = useNavigate();
+	const favorite = useFavorite();
 	const { data: tournamentsData } = useSuspenseQuery({
 		queryKey: queryKeys.tournaments.list(),
 		queryFn: () => unwrap(api.tournaments.get({ query: {} })),
@@ -146,6 +149,37 @@ function HomePage() {
 					))}
 				</div>
 			</section>
+
+			{favorite && (
+				<section aria-label="Mi torneo">
+					<Link
+						to="/matches"
+						search={{ tournamentId: favorite.id }}
+						className="no-underline"
+					>
+						<Card className="flex flex-wrap items-center justify-between gap-3 p-4 hover:border-(--lagoon-deep)">
+							<span className="flex items-center gap-3">
+								<Heart
+									{...DECORATIVE}
+									className="size-5 shrink-0 text-(--lagoon)"
+								/>
+								<span>
+									<span className="block text-xs font-bold tracking-widest text-(--sea-ink-soft) uppercase">
+										Mi torneo
+									</span>
+									<span className="block font-semibold text-(--sea-ink)">
+										{favorite.name}
+									</span>
+								</span>
+							</span>
+							<span className="inline-flex items-center gap-1 text-sm font-semibold text-(--lagoon-deep)">
+								Ver fixture
+								<ArrowRight {...DECORATIVE} className="size-4" />
+							</span>
+						</Card>
+					</Link>
+				</section>
+			)}
 
 			<section>
 				<div className="mb-3 flex items-center justify-between">

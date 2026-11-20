@@ -24,18 +24,28 @@ function LoginPage() {
 	const [email, setEmail] = React.useState("");
 	const [password, setPassword] = React.useState("");
 	const [pending, setPending] = React.useState(false);
+	// Tras un login fresco el aterrizaje lo decide onSubmit (según rol); el
+	// efecto solo redirige a quien ya llegaba autenticado a esta página.
+	const freshLogin = React.useRef(false);
 
 	React.useEffect(() => {
-		if (isAuthenticated) navigate({ to: "/" });
+		if (isAuthenticated && !freshLogin.current) navigate({ to: "/" });
 	}, [isAuthenticated, navigate]);
 
 	async function onSubmit(e: React.SyntheticEvent) {
 		e.preventDefault();
 		setPending(true);
 		try {
-			await login(email, password);
+			freshLogin.current = true;
+			const user = await login(email, password);
 			toast.success("Sesión iniciada");
-			navigate({ to: "/admin" });
+			// Sin rol de admin el aterrizaje es la home: un espectador no
+			// tiene nada que hacer en /admin.
+			const admin =
+				user.role === "admin" ||
+				user.role === "organizer" ||
+				user.role === "super_admin";
+			navigate({ to: admin ? "/admin" : "/" });
 		} catch (err: unknown) {
 			toast.error(
 				"No se pudo iniciar sesión",

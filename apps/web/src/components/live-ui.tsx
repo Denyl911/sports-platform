@@ -61,14 +61,16 @@ export function LiveBadge({
 	const StatusIcon = LIVE_STATUS_ICONS[status];
 
 	return (
-		<Badge variant={variant} className="gap-1">
-			{status === "open" ? (
-				<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-(--lagoon-deep)" />
-			) : (
-				<StatusIcon {...DECORATIVE} className="size-3.5" />
-			)}
-			{LIVE_STATUS_LABELS[status]}
-		</Badge>
+		<span aria-live="polite">
+			<Badge variant={variant} className="gap-1">
+				{status === "open" ? (
+					<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-(--lagoon-deep)" />
+				) : (
+					<StatusIcon {...DECORATIVE} className="size-3.5" />
+				)}
+				{LIVE_STATUS_LABELS[status]}
+			</Badge>
+		</span>
 	);
 }
 

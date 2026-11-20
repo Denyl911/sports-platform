@@ -5,6 +5,7 @@ import {
 	DECORATIVE,
 	Dumbbell,
 	Gauge,
+	Heart,
 	House,
 	Info,
 	LogIn,
@@ -22,6 +23,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useAuth } from "../lib/auth";
+import { useFavorite } from "../lib/favorites";
 import LiveTicker from "./LiveTicker";
 import ThemeToggle from "./ThemeToggle";
 
@@ -103,6 +105,7 @@ function MoreMenu() {
 export default function Header() {
 	const { user, isAuthenticated, logout, hasRole } = useAuth();
 	const [menuOpen, setMenuOpen] = React.useState(false);
+	const favorite = useFavorite();
 
 	return (
 		<header className="sticky top-0 z-50 border-b border-(--line) bg-(--header-bg) px-4 backdrop-blur-lg">
@@ -131,6 +134,17 @@ export default function Header() {
 						</Link>
 					))}
 					<MoreMenu />
+					{favorite && (
+						<Link
+							to="/matches"
+							search={{ tournamentId: favorite.id }}
+							className={navLink}
+							title={favorite.name}
+						>
+							<Heart {...DECORATIVE} className="size-4" />
+							Mi torneo
+						</Link>
+					)}
 				</div>
 
 				{/* Móvil: hamburguesa */}
@@ -195,6 +209,15 @@ export default function Header() {
 							onNavigate={() => setMenuOpen(false)}
 						/>
 					))}
+					{favorite && (
+						<SheetLink
+							to="/matches"
+							search={{ tournamentId: favorite.id }}
+							label={`Mi torneo · ${favorite.name}`}
+							icon={Heart}
+							onNavigate={() => setMenuOpen(false)}
+						/>
+					)}
 				</SheetSection>
 				<SheetSection title="Catálogo">
 					{SECONDARY_NAV.map((item) => (
@@ -269,11 +292,13 @@ function SheetSection({
 
 function SheetLink({
 	to,
+	search,
 	label,
 	icon: Icon,
 	onNavigate,
 }: {
 	to: string;
+	search?: Record<string, unknown>;
 	label: string;
 	icon?: LucideIcon;
 	onNavigate: () => void;
@@ -281,6 +306,7 @@ function SheetLink({
 	return (
 		<Link
 			to={to}
+			search={search}
 			onClick={onNavigate}
 			className="flex items-center gap-2 rounded-lg px-3 py-2 text-(--sea-ink-soft) no-underline hover:bg-(--surface) hover:text-(--sea-ink)"
 			activeProps={{
