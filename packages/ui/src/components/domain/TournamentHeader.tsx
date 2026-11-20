@@ -10,6 +10,28 @@ import {
 	Table2,
 } from "../ui/icon";
 
+/**
+ * Estados de una edición: los mismos valores que `editionStatusEnum`
+ * (@sports/db). El paquete UI no importa el contrato, así que la unión vive
+ * aquí; las vistas la consumen para no pintar el enum crudo.
+ */
+export type EditionStatus =
+	| "draft"
+	| "registration"
+	| "in_progress"
+	| "finished"
+	| "archived"
+	| "cancelled";
+
+export const EDITION_STATUS_LABELS: Record<EditionStatus, string> = {
+	draft: "Borrador",
+	registration: "Inscripción",
+	in_progress: "En curso",
+	finished: "Finalizada",
+	archived: "Archivada",
+	cancelled: "Cancelada",
+};
+
 export interface TournamentHeaderProps
 	extends React.HTMLAttributes<HTMLDivElement> {
 	tournament: {
@@ -58,7 +80,9 @@ export function TournamentHeader({
 				{edition && (
 					<Badge variant="outline" className="gap-1">
 						<CalendarDays {...DECORATIVE} className="size-3.5" />
-						{edition.status ?? "edición"}
+						{(edition.status &&
+							EDITION_STATUS_LABELS[edition.status as EditionStatus]) ||
+							"edición"}
 					</Badge>
 				)}
 				{stage && (

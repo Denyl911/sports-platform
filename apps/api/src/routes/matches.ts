@@ -50,7 +50,7 @@ export const matchesRoutes = new Elysia({
 		detail: {
 			summary: "Listar partidos",
 			description:
-				"Lectura pública. Filtros: `stageId`, `groupId`, `tournamentId`, `editionId`, `status`, `from`/`to` (rango ISO sobre `scheduledAt`, ambos inclusive). Paginado con `limit`/`offset`. Retorna `{ items, total }` con `items[].homeTeam`, `items[].awayTeam` y `items[].venue` resueltos (`{ id, name }`, null si aún no se definen).",
+				"Lectura pública. Filtros: `stageId`, `groupId`, `tournamentId`, `editionId`, `venueId`, `status`, `from`/`to` (rango ISO sobre `scheduledAt`, ambos inclusive). Paginado con `limit`/`offset`. Retorna `{ items, total }` con `items[].homeTeam`, `items[].awayTeam` y `items[].venue` resueltos (`{ id, name }`, null si aún no se definen).",
 			tags: ["Matches"],
 		},
 	})
@@ -64,7 +64,7 @@ export const matchesRoutes = new Elysia({
 		detail: {
 			summary: "Obtener partido por ID",
 			description:
-				"Lectura pública. Incluye periodos, eventos, sede y equipos resueltos (`homeTeam`, `awayTeam`, `winnerTeam`; null si aún no se definen). 404 si no existe.",
+				"Lectura pública. Incluye periodos, eventos, sede y equipos resueltos (`homeTeam`, `awayTeam`, `winnerTeam`; null si aún no se definen) y la cadena `stage`/`edition`/`tournament` con `{ id, name }` para el contexto público. 404 si no existe.",
 			tags: ["Matches"],
 		},
 	})

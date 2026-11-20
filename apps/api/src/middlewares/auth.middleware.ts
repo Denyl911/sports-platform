@@ -57,4 +57,30 @@ export const jwtMiddleware = new Elysia({ name: "jwt-auth" })
 				};
 			},
 		},
+		// Viewer opcional para lecturas públicas: la redacción de campos
+		// sensibles va por rol (ADR 013). Token ausente o inválido = anónimo,
+		// nunca un 401 aquí.
+		viewer: {
+			headers: t.Optional(
+				t.Object({
+					authorization: t.Optional(t.String({ description: "Bearer token" })),
+				}),
+			),
+			async resolve({
+				accessToken,
+				headers,
+			}: {
+				accessToken: { verify(token: string): Promise<unknown> };
+				headers?: Record<string, string | undefined>;
+			}) {
+				const authorization = headers?.authorization;
+				if (!authorization?.startsWith("Bearer ")) return { viewer: null };
+				const payload = (await accessToken
+					.verify(authorization.slice(7))
+					.catch(() => null)) as { sub?: string } | null;
+				if (!payload?.sub) return { viewer: null };
+				const user = await findAuthUser(payload.sub).catch(() => null);
+				return { viewer: user?.isActive ? user : null };
+			},
+		},
 	});

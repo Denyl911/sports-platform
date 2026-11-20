@@ -6,9 +6,12 @@ import {
 	insertTournamentEditionSchema,
 	insertTournamentSchema,
 	insertTournamentStageSchema,
+	selectPlayerSchema,
 	selectStageGroupSchema,
+	selectTeamSchema,
 	selectTournamentEditionSchema,
 	selectTournamentMemberSchema,
+	selectTournamentRosterSchema,
 	selectTournamentSchema,
 	selectTournamentStageSchema,
 	stageRefParamsSchema,
@@ -34,10 +37,12 @@ import {
 import {
 	createEdition,
 	deleteEdition,
+	findEditionById,
 	listEditionsByTournament,
 	updateEdition,
 } from "../services/edition.service";
 import { DomainError } from "../services/errors";
+import { listRostersByEdition } from "../services/roster.service";
 import {
 	autoCreateGroups,
 	createGroup,
@@ -61,6 +66,14 @@ import {
 	findTournamentMembership,
 	listTournamentMembers,
 } from "../services/user.service";
+
+// Planteles de la edición: la entrada con su jugador y su equipo resueltos
+// (la misma forma que el plantel por equipo, más el equipo para agrupar).
+const editionRosterItemSchema = t.Object({
+	roster: selectTournamentRosterSchema,
+	player: selectPlayerSchema,
+	team: selectTeamSchema,
+});
 
 export const tournamentsRoutes = new Elysia({
 	prefix: "/tournaments",
@@ -214,6 +227,23 @@ export const tournamentsRoutes = new Elysia({
 			},
 		},
 	)
+	.get(
+		"/editions/:editionId",
+		async ({ params }) => findEditionById(params.editionId),
+		{
+			params: editionRefParamsSchema,
+			response: {
+				200: selectTournamentEditionSchema,
+				400: errorMessageSchema,
+				404: errorMessageSchema,
+			},
+			detail: {
+				summary: "Obtener edición por ID",
+				description: "Lectura pública. 404 si no existe.",
+				tags: ["Tournaments"],
+			},
+		},
+	)
 	.post(
 		"/:tournamentId/editions",
 		async ({ params, body }) =>
@@ -303,6 +333,29 @@ export const tournamentsRoutes = new Elysia({
 				summary: "Listar etapas de la edición",
 				description:
 					"Lectura pública. Ordenadas por `sequenceOrder`. Retorna `{ items, total }`.",
+				tags: ["Tournaments"],
+			},
+		},
+	)
+	.get(
+		"/editions/:editionId/rosters",
+		async ({ params, viewer }) =>
+			listRostersByEdition(params.editionId, viewer?.role),
+		{
+			viewer: true,
+			params: editionRefParamsSchema,
+			response: {
+				200: t.Object({
+					items: t.Array(editionRosterItemSchema),
+					total: t.Integer(),
+				}),
+				400: errorMessageSchema,
+				404: errorMessageSchema,
+			},
+			detail: {
+				summary: "Listar planteles de la edición",
+				description:
+					"Lectura pública. Retorna `{ items: { roster, player, team }[], total }` ordenadas por nombre de equipo, dorsal y apellido; la cédula y el nacimiento del jugador solo viajan a admin/super_admin/organizer (ADR 013).",
 				tags: ["Tournaments"],
 			},
 		},

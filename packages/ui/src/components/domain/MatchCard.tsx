@@ -39,7 +39,9 @@ export interface MatchCardProps extends HTMLMotionProps<"div"> {
 	onClick?: () => void;
 }
 
-const statusLabel: Record<MatchStatus, string> = {
+/** Etiquetas de estado del partido, en español: el vocabulario único que
+ * comparten la tarjeta, los selects y los badges de toda la app. */
+export const MATCH_STATUS_LABELS: Record<MatchStatus, string> = {
 	scheduled: "Programado",
 	in_progress: "En juego",
 	paused: "Pausa",
@@ -47,6 +49,24 @@ const statusLabel: Record<MatchStatus, string> = {
 	cancelled: "Cancelado",
 	walkover: "Walkover",
 };
+
+/** La variante de `Badge` que corresponde a cada estado del partido. */
+export function matchStatusBadgeVariant(
+	status: MatchStatus,
+): "default" | "secondary" | "outline" | "destructive" | "success" {
+	switch (status) {
+		case "finished":
+		case "walkover":
+			return "success";
+		case "cancelled":
+			return "destructive";
+		case "in_progress":
+		case "paused":
+			return "default";
+		default:
+			return "secondary";
+	}
+}
 
 /**
  * El estado, en icono. En vivo no lo pinta el icono sino el punto que late
@@ -62,17 +82,6 @@ const statusIcon: Record<MatchStatus, LucideIcon> = {
 	walkover: Flag,
 };
 
-const statusVariant: Record<
-	MatchStatus,
-	"default" | "success" | "destructive" | "secondary"
-> = {
-	scheduled: "secondary",
-	in_progress: "success",
-	paused: "default",
-	finished: "outline" as any,
-	cancelled: "destructive",
-	walkover: "destructive",
-};
 
 export function MatchCard({
 	homeTeam,
@@ -94,7 +103,9 @@ export function MatchCard({
 		homeScore !== null &&
 		homeScore !== undefined &&
 		awayScore !== null &&
-		awayScore !== undefined;
+		awayScore !== undefined &&
+		status !== "scheduled" &&
+		status !== "cancelled";
 
 	return (
 		<LiftCard
@@ -127,20 +138,20 @@ export function MatchCard({
 						<div className="inline-flex items-center gap-1 text-xs font-bold text-(--sea-ink-soft)">
 							<CalendarDays {...DECORATIVE} className="size-3.5" />
 							{scheduledAt
-								? new Date(scheduledAt).toLocaleString(undefined, {
+								? new Date(scheduledAt).toLocaleString("es-AR", {
 										dateStyle: "short",
 										timeStyle: "short",
 									})
 								: "—"}
 						</div>
 					)}
-					<Badge variant={statusVariant[status]} className="gap-1">
+					<Badge variant={matchStatusBadgeVariant(status)} className="gap-1">
 						{isLive ? (
 							<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-(--lagoon)" />
 						) : (
 							<StatusIcon {...DECORATIVE} className="size-3.5" />
 						)}
-						{statusLabel[status]}
+						{MATCH_STATUS_LABELS[status]}
 					</Badge>
 				</div>
 				<TeamMini team={awayTeam} align="right" />

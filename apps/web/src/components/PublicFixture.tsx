@@ -5,7 +5,9 @@ import {
 	Card,
 	DECORATIVE,
 	EmptyState,
+	MATCH_STATUS_LABELS,
 	MapPin,
+	type MatchStatus,
 	Radio,
 	Swords,
 	Table2,
@@ -18,11 +20,6 @@ import {
 	matchdayDateLabel,
 	toDate,
 } from "../lib/fixture-date";
-import {
-	MATCH_STATUS_LABELS,
-	type MatchStatusLike,
-	matchStatusBadgeVariant,
-} from "./live-ui";
 
 type FixtureItem = StageFixture["items"][number];
 type GroupOption = { id: string; name: string };
@@ -96,7 +93,7 @@ function PublicMatchCard({
 	match: FixtureItem;
 	groupName: string | null;
 }) {
-	const status = match.status as MatchStatusLike;
+	const status = match.status as MatchStatus;
 	const showScore = status !== "scheduled" && status !== "cancelled";
 	const date = toDate(match.scheduledAt);
 

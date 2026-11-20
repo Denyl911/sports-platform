@@ -1,5 +1,5 @@
 import { queryKeys, unwrap } from "@sports/api-client";
-import { CalendarDays, Card, DECORATIVE } from "@sports/ui";
+import { Card } from "@sports/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { api } from "../../lib/api";
@@ -44,8 +44,6 @@ function PlayerDetailPage() {
 		id: string;
 		firstName: string;
 		lastName: string;
-		birthDate?: string | null;
-		idCardNumber?: string | null;
 	};
 
 	return (
@@ -55,14 +53,6 @@ function PlayerDetailPage() {
 			</h1>
 			<Card className="p-4 space-y-1 text-sm">
 				<div>ID: {p.id}</div>
-				<div>DNI: {p.idCardNumber ?? "—"}</div>
-				<div className="flex items-center gap-1.5">
-					<CalendarDays
-						{...DECORATIVE}
-						className="size-3.5 shrink-0 text-(--sea-ink-soft)"
-					/>
-					Nacimiento: {p.birthDate ?? "—"}
-				</div>
 			</Card>
 		</div>
 	);

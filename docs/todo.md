@@ -51,3 +51,21 @@ Needs: a row per read as each earns scrutiny — the row is one label, one measu
 
 **The RBAC sweep is file-grained.** The guard check in `scripts/checks.ts` pairs a `require<Role>` guard with a route *file*: a file that already guarded one mutation can grow a second without one and the sweep stays green. The real contract is per endpoint, not per file.
 Needs: per-endpoint pairing (each `.post/.patch/.put/.delete` resolved to the builder chain that carries it), with the same `PUBLIC_MUTATIONS` escape; what would settle it is a test fixture with two mutations in one file, one guarded and one not, going red.
+
+**The contract travels in the admin too: `as never` goes.** 28 casts across `apps/web` mute Eden's typecheck on those mutations (the web README promises "sin as never"); venues and matches are the most repeated.
+Needs: real `@sports/schemas` types per mutation, and a decision on whether a scan counts the casts so the debt cannot grow back; what would settle it is `grep "as never" apps/web/src` at zero with typecheck green.
+
+**Dialogs put the error under the field, like the lists do.** `EditDialog` and the detail forms use loose `Label` without an error slot (`EditionEditDialog`, `admin/venues/$venueId.tsx:96-140`, `profile.tsx:88-120`) while the create lists use `Field`; domain errors are read only in the toast.
+Needs: `Field` inside the dialogs with the contract message under the field; what would settle it is a duplicate-name 409 readable under the field, not only in a toast.
+
+**Stage order is not typed by hand.** Creating a stage asks for a numeric `sequence_order` (`apps/web/src/routes/admin/editions/$editionId.tsx:169`), which duplicates; `SortableStageList` already reorders by drag.
+Needs: create at the end (max+1) and reorder only by dnd; what would settle it is creating two stages in a row asking for no number.
+
+**Invitations show their real uses and expiry.** The UI fixes "un solo uso… 7 días" (`apps/web/src/routes/admin/stages/$stageId.tsx:360-363,1014`) although the contract allows other values (`apps/api/src/services/invitation.service.ts:47-58`).
+Needs: a form with `maxUses`/expiry and a read-back of the created token; what would settle it is creating a 5-use invitation and the UI saying so.
+
+**The admin adapts to what each role can do.** The layout admits referee/statistician into all of `/admin` (`apps/web/src/routes/admin.tsx:14-16`) but the dashboard and nav do not adapt, and `useCanTournamentRole` does not hide actions on the stage page.
+Needs: nav and actions per role (referee to their matches, statistician to capture), beyond the global guard; what would settle it is a referee not seeing "crear torneo" and seeing their assigned matches.
+
+**The legacy token names leave the components: semantic utilities everywhere.** 81 files and ~570 occurrences still speak the alias bridge (`--sea-ink`, `--sea-ink-soft`, `--line`, `--chip-bg`, `--chip-line`, `--surface`, `--surface-strong`, `--lagoon`, `--lagoon-deep`, `--palm`, `--kicker`, `--foam`, `--header-bg`, `--inset-glint`); the bridge exists only so the theme swap landed without a visual regression, and it is a second vocabulary until it is paid.
+Needs: a mechanical pass per file to the semantic utilities (`text-foreground`, `text-muted-foreground`, `border-border`, `bg-accent`, `bg-card`, `bg-muted`, `bg-primary`/`text-primary`, `text-chart-2`, …), the alias block deleted from `packages/ui/src/styles.css` at the end, and both-mode screenshots per touched surface; what would settle it is a grep for the legacy names in `apps/web/src` and `packages/ui/src` at zero with the gate green.

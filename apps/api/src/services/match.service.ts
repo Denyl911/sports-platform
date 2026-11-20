@@ -101,9 +101,13 @@ const MATCH_RELATIONS = {
 	// dentro de la misma lectura: el detalle sigue pagando una consulta
 	// (ADR 008, `query-budgets.test.ts`). Se aplana al shape del contrato.
 	stage: {
+		columns: { id: true, name: true },
 		with: {
 			edition: {
-				with: { tournament: { columns: { sportId: true } } },
+				columns: { id: true, name: true },
+				with: {
+					tournament: { columns: { id: true, name: true, sportId: true } },
+				},
 			},
 		},
 	},
@@ -120,6 +124,7 @@ export async function listMatches(
 	if (filter.stageId) conditions.push(eq(matches.stageId, filter.stageId));
 	if (filter.groupId) conditions.push(eq(matches.groupId, filter.groupId));
 	if (filter.status) conditions.push(eq(matches.status, filter.status));
+	if (filter.venueId) conditions.push(eq(matches.venueId, filter.venueId));
 	if (filter.from)
 		conditions.push(gte(matches.scheduledAt, new Date(filter.from)));
 	if (filter.to) conditions.push(lte(matches.scheduledAt, new Date(filter.to)));
@@ -200,7 +205,20 @@ export async function findMatchById(id: string) {
 	const sportId = stage?.edition?.tournament?.sportId;
 	if (!sportId) throw DomainError.notFound(`Match '${id}' not found`);
 
-	return { ...matchFields, sportId };
+	return {
+		...matchFields,
+		sportId,
+		stage: stage ? { id: stage.id, name: stage.name } : null,
+		edition: stage?.edition
+			? { id: stage.edition.id, name: stage.edition.name }
+			: null,
+		tournament: stage?.edition?.tournament
+			? {
+					id: stage.edition.tournament.id,
+					name: stage.edition.tournament.name,
+				}
+			: null,
+	};
 }
 
 // ==========================================

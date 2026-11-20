@@ -3,6 +3,7 @@ import {
 	MapControls,
 	MapMarker,
 	MapPin,
+	Map as MapView,
 	MarkerContent,
 	MarkerPopup,
 	useMap,

@@ -66,28 +66,30 @@ interface Engine {
 
 /* Toques con los tokens del monorepo (SSOT styles.css): el modo claro/oscuro
    del sitio resuelve el modo de la lista; la lista no define colores propios. */
+const TOKENS: Record<string, string> = {
+	"--al-frame": "var(--card)",
+	"--al-frame-edge": "var(--border)",
+	"--al-frame-highlight": "var(--inset-glint)",
+	"--al-frame-shadow": "var(--shadow-lg)",
+	"--al-tile": "var(--card)",
+	"--al-tile-edge": "var(--border)",
+	"--al-tile-highlight": "var(--inset-glint)",
+	"--al-tile-shadow": "var(--shadow-sm)",
+	"--al-well": "var(--secondary)",
+	"--al-ink": "var(--foreground)",
+	"--al-muted": "var(--muted-foreground)",
+	"--al-thumb": "var(--border)",
+	"--al-ring": "var(--primary)",
+	"--al-ring-fill": "color-mix(in srgb, var(--primary) 8%, transparent)",
+	"--al-hover": "brightness(1.06)",
+	"--al-press": "brightness(0.94)",
+	"--al-active": "brightness(1.08)",
+};
+/* Los tokens semánticos resuelven el modo en el sitio de uso: un solo mapa
+   para claro y oscuro (antes el mapa light quedaba vacío). */
 const THEMES: Record<"dark" | "light", Record<string, string>> = {
-	dark: {
-		"--al-frame": "var(--surface-strong)",
-		"--al-frame-edge": "var(--line)",
-		"--al-frame-highlight": "var(--inset-glint)",
-		"--al-frame-shadow": "0 24px 48px rgba(23, 58, 64, 0.25)",
-		"--al-tile":
-			"linear-gradient(165deg, var(--surface-strong), var(--surface))",
-		"--al-tile-edge": "var(--line)",
-		"--al-tile-highlight": "var(--inset-glint)",
-		"--al-tile-shadow": "0 4px 10px -4px rgba(23, 58, 64, 0.25)",
-		"--al-well": "var(--chip-bg)",
-		"--al-ink": "var(--sea-ink)",
-		"--al-muted": "var(--sea-ink-soft)",
-		"--al-thumb": "var(--chip-line)",
-		"--al-ring": "var(--lagoon)",
-		"--al-ring-fill": "color-mix(in srgb, var(--lagoon) 8%, transparent)",
-		"--al-hover": "brightness(1.06)",
-		"--al-press": "brightness(0.94)",
-		"--al-active": "brightness(1.08)",
-	},
-	light: {},
+	dark: TOKENS,
+	light: TOKENS,
 };
 const HIDDEN: Record<Animation, Record<"above" | "below", string>> = {
 	pop: {

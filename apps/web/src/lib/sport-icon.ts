@@ -18,7 +18,7 @@ import {
 	Users,
 	Waves,
 	Zap,
-} from "lucide-react";
+} from "@sports/ui";
 
 const SPORT_ICON_MAP: Record<string, LucideIcon> = {
 	futbol: Trophy,

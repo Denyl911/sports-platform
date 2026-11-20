@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 import {
 	insertPlayerSchema,
 	playerIdParamsSchema,
@@ -24,7 +22,8 @@ export const playersRoutes = new Elysia({
 	tags: ["Players"],
 })
 	.use(jwtMiddleware)
-	.get("/", async ({ query }) => listPlayers(query), {
+	.get("/", async ({ query, viewer }) => listPlayers(query, viewer?.role), {
+		viewer: true,
 		query: playerSearchQuerySchema,
 		response: {
 			200: t.Object({ items: t.Array(selectPlayerSchema), total: t.Integer() }),
@@ -33,23 +32,22 @@ export const playersRoutes = new Elysia({
 		detail: {
 			summary: "Listar jugadores",
 			description:
-				"Lectura pública. Query opcional `search` filtra por apellido. Retorna `{ items, total }`.",
+				"Lectura pública. Query opcional `search` filtra por apellido o nombre. Retorna `{ items, total }`; la cédula y el nacimiento solo viajan a admin/super_admin/organizer (ADR 013).",
 			tags: ["Players"],
 		},
 	})
-	.get("/:id", async ({ params }) => findPlayerById(params.id), {
-		params: playerIdParamsSchema,
+	.get(
+		"/:id",
+		async ({ params, viewer }) => findPlayerById(params.id, viewer?.role),
+		{
+			viewer: true,
+			params: playerIdParamsSchema,
 		response: {
 			200: selectPlayerSchema,
 			400: errorMessageSchema,
 			404: errorMessageSchema,
 		},
-		detail: {
-			summary: "Obtener jugador por ID",
-			description: "Lectura pública. 404 si no existe.",
-			tags: ["Players"],
-		},
-	})
+	)
 	.post("/", async ({ body }) => createPlayer(body), {
 		auth: true,
 		body: insertPlayerSchema,

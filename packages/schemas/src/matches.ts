@@ -7,6 +7,10 @@ import {
 import { type Static, t } from "elysia";
 import { selectVenueSchema } from "./sports";
 import { selectTeamSchema } from "./teams";
+import {
+	selectTournamentEditionSchema,
+	selectTournamentSchema,
+} from "./tournaments";
 
 // ==========================================
 // 1. ESQUEMAS CRUD BASE (Generados desde DB)
@@ -98,6 +102,20 @@ export const matchDetailSchema = t.Object({
 	awayTeam: t.Union([selectTeamSchema, t.Null()]),
 	winnerTeam: t.Union([selectTeamSchema, t.Null()]),
 	venue: t.Union([selectVenueSchema, t.Null()]),
+	// La cadena del partido con nombre propio: el breadcrumb público no
+	// paga consultas client-side para saber de qué torneo es (ADR 008).
+	stage: t.Union([
+		t.Pick(selectTournamentStageSchema, ["id", "name"]),
+		t.Null(),
+	]),
+	edition: t.Union([
+		t.Pick(selectTournamentEditionSchema, ["id", "name"]),
+		t.Null(),
+	]),
+	tournament: t.Union([
+		t.Pick(selectTournamentSchema, ["id", "name"]),
+		t.Null(),
+	]),
 	periods: t.Array(selectMatchPeriodSchema),
 	events: t.Array(selectMatchEventSchema),
 });
@@ -117,6 +135,7 @@ export const matchFilterQuerySchema = t.Object({
 	groupId: t.Optional(t.String({ format: "uuid" })),
 	tournamentId: t.Optional(t.String({ format: "uuid" })),
 	editionId: t.Optional(t.String({ format: "uuid" })),
+	venueId: t.Optional(t.String({ format: "uuid" })),
 	status: t.Optional(
 		t.Union([
 			t.Literal("scheduled"),

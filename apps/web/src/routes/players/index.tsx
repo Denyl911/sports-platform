@@ -54,7 +54,6 @@ function PlayersPage() {
 				id: string;
 				firstName: string;
 				lastName: string;
-				idCardNumber?: string | null;
 			}>;
 			total: number;
 		}
@@ -93,9 +92,6 @@ function PlayersPage() {
 									className="size-4 shrink-0 text-(--sea-ink-soft)"
 								/>
 							</CardHeader>
-							<p className="text-xs text-(--sea-ink-soft)">
-								{p.idCardNumber ?? "—"}
-							</p>
 						</Card>
 					</Link>
 				))}

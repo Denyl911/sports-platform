@@ -21,7 +21,9 @@ import {
 	Card,
 	Input,
 	Label,
+	MATCH_STATUS_LABELS,
 	MatchCard,
+	type MatchStatus,
 	Plus,
 	Save,
 	Select,
@@ -34,13 +36,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
-import {
-	LiveBadge,
-	MATCH_STATUS_LABELS,
-	type MatchStatusLike,
-	MatchTimeline,
-} from "../../../components/live-ui";
+import { LiveBadge, MatchTimeline } from "../../../components/live-ui";
 import { api, getStoredAccessToken } from "../../../lib/api";
+import { localDateTimeInput } from "../../../lib/fixture-date";
 
 export const Route = createFileRoute("/admin/matches/$matchId")({
 	component: AdminMatchLivePage,
@@ -274,7 +272,7 @@ function ScoreTab({
 
 	return (
 		<div className="space-y-4">
-			<LiveBadge status={live.status} matchStatus={status as MatchStatusLike} />
+			<LiveBadge status={live.status} matchStatus={status as MatchStatus} />
 
 			<div className="flex flex-wrap items-stretch justify-center gap-4 sm:gap-8">
 				<ScorePad
@@ -295,18 +293,16 @@ function ScoreTab({
 			<div>
 				<Label>Estado del partido</Label>
 				<div className="mt-2 flex flex-wrap gap-1.5">
-					{(Object.keys(MATCH_STATUS_LABELS) as MatchStatusLike[]).map(
-						(key) => (
-							<button
-								type="button"
-								key={key}
-								onClick={() => setStatus(key)}
-								className={`rounded-full border px-3 py-1.5 text-xs font-bold ${status === key ? "bg-(--lagoon) text-white border-(--lagoon-deep)" : "bg-(--chip-bg) text-(--sea-ink-soft) border-(--line)"}`}
-							>
-								{MATCH_STATUS_LABELS[key]}
-							</button>
-						),
-					)}
+					{(Object.keys(MATCH_STATUS_LABELS) as MatchStatus[]).map((key) => (
+						<button
+							type="button"
+							key={key}
+							onClick={() => setStatus(key)}
+							className={`rounded-full border px-3 py-1.5 text-xs font-bold ${status === key ? "bg-(--lagoon) text-white border-(--lagoon-deep)" : "bg-(--chip-bg) text-(--sea-ink-soft) border-(--line)"}`}
+						>
+							{MATCH_STATUS_LABELS[key]}
+						</button>
+					))}
 				</div>
 			</div>
 
@@ -608,16 +604,14 @@ function ScheduleTab({
 	scheduledAt: Date | string | null;
 }) {
 	const scheduleMatch = useScheduleMatch(api);
-	const [dt, setDt] = React.useState(
-		scheduledAt ? new Date(scheduledAt).toISOString().slice(0, 16) : "",
-	);
+	const [dt, setDt] = React.useState(localDateTimeInput(scheduledAt));
 	const onSchedule = async () => {
 		try {
 			const iso = new Date(dt).toISOString();
 			await scheduleMatch.mutateAsync({
 				id: matchId,
 				scheduledAt: iso,
-			} as never);
+			});
 			toast.success("Partido programado");
 		} catch (err) {
 			toast.error("No se pudo programar el partido", getApiErrorMessage(err));

@@ -11,10 +11,14 @@ import type {
 } from "@sports/schemas";
 import { and, asc, count, eq } from "drizzle-orm";
 import { DomainError } from "./errors";
-import { findPlayerById } from "./player.service";
+import { findPlayerById, redactIdentity } from "./player.service";
 import { findTeamById } from "./team.service";
 
-export async function listRoster(editionId: string, teamId: string) {
+export async function listRoster(
+	editionId: string,
+	teamId: string,
+	viewerRole?: string,
+) {
 	await assertTeamExists(teamId);
 
 	const where = and(
@@ -36,7 +40,51 @@ export async function listRoster(editionId: string, teamId: string) {
 		db.select({ count: count() }).from(tournamentRosters).where(where),
 	]);
 
-	return { items, total: totalRows[0]?.count ?? 0 };
+	return {
+		items: items.map((item) => ({
+			...item,
+			player: redactIdentity(item.player, viewerRole),
+		})),
+		total: totalRows[0]?.count ?? 0,
+	};
+}
+
+/**
+ * Planteles completos de una edición: cada entrada con su jugador y su
+ * equipo, para que la vista pública agrupe por equipo sin leer el catálogo
+ * global. Orden por nombre de equipo, dorsal y apellido.
+ */
+export async function listRostersByEdition(
+	editionId: string,
+	viewerRole?: string,
+) {
+	await assertEditionExists(editionId);
+
+	const where = eq(tournamentRosters.editionId, editionId);
+	const orderBy = [
+		asc(teams.name),
+		asc(tournamentRosters.jerseyNumber),
+		asc(players.lastName),
+	] as const;
+
+	const [items, totalRows] = await Promise.all([
+		db
+			.select({ roster: tournamentRosters, player: players, team: teams })
+			.from(tournamentRosters)
+			.innerJoin(players, eq(tournamentRosters.playerId, players.id))
+			.innerJoin(teams, eq(tournamentRosters.teamId, teams.id))
+			.where(where)
+			.orderBy(...orderBy),
+		db.select({ count: count() }).from(tournamentRosters).where(where),
+	]);
+
+	return {
+		items: items.map((item) => ({
+			...item,
+			player: redactIdentity(item.player, viewerRole),
+		})),
+		total: totalRows[0]?.count ?? 0,
+	};
 }
 
 export async function findRosterEntryById(id: string) {

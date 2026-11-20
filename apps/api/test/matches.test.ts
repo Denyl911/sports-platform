@@ -18,6 +18,7 @@ import {
 	seedTeam,
 	seedTournament,
 	seedUser,
+	seedVenue,
 } from "./helpers/db";
 
 const api = treaty(app);
@@ -417,5 +418,30 @@ describe("matches P4 - PATCH schedule (organizer)", () => {
 			).toISOString(),
 		).toBe(iso);
 		expect(res.data?.id).toBe(match.id);
+	});
+});
+
+describe("matches - filtro por sede", () => {
+	it("venueId devuelve solo los partidos de esa sede", async () => {
+		const venueA = await seedVenue();
+		const venueB = await seedVenue();
+		const teamC = await seedTeam();
+		const teamD = await seedTeam();
+		const inA = await seedMatch(ctx.stageId, {
+			homeTeamId: teamC.id,
+			awayTeamId: teamD.id,
+			venueId: venueA.id,
+		});
+		await seedMatch(ctx.stageId, {
+			homeTeamId: teamC.id,
+			awayTeamId: teamD.id,
+			venueId: venueB.id,
+		});
+
+		const res = await api.matches.get({ query: { venueId: venueA.id } });
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		expect(res.data.items.map((m) => m.id)).toEqual([inA.id]);
+		expect(res.data.total).toBe(1);
 	});
 });

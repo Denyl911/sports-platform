@@ -57,11 +57,6 @@ import {
 	toDate,
 	todayLocalDate,
 } from "../lib/fixture-date";
-import {
-	MATCH_STATUS_LABELS,
-	type MatchStatusLike,
-	matchStatusBadgeVariant,
-} from "./live-ui";
 
 type FixtureItem = StageFixtureResponse["items"][number];
 type VenueOption = { id: string; name: string; fieldCount: number };
@@ -72,8 +67,8 @@ type RegistrationOption = {
 };
 type TimeSlot = { id: string; value: string };
 
-function matchStatus(match: FixtureItem): MatchStatusLike {
-	return match.status as MatchStatusLike;
+function matchStatus(match: FixtureItem): MatchStatus {
+	return match.status as MatchStatus;
 }
 
 function hasStarted(match: FixtureItem): boolean {

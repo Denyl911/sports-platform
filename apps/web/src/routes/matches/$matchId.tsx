@@ -11,15 +11,15 @@ import {
 	VenuePill,
 } from "@sports/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 import {
 	AnimatedScore,
 	LiveBadge,
-	MATCH_STATUS_LABELS,
 	MatchTimeline,
 } from "../../components/live-ui";
 import { api, getStoredAccessToken } from "../../lib/api";
+import { formatDay, formatTime } from "../../lib/fixture-date";
 
 export const Route = createFileRoute("/matches/$matchId")({
 	loader: async ({ context, params }) => {
@@ -80,9 +80,27 @@ function MatchDetailPage() {
 			].map(({ id, name }) => ({ id, name })),
 		[match.homeTeam, match.awayTeam],
 	);
+	const chain = [
+		...(match.tournament
+			? [
+					{
+						label: match.tournament.name,
+						to: `/tournaments/${match.tournament.id}`,
+					},
+				]
+			: []),
+		...(match.edition
+			? [{ label: match.edition.name, to: `/editions/${match.edition.id}` }]
+			: []),
+		...(match.stage
+			? [{ label: match.stage.name, to: `/stages/${match.stage.id}` }]
+			: []),
+		{ label: "Partido" },
+	];
 
 	return (
 		<div className="demo-page space-y-6">
+			<AdminBreadcrumbs pieces={chain} />
 			{/* Hero en vivo: equipos, marcador que late al anotar, insignia honesta. */}
 			<Card className="relative overflow-hidden p-5 sm:p-6">
 				<div className="mb-3 flex items-center justify-between gap-3">
@@ -94,10 +112,16 @@ function MatchDetailPage() {
 				<div className="flex items-center justify-between gap-4">
 					<HeroTeam name={match.homeTeam?.name} />
 					<div className="flex flex-col items-center gap-2">
-						<AnimatedScore
-							homeScore={match.homeScore ?? 0}
-							awayScore={match.awayScore ?? 0}
-						/>
+						{match.status === "scheduled" || match.status === "cancelled" ? (
+							<span className="text-2xl font-black text-(--sea-ink-soft)">
+								vs
+							</span>
+						) : (
+							<AnimatedScore
+								homeScore={match.homeScore ?? 0}
+								awayScore={match.awayScore ?? 0}
+							/>
+						)}
 						<span className="flex items-center gap-1.5 text-xs font-bold text-(--sea-ink-soft)">
 							<Clock {...DECORATIVE} className="size-3.5 shrink-0" />
 							{MATCH_STATUS_LABELS[match.status]} · minuto{" "}
@@ -105,12 +129,23 @@ function MatchDetailPage() {
 								? `${match.events.at(-1)!.minuteOrSecond}'`
 								: "—"}
 						</span>
+						<span className="text-xs font-bold text-(--sea-ink-soft)">
+							{match.scheduledAt
+								? `${formatDay(match.scheduledAt)} · ${formatTime(match.scheduledAt)}`
+								: "Sin fecha programada"}
+						</span>
 					</div>
 					<HeroTeam name={match.awayTeam?.name} />
 				</div>
 			</Card>
 			{match.venue && (
-				<VenuePill name={match.venue.name} address={match.venue.address} />
+				<Link
+					to="/venues/$venueId"
+					params={{ venueId: match.venue.id }}
+					className="no-underline"
+				>
+					<VenuePill name={match.venue.name} address={match.venue.address} />
+				</Link>
 			)}
 
 			<Card className="p-4">

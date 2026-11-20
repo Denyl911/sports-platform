@@ -5,6 +5,7 @@ import {
 	CircleDot,
 	DECORATIVE,
 	type LucideIcon,
+	type MatchStatus,
 	Radio,
 	RefreshCw,
 	WifiOff,
@@ -31,41 +32,6 @@ const LIVE_STATUS_ICONS: Record<LiveStatus, LucideIcon> = {
 	error: CircleAlert,
 };
 
-export type MatchStatusLike =
-	| "scheduled"
-	| "in_progress"
-	| "paused"
-	| "finished"
-	| "cancelled"
-	| "walkover";
-
-/** Etiquetas de estado del partido — el vocabulario de MatchCard, en español. */
-export const MATCH_STATUS_LABELS: Record<MatchStatusLike, string> = {
-	scheduled: "Programado",
-	in_progress: "En juego",
-	paused: "Pausa",
-	finished: "Finalizado",
-	cancelled: "Cancelado",
-	walkover: "Walkover",
-};
-
-/** La variante de `Badge` que corresponde a cada estado del partido. */
-export function matchStatusBadgeVariant(
-	status: MatchStatusLike,
-): "default" | "secondary" | "outline" | "destructive" | "success" {
-	switch (status) {
-		case "finished":
-		case "walkover":
-			return "success";
-		case "cancelled":
-			return "destructive";
-		case "in_progress":
-		case "paused":
-			return "default";
-		default:
-			return "secondary";
-	}
-}
 
 /**
  * Insignia honesta de conexión: visible solo si el partido está en juego,
@@ -77,7 +43,7 @@ export function LiveBadge({
 	matchStatus,
 }: {
 	status: LiveStatus;
-	matchStatus: MatchStatusLike;
+	matchStatus: MatchStatus;
 }) {
 	const relevant =
 		matchStatus === "in_progress" ||

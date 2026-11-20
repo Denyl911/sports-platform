@@ -8,7 +8,31 @@ import type {
 import { and, asc, count, eq, ilike, ne, or } from "drizzle-orm";
 import { DomainError } from "./errors";
 
-export async function listPlayers(filter: PlayerSearchQuery) {
+// Roles que ven la identidad completa del jugador (cédula, nacimiento).
+// Cualquier otro viewer — anónimo incluido — recibe la fila redactada:
+// la privacidad vive en el service, no en la vista (ADR 013).
+const IDENTITY_ROLES: Record<string, true> = {
+	admin: true,
+	super_admin: true,
+	organizer: true,
+};
+
+type PlayerRow = typeof players.$inferSelect;
+type RedactedPlayer = Omit<PlayerRow, "idCardNumber" | "birthDate">;
+
+export function redactIdentity(
+	player: PlayerRow,
+	viewerRole?: string,
+): PlayerRow | RedactedPlayer {
+	if (viewerRole && IDENTITY_ROLES[viewerRole]) return player;
+	const { idCardNumber: _card, birthDate: _birth, ...rest } = player;
+	return rest;
+}
+
+export async function listPlayers(
+	filter: PlayerSearchQuery,
+	viewerRole?: string,
+) {
 	// La búsqueda pisa apellido o nombre (antes sólo apellido); el orden
 	// natural es apellido+nombre y el id desempata las páginas.
 	const where = filter.search
@@ -33,10 +57,13 @@ export async function listPlayers(filter: PlayerSearchQuery) {
 		db.select({ count: count() }).from(players).where(where),
 	]);
 
-	return { items, total: totalRows[0]?.count ?? 0 };
+	return {
+		items: items.map((player) => redactIdentity(player, viewerRole)),
+		total: totalRows[0]?.count ?? 0,
+	};
 }
 
-export async function findPlayerById(id: string) {
+export async function findPlayerById(id: string, viewerRole?: string) {
 	const [player] = await db
 		.select()
 		.from(players)
@@ -44,7 +71,7 @@ export async function findPlayerById(id: string) {
 		.limit(1);
 
 	if (!player) throw DomainError.notFound(`Player '${id}' not found`);
-	return player;
+	return redactIdentity(player, viewerRole);
 }
 
 export async function createPlayer(data: InsertPlayer) {

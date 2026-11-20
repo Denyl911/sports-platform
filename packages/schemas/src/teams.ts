@@ -24,7 +24,13 @@ export const selectTeamSchema = createSelectSchema(teams);
 export const insertTeamSchema = createInsertSchema(teams);
 export const updateTeamSchema = createUpdateSchema(teams);
 
-export const selectPlayerSchema = createSelectSchema(players);
+// La cédula y el nacimiento son identidad sensible: solo viajan a staff
+// (admin/super_admin/organizer); el service los redacta para cualquier otro
+// viewer, así que el contrato los declara opcionales (ADR 013).
+export const selectPlayerSchema = createSelectSchema(players, {
+	idCardNumber: t.Optional(t.Union([t.String({ maxLength: 30 }), t.Null()])),
+	birthDate: t.Optional(t.Union([t.String({ format: "date" }), t.Null()])),
+});
 export const insertPlayerSchema = createInsertSchema(players, {
 	birthDate: t.Optional(t.String({ format: "date" })),
 });

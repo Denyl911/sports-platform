@@ -11,9 +11,9 @@ const variantMap: Record<NonNullable<BadgeProps["variant"]>, string> = {
 	secondary:
 		"border-[var(--line)] bg-[var(--surface-strong)] text-(--sea-ink-soft)",
 	destructive:
-		"border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.1)] text-[#9f3030]",
+		"border-[color-mix(in_oklab,var(--destructive)_30%,transparent)] bg-[color-mix(in_oklab,var(--destructive)_10%,transparent)] text-destructive",
 	success:
-		"border-[rgba(47,106,74,0.2)] bg-[rgba(47,106,74,0.12)] text-[var(--palm)]",
+		"border-[color-mix(in_oklab,var(--chart-2)_25%,transparent)] bg-[color-mix(in_oklab,var(--chart-2)_12%,transparent)] text-chart-2",
 	outline: "border-[var(--line)] bg-transparent text-[var(--sea-ink)]",
 };
 

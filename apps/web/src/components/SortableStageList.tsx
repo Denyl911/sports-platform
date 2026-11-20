@@ -7,6 +7,7 @@ import {
 	CardHeader,
 	CardTitle,
 	DECORATIVE,
+	GripVertical,
 	Layers,
 	Pencil,
 	Trash2,
@@ -26,7 +27,6 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Link } from "@tanstack/react-router";
-import { GripVertical } from "lucide-react";
 import * as React from "react";
 
 // ---------------------------------------------------------------------------

@@ -12,6 +12,8 @@ import {
 	DECORATIVE,
 	Dumbbell,
 	EmptyState,
+	MATCH_STATUS_LABELS,
+	MatchCard,
 	Medal,
 	Radio,
 	SplitText,
@@ -21,7 +23,6 @@ import {
 } from "@sports/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { MATCH_STATUS_LABELS } from "../components/live-ui";
 import { api } from "../lib/api";
 
 type TournamentItem = {
@@ -43,6 +44,11 @@ export const Route = createFileRoute("/")({
 			staleTime: "static",
 			queryKey: queryKeys.tournaments.list(),
 			queryFn: () => unwrap(api.tournaments.get({ query: {} })),
+		});
+		await qc.query({
+			staleTime: "static",
+			queryKey: queryKeys.sports.list(),
+			queryFn: () => unwrap(api.sports.get({ query: {} })),
 		});
 		await qc.query({
 			staleTime: "static",
@@ -74,6 +80,16 @@ function HomePage() {
 		queryKey: queryKeys.tournaments.list(),
 		queryFn: () => unwrap(api.tournaments.get({ query: {} })),
 	});
+	const { data: sportsData } = useSuspenseQuery({
+		queryKey: queryKeys.sports.list(),
+		queryFn: () => unwrap(api.sports.get({ query: {} })),
+	});
+	const sportsEnvelope = sportsData as {
+		items: Array<{ id: string; name: string }>;
+	};
+	const sportNames = new Map(
+		(sportsEnvelope.items ?? []).map((s) => [s.id, s.name]),
+	);
 	const { data: liveData } = useSuspenseQuery({
 		queryKey: queryKeys.matches.list({ ...LIVE_QUERY }),
 		queryFn: () => unwrap(api.matches.get({ query: { ...LIVE_QUERY } })),
@@ -95,8 +111,8 @@ function HomePage() {
 	return (
 		<main className="page-wrap space-y-8 px-4 pb-8 pt-6">
 			<section className="island-shell rise-in relative overflow-hidden rounded-4xl px-6 py-10 sm:px-10 sm:py-14">
-				<div className="hero-drift pointer-events-none absolute -left-20 -top-24 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(79,184,178,0.32),transparent_66%)]" />
-				<div className="hero-drift hero-drift-slow pointer-events-none absolute -bottom-20 -right-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(47,106,74,0.18),transparent_66%)]" />
+				<div className="hero-drift pointer-events-none absolute -left-20 -top-24 h-56 w-56 rounded-full bg-[radial-gradient(circle,var(--hero-a),transparent_66%)]" />
+				<div className="hero-drift hero-drift-slow pointer-events-none absolute -bottom-20 -right-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,var(--hero-b),transparent_66%)]" />
 				<p className="island-kicker mb-3">Plataforma multideporte</p>
 				<SplitText
 					tag="h1"
@@ -164,7 +180,7 @@ function HomePage() {
 								<div className="mt-2">
 									<Badge variant="outline" className="gap-1.5">
 										<Dumbbell {...DECORATIVE} className="size-3.5" />
-										{t.sportId}
+										{sportNames.get(t.sportId) ?? t.sportId}
 									</Badge>
 								</div>
 							</Card>
@@ -240,7 +256,26 @@ function HomePage() {
 				</h2>
 				<div className="grid gap-3 sm:grid-cols-2">
 					{recentMatches.map((m) => (
-						<LiveMatchCard key={m.id} match={m} />
+						<Link
+							key={m.id}
+							to="/matches/$matchId"
+							params={{ matchId: m.id }}
+							className="no-underline"
+						>
+							<MatchCard
+								homeTeam={
+									m.homeTeam ?? { id: `${m.id}-home`, name: "Por definir" }
+								}
+								awayTeam={
+									m.awayTeam ?? { id: `${m.id}-away`, name: "Por definir" }
+								}
+								homeScore={m.homeScore}
+								awayScore={m.awayScore}
+								status={m.status}
+								scheduledAt={m.scheduledAt}
+								venueName={m.venue?.name}
+							/>
+						</Link>
 					))}
 				</div>
 				{recentMatches.length === 0 && (
@@ -255,39 +290,3 @@ function HomePage() {
 	);
 }
 
-function LiveMatchCard({ match: m }: { match: MatchWithTeams }) {
-	return (
-		<Link
-			to="/matches/$matchId"
-			params={{ matchId: m.id }}
-			className="no-underline"
-		>
-			<Card className="p-4 hover:border-(--lagoon-deep)">
-				<CardHeader className="flex flex-row items-start justify-between gap-2 p-0">
-					<CardTitle className="text-sm">
-						{m.homeTeam?.name ?? "Por definir"} vs{" "}
-						{m.awayTeam?.name ?? "Por definir"}
-					</CardTitle>
-					<ArrowRight
-						{...DECORATIVE}
-						className="size-4 shrink-0 text-(--sea-ink-soft)"
-					/>
-				</CardHeader>
-				<div className="mt-1 flex gap-2">
-					<Badge variant="outline" className="gap-1.5">
-						{m.status === "in_progress" && (
-							<Radio {...DECORATIVE} className="size-3.5" />
-						)}
-						{m.status}
-					</Badge>
-					<Badge variant="outline" className="gap-1.5 tabular-nums">
-						<Medal {...DECORATIVE} className="size-3.5" />
-						<CountUp to={m.homeScore} duration={1.1} />
-						<span>:</span>
-						<CountUp to={m.awayScore} duration={1.1} />
-					</Badge>
-				</div>
-			</Card>
-		</Link>
-	);
-}

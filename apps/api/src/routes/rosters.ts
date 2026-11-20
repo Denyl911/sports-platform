@@ -32,8 +32,13 @@ export const rostersRoutes = new Elysia({
 	tags: ["Rosters"],
 })
 	.use(jwtMiddleware)
-	.get("/", async ({ params }) => listRoster(params.editionId, params.teamId), {
-		params: rosterCollectionParamsSchema,
+	.get(
+		"/",
+		async ({ params, viewer }) =>
+			listRoster(params.editionId, params.teamId, viewer?.role),
+		{
+			viewer: true,
+			params: rosterCollectionParamsSchema,
 		response: {
 			200: t.Object({
 				items: t.Array(rosterWithPlayerSchema),
@@ -42,13 +47,7 @@ export const rostersRoutes = new Elysia({
 			400: errorMessageSchema,
 			404: errorMessageSchema,
 		},
-		detail: {
-			summary: "Listar plantel del equipo en la edición",
-			description:
-				"Lectura pública. Retorna `{ items: { roster, player }[], total }` ordenadas por dorsal y apellido.",
-			tags: ["Rosters"],
-		},
-	})
+	)
 	.post(
 		"/",
 		async ({ params, body }) =>

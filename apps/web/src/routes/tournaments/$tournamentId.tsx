@@ -7,18 +7,20 @@ import {
 	CardHeader,
 	CardTitle,
 	DECORATIVE,
+	EDITION_STATUS_LABELS,
+	type EditionStatus,
 	EmptyState,
 	TournamentHeader,
 } from "@sports/ui";
+import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { api } from "../../lib/api";
+import { formatDay } from "../../lib/fixture-date";
 
 export const Route = createFileRoute("/tournaments/$tournamentId")({
 	loader: async ({ context, params }) => {
-		const qc = (
-			context as { queryClient: import("@tanstack/react-query").QueryClient }
-		).queryClient;
+		const qc = (context as { queryClient: QueryClient }).queryClient;
 		const tournament = await qc.query({
 			staleTime: "static",
 			queryKey: queryKeys.tournaments.detail(params.tournamentId),
@@ -32,6 +34,11 @@ export const Route = createFileRoute("/tournaments/$tournamentId")({
 				unwrap(
 					api.tournaments({ tournamentId: params.tournamentId }).editions.get(),
 				),
+		});
+		await qc.query({
+			staleTime: "static",
+			queryKey: queryKeys.sports.list(),
+			queryFn: () => unwrap(api.sports.get({ query: {} })),
 		});
 		return tournament;
 	},
@@ -61,6 +68,10 @@ function TournamentDetailPage() {
 		queryKey: queryKeys.editions.listByTournament(tournamentId),
 		queryFn: () => unwrap(api.tournaments({ tournamentId }).editions.get()),
 	});
+	const { data: sportsData } = useSuspenseQuery({
+		queryKey: queryKeys.sports.list(),
+		queryFn: () => unwrap(api.sports.get({ query: {} })),
+	});
 
 	const t = tournament as {
 		id: string;
@@ -68,22 +79,32 @@ function TournamentDetailPage() {
 		sportId: string;
 		description?: string | null;
 	};
-	const editions = (
-		editionsData as {
-			items: Array<{
-				id: string;
-				name: string;
-				status: string;
-				startDate?: string | null;
-			}>;
-			total: number;
-		}
-	).items;
+	const editionsEnvelope = editionsData as {
+		items: Array<{
+			id: string;
+			name: string;
+			status: EditionStatus;
+			startDate?: string | null;
+			endDate?: string | null;
+		}>;
+		total: number;
+	};
+	const editions = editionsEnvelope.items;
+	const sportsEnvelope = sportsData as {
+		items: Array<{ id: string; name: string }>;
+		total: number;
+	};
+	const sportName = sportsEnvelope.items.find((s) => s.id === t.sportId)?.name;
 
 	return (
 		<div className="demo-page space-y-6">
 			<TournamentHeader
-				tournament={{ id: t.id, name: t.name, sportId: t.sportId }}
+				tournament={{
+					id: t.id,
+					name: t.name,
+					sportId: t.sportId,
+					sportName: sportName ?? "Deporte",
+				}}
 			/>
 			<p className="text-sm text-(--sea-ink-soft)">
 				{t.description ?? "Sin descripción"}
@@ -104,16 +125,21 @@ function TournamentDetailPage() {
 									<CardTitle className="text-base">{e.name}</CardTitle>
 								</CardHeader>
 								<CardContent className="p-0">
-									<Badge variant="secondary">{e.status}</Badge>
-									{e.startDate && (
-										<div className="mt-2 flex items-center gap-1.5 text-xs text-(--sea-ink-soft)">
-											<CalendarDays
-												{...DECORATIVE}
-												className="size-3.5 shrink-0"
-											/>
-											{new Date(e.startDate).toLocaleDateString()}
-										</div>
-									)}
+									<Badge variant="secondary">
+										{EDITION_STATUS_LABELS[e.status]}
+									</Badge>
+									<div className="mt-2 flex items-center gap-1.5 text-xs text-(--sea-ink-soft)">
+										<CalendarDays
+											{...DECORATIVE}
+											className="size-3.5 shrink-0"
+										/>
+										{e.startDate
+											? formatDay(e.startDate)
+											: e.endDate
+												? "Sin inicio"
+												: "Sin fechas"}
+										{e.endDate && ` – ${formatDay(e.endDate)}`}
+									</div>
 								</CardContent>
 							</Card>
 						</Link>
@@ -123,7 +149,7 @@ function TournamentDetailPage() {
 					<EmptyState
 						icon={CalendarDays}
 						title="Sin ediciones"
-						description="Esta edición del torneo todavía no tiene ediciones publicadas."
+						description="Este torneo todavía no tiene ediciones publicadas."
 					/>
 				)}
 			</div>

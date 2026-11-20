@@ -1,4 +1,5 @@
 import { queryKeys, unwrap } from "@sports/api-client";
+import { useSports, useTournaments } from "@sports/api-client/hooks";
 import {
 	ArrowLeft,
 	ArrowRight,
@@ -9,29 +10,72 @@ import {
 	CardHeader,
 	CardTitle,
 	DECORATIVE,
-	Dumbbell,
 	EmptyState,
-	Input,
-	Search,
 	Select,
 	Skeleton,
+	SportIcon,
 	Trophy,
 } from "@sports/ui";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import * as React from "react";
+import type { QueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { api } from "../../lib/api";
+import { normalizePage } from "../../lib/public-list";
+
+// El filtro de deporte y la ventana del pager viajan en la URL (compartibles
+// por atrás y por enlace); el normalizador sanea en un solo lugar, sin
+// `validateSearch` en la route (docs/decided.md explica el tax).
+const PAGE_SIZES = [10, 20, 50];
+const DEFAULT_PAGE_SIZE = 20;
+
+interface TournamentsSearch {
+	sportId?: string;
+	page?: number;
+	limit?: number;
+}
+
+function normalizeTournamentsSearch(
+	search: Record<string, unknown>,
+): TournamentsSearch {
+	const limit = Number(search.limit);
+	return {
+		sportId:
+			typeof search.sportId === "string" && search.sportId
+				? search.sportId
+				: undefined,
+		page: normalizePage(search.page),
+		limit: PAGE_SIZES.includes(limit) ? limit : undefined,
+	};
+}
 
 export const Route = createFileRoute("/tournaments/")({
-	loader: async ({ context }) => {
-		const qc = (
-			context as { queryClient: import("@tanstack/react-query").QueryClient }
-		).queryClient;
-		await qc.query({
-			staleTime: "static",
-			queryKey: queryKeys.tournaments.list(),
-			queryFn: () => unwrap(api.tournaments.get({ query: {} as never })),
-		});
+	loader: async ({ context, location }) => {
+		const qc = (context as { queryClient: QueryClient }).queryClient;
+		const search = normalizeTournamentsSearch(
+			location.search as Record<string, unknown>,
+		);
+		const limit = search.limit ?? DEFAULT_PAGE_SIZE;
+		const offset = ((search.page ?? 1) - 1) * limit;
+		await Promise.all([
+			qc.query({
+				staleTime: "static",
+				queryKey: queryKeys.tournaments.list({
+					sportId: search.sportId,
+					limit,
+					offset,
+				}),
+				queryFn: () =>
+					unwrap(
+						api.tournaments.get({
+							query: { sportId: search.sportId, limit, offset },
+						}),
+					),
+			}),
+			qc.query({
+				staleTime: "static",
+				queryKey: queryKeys.sports.list(),
+				queryFn: () => unwrap(api.sports.get({ query: {} })),
+			}),
+		]);
 	},
 	head: () => ({
 		meta: [
@@ -46,19 +90,25 @@ export const Route = createFileRoute("/tournaments/")({
 });
 
 function TournamentsPage() {
-	const [sportId, setSportId] = React.useState<string | undefined>(undefined);
-	const [limit, setLimit] = React.useState(20);
-	const [offset, setOffset] = React.useState(0);
-	const { data, isPending, error } = useSuspenseQuery({
-		queryKey: queryKeys.tournaments.list({ sportId, limit, offset } as Record<
-			string,
-			unknown
-		>),
-		queryFn: () =>
-			unwrap(
-				api.tournaments.get({ query: { sportId, limit, offset } as never }),
-			),
+	const navigate = useNavigate();
+	const search = normalizeTournamentsSearch(
+		Route.useSearch() as Record<string, unknown>,
+	);
+	const sportId = search.sportId;
+	const limit = search.limit ?? DEFAULT_PAGE_SIZE;
+	const page = search.page ?? 1;
+	const offset = (page - 1) * limit;
+
+	const setSearch = (patch: Partial<TournamentsSearch>) => {
+		navigate({ to: "/tournaments", search: { ...search, ...patch } });
+	};
+
+	const { data, isPending, error } = useTournaments(api, {
+		sportId,
+		limit,
+		offset,
 	});
+	const { data: sportsData } = useSports(api);
 
 	if (isPending)
 		return (
@@ -73,17 +123,25 @@ function TournamentsPage() {
 			</div>
 		);
 
-	const { items: tournaments, total } = data as {
-		items: Array<{
-			id: string;
-			name: string;
-			sportId: string;
-			description?: string | null;
-		}>;
-		total: number;
-	};
+	const envelope = data as
+		| {
+				items: Array<{
+					id: string;
+					name: string;
+					sportId: string;
+					description?: string | null;
+				}>;
+				total: number;
+		  }
+		| undefined;
+	const tournaments = envelope?.items ?? [];
+	const total = envelope?.total ?? 0;
+	const sportsEnvelope = sportsData as
+		| { items: Array<{ id: string; name: string }>; total: number }
+		| undefined;
+	const sports = sportsEnvelope?.items ?? [];
+	const sportNames = new Map(sports.map((s) => [s.id, s.name]));
 	const totalPages = Math.ceil(total / limit);
-	const page = Math.floor(offset / limit);
 
 	return (
 		<div className="demo-page space-y-6">
@@ -93,39 +151,38 @@ function TournamentsPage() {
 			</div>
 
 			<div className="flex flex-wrap gap-2">
-				<div className="relative">
-					<Search
-						{...DECORATIVE}
-						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--sea-ink-soft)"
-					/>
-					<Input
-						placeholder="Filtrar por sportId"
-						value={sportId ?? ""}
-						onChange={(e) => {
-							setSportId(e.target.value || undefined);
-							setOffset(0);
-						}}
-						className="max-w-xs pl-9"
-					/>
-				</div>
 				<Select
-					value={String(limit)}
-					onChange={(e) => {
-						setLimit(Number(e.target.value));
-						setOffset(0);
-					}}
+					aria-label="Filtrar por deporte"
+					value={sportId ?? ""}
+					onChange={(e) =>
+						setSearch({ sportId: e.target.value || undefined, page: undefined })
+					}
+					className="max-w-xs"
 				>
-					<option value="10">10 por página</option>
-					<option value="20">20 por página</option>
-					<option value="50">50 por página</option>
+					<option value="">Todos los deportes</option>
+					{sports.map((s) => (
+						<option key={s.id} value={s.id}>
+							{s.name}
+						</option>
+					))}
+				</Select>
+				<Select
+					aria-label="Torneos por página"
+					value={String(limit)}
+					onChange={(e) =>
+						setSearch({ limit: Number(e.target.value), page: undefined })
+					}
+				>
+					{PAGE_SIZES.map((size) => (
+						<option key={size} value={size}>
+							{size} por página
+						</option>
+					))}
 				</Select>
 				{sportId && (
 					<Button
 						variant="ghost"
-						onClick={() => {
-							setSportId(undefined);
-							setOffset(0);
-						}}
+						onClick={() => setSearch({ sportId: undefined, page: undefined })}
 					>
 						Limpiar filtro
 					</Button>
@@ -154,8 +211,11 @@ function TournamentsPage() {
 								</p>
 								<div className="mt-3 flex gap-2">
 									<Badge variant="outline" className="gap-1.5">
-										<Dumbbell {...DECORATIVE} className="size-3.5" />
-										{t.sportId}
+										<SportIcon
+											sportId={t.sportId}
+											className="size-5 border-0 bg-transparent text-xs"
+										/>
+										{sportNames.get(t.sportId) ?? "Deporte"}
 									</Badge>
 								</div>
 							</CardContent>
@@ -166,8 +226,26 @@ function TournamentsPage() {
 			{tournaments.length === 0 && (
 				<EmptyState
 					icon={Trophy}
-					title="No hay torneos aún"
-					description="Cuando se publique el primer torneo, aparece en esta lista."
+					title={
+						sportId ? "Sin torneos para este deporte" : "No hay torneos aún"
+					}
+					description={
+						sportId
+							? "Probá con otro deporte o limpiá el filtro."
+							: "Cuando se publique el primer torneo, aparece en esta lista."
+					}
+					action={
+						sportId ? (
+							<Button
+								variant="secondary"
+								onClick={() =>
+									setSearch({ sportId: undefined, page: undefined })
+								}
+							>
+								Limpiar filtro
+							</Button>
+						) : undefined
+					}
 				/>
 			)}
 
@@ -175,19 +253,21 @@ function TournamentsPage() {
 				<Button
 					variant="secondary"
 					icon={ArrowLeft}
-					disabled={offset === 0}
-					onClick={() => setOffset(Math.max(0, offset - limit))}
+					disabled={page <= 1}
+					onClick={() =>
+						setSearch({ page: page - 1 > 1 ? page - 1 : undefined })
+					}
 				>
 					Anterior
 				</Button>
 				<span className="text-sm text-(--sea-ink-soft)">
-					Página {page + 1} de {Math.max(1, totalPages)} — {total} torneos
+					Página {page} de {Math.max(1, totalPages)} — {total} torneos
 				</span>
 				<Button
 					variant="secondary"
 					icon={ArrowRight}
 					disabled={offset + limit >= total}
-					onClick={() => setOffset(offset + limit)}
+					onClick={() => setSearch({ page: page + 1 })}
 				>
 					Siguiente
 				</Button>
