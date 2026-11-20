@@ -5,7 +5,7 @@
 
 ## Context
 
-`AGENTS.md` states rules an import graph can verify: routes never touch `@sports/db`, services are free of HTTP, the only cross-app imports are type-only, a mutating route carries its guard. A paragraph nobody executes is the thing that rots — the same session that wrote the brief had already caught a gate that was red-on-name (`check-types` calling `turbo run check-types`) on `main`. But nilo's model teaches the other half of the lesson too: `checks/main.zig` is one program with a subcommand per rule, declared beside the table it enforces, not five scripts with five conventions and five ways to be forgotten.
+`AGENTS.md` states rules an import graph can verify: routes never touch `@sports/db`, services are free of HTTP, the only cross-app imports are type-only, a mutating route carries its guard. A paragraph nobody executes is the thing that rots — the same session that wrote the brief had already caught a gate that was red-on-name (`check-types` calling `turbo run check-types`) on `main`. The other half of the lesson: the checks are one program with a subcommand per rule, declared beside the table it enforces, not five scripts with five conventions and five ways to be forgotten.
 
 ## Decision
 

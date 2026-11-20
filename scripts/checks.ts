@@ -2,10 +2,10 @@
 // The repository's checks, one program with a subcommand each:
 //   layering | errors | rbac | adr | docs | web-fetch | glyphs | gate
 //
-// **Why one program.** nilo's `checks/` pattern: each rule is a scan the
-// machine runs, not a paragraph somebody reads. A scan prints the violations
-// it found and exits non-zero on any. One subcommand is one rule; `gate`
-// runs them all and is what CI runs.
+// **Why one program.** Each rule is a scan the machine runs, not a paragraph
+// somebody reads. A scan prints the violations it found and exits non-zero
+// on any. One subcommand is one rule; `gate` runs them all and is what CI
+// runs.
 //
 // The declared matrices below are AGENTS.md's "Layout" and invariants made
 // executable. When a refusal fires on a case that is actually right, the
