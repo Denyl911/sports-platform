@@ -28,7 +28,9 @@ import {
 	Field,
 	Input,
 	Label,
+	Layers,
 	Plus,
+	RubberSegment,
 	Save,
 	Select,
 	Skeleton,
@@ -39,7 +41,7 @@ import {
 	Users,
 	useConfirm,
 } from "@sports/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import * as React from "react";
 import {
@@ -48,7 +50,10 @@ import {
 	useStageName,
 	useTournamentName,
 } from "../../../components/AdminBreadcrumbs";
-import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
+import {
+	type AdminFlowStep,
+	AdminFlowSteps,
+} from "../../../components/AdminFlowSteps";
 import { StageFixture } from "../../../components/StageFixture";
 import {
 	type BoardGroup,
@@ -56,17 +61,39 @@ import {
 } from "../../../components/StageGroupsBoard";
 import { api } from "../../../lib/api";
 
+/**
+ * Las secciones de la etapa, en el orden de la cadena. La sección activa
+ * viaja en la URL (?tab=fixture) junto al editionId/tournamentId que ya
+ * trae la página: un deep-link abre en la sección pedida sin perder contexto.
+ */
+const STAGE_TABS = [
+	{ id: "invite", label: "Invitar" },
+	{ id: "teams", label: "Inscripciones" },
+	{ id: "groups", label: "Grupos" },
+	{ id: "advance", label: "Avance" },
+	{ id: "fixture", label: "Fixture" },
+] as const;
+
+type StageTab = (typeof STAGE_TABS)[number]["id"];
+
+/** Un tab inválido en la URL se ignora, no rompe (idiom cast + normalizador). */
+function readStageTab(raw: unknown): StageTab | undefined {
+	return STAGE_TABS.find((tab) => tab.id === raw)?.id;
+}
+
 export const Route = createFileRoute("/admin/stages/$stageId")({
 	component: AdminStageDetailPage,
 });
 
 function AdminStageDetailPage() {
 	const { stageId } = Route.useParams();
+	const navigate = useNavigate();
 	// editionId/tournamentId llegan por search desde la página padre
 	// (no existen endpoints GET single de stage/edition en la API).
 	const search = Route.useSearch() as {
 		editionId?: string;
 		tournamentId?: string;
+		tab?: string;
 	};
 	const editionId = search.editionId ?? null;
 	const tournamentId = search.tournamentId ?? null;
@@ -125,6 +152,34 @@ function AdminStageDetailPage() {
 	const unassignedCount = registrations.filter(
 		(item) => item.registration.groupId === null,
 	).length;
+
+	// El paso real de la guía: sin equipos inscritos → inscripciones; sin
+	// grupos → grupos; con grupos → partidos (el avance vive en esta página).
+	const flowStep: AdminFlowStep =
+		registrations.length === 0
+			? "registration"
+			: groups.length === 0
+				? "group"
+				: "match";
+	// Sin ?tab=, la página abre en la sección que el estado pide.
+	const defaultTab: StageTab =
+		registrations.length === 0
+			? "teams"
+			: groups.length === 0
+				? "groups"
+				: "fixture";
+	const activeTab = readStageTab(search.tab) ?? defaultTab;
+	const setTab = (tab: StageTab) => {
+		void navigate({
+			to: "/admin/stages/$stageId",
+			params: { stageId },
+			search: {
+				editionId: editionId ?? undefined,
+				tournamentId: tournamentId ?? undefined,
+				tab,
+			},
+		});
+	};
 
 	// Avance entre etapas: la regla vive en la etapa (advancementRules) y el
 	// destino es la etapa con el menor sequenceOrder mayor dentro de la edición.
@@ -394,7 +449,27 @@ function AdminStageDetailPage() {
 					{ label: stageName },
 				]}
 			/>
-			<AdminFlowSteps current="group" />
+			<AdminFlowSteps
+				current={flowStep}
+				tournamentId={tournamentId}
+				editionId={editionId}
+				stageId={stageId}
+			/>
+			<div className="overflow-x-auto">
+				<RubberSegment
+					items={STAGE_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+					value={activeTab}
+					onChange={(value) => setTab(value as StageTab)}
+					size="sm"
+					trackColor="var(--muted)"
+					thumbColor="var(--card)"
+					textColor="var(--muted-foreground)"
+					activeTextColor="var(--foreground)"
+					aria-label="Secciones de la etapa"
+					className="w-max min-w-full"
+				/>
+			</div>
+			{activeTab === "invite" && (
 			<Card className="p-4">
 				<h3 className="font-bold">Invitar equipos</h3>
 				<p className="mt-1 text-sm text-(--sea-ink-soft)">
@@ -414,7 +489,9 @@ function AdminStageDetailPage() {
 					</Button>
 				</div>
 			</Card>
+			)}
 
+			{activeTab === "teams" && (
 			<Card className="p-4">
 				<h3 className="font-bold">Equipos</h3>
 				<p className="mt-1 text-sm text-(--sea-ink-soft)">
@@ -482,7 +559,9 @@ function AdminStageDetailPage() {
 					)}
 				</div>
 			</Card>
+			)}
 
+			{activeTab === "groups" && (
 			<Card className="p-4">
 				<h3 className="font-bold">Grupos</h3>
 				<p className="mt-1 text-sm text-(--sea-ink-soft)">
@@ -583,70 +662,12 @@ function AdminStageDetailPage() {
 								)}
 							</>
 						)}
-					</div>
-				</div>
-				{groupsPending ? (
-					<div className="mt-3 flex flex-col gap-2">
-						<Skeleton className="h-10 rounded-xl" />
-						<Skeleton className="h-10 rounded-xl" />
-					</div>
-				) : groups.length === 0 ? (
-					<EmptyState
-						icon={Table2}
-						title="Sin grupos todavía"
-						description="Los grupos son opcionales. Crea uno solo si tu etapa necesita fase de grupos o tablas separadas."
-						className="mt-3"
-					/>
-				) : (
-					<div className="mt-3">
-						<StageGroupsBoard
-							groups={groups}
-							registrations={registrations}
-							onEditGroup={(group: BoardGroup) => setEditingGroup(group)}
-							onDeleteGroup={(group: BoardGroup) =>
-								onDeleteGroup(group.id, group.name)
-							}
-						/>
-					</div>
-				)}
-			</Card>
-
-			{showAdvanceSection && currentStage && (
-				<Card className="p-4">
-					<h3 className="font-bold">Avance a la etapa siguiente</h3>
-					{canAdvance && nextStage && (
-						<>
-							<p className="mt-1 text-sm text-(--sea-ink-soft)">
-								Cuántos equipos por grupo pasan a «{nextStage.name}».
-							</p>
-							<form
-								onSubmit={onSaveAdvancement}
-								className="mt-3 flex flex-wrap items-end gap-3"
-							>
-								<Field
-									label="Clasifican por grupo"
-									htmlFor="adv-qualify"
-									className="w-32"
-								>
-									<Input
-										id="adv-qualify"
-										type="number"
-										min={1}
-										value={qualifyPerGroup}
-										onChange={(e) => setQualifyPerGroup(e.target.value)}
-										placeholder="2"
-									/>
-								</Field>
-								<Field label="Cruce" htmlFor="adv-seeding" className="w-40">
-									<Select
-										id="adv-seeding"
-										value={seeding}
-										onChange={(e) => setSeeding(e.target.value)}
-									>
-										<option value="cross">Cruzado (A1 vs B2)</option>
-										<option value="linear">Lineal (A1 vs B1)</option>
-									</Select>
-								</Field>
+						{canGenerateBracket && (
+							<div className="mt-3">
+								<p className="mb-2 text-sm text-(--sea-ink-soft)">
+									Genera la llave a partir de los clasificados de la etapa
+									anterior (o de los inscritos de esta etapa).
+								</p>
 								<Button
 									type="submit"
 									icon={Save}
@@ -707,8 +728,15 @@ function AdminStageDetailPage() {
 						</div>
 					)}
 				</Card>
-			)}
+				) : (
+					<EmptyState
+						icon={Layers}
+						title="Sin avance disponible"
+						description="El avance aparece cuando hay una etapa siguiente y equipos repartidos en grupos, o cuando la etapa es de eliminación directa y puedes generar su llave."
+					/>
+				))}
 
+			{activeTab === "fixture" && (
 			<StageFixture
 				stageId={stageId}
 				tournamentId={tournamentId}
@@ -716,6 +744,7 @@ function AdminStageDetailPage() {
 				groups={groups}
 				registrations={registrations}
 			/>
+			)}
 
 			{editingGroup && (
 				<GroupEditDialog
