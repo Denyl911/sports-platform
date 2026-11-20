@@ -26,7 +26,7 @@ type AuthContextValue = {
 	user: AuthUser | null;
 	isAuthenticated: boolean;
 	isLoading: boolean;
-	login: (email: string, password: string) => Promise<void>;
+	login: (email: string, password: string) => Promise<AuthUser>;
 	register: (data: {
 		email: string;
 		password: string;
@@ -107,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			refreshToken: data.refreshToken,
 		});
 		setUser(data.user);
+		return data.user;
 	}, []);
 
 	const register = React.useCallback(
