@@ -136,6 +136,8 @@ export const matchFilterQuerySchema = t.Object({
 	tournamentId: t.Optional(t.String({ format: "uuid" })),
 	editionId: t.Optional(t.String({ format: "uuid" })),
 	venueId: t.Optional(t.String({ format: "uuid" })),
+	// El equipo como local o visita: la ficha pública cuenta su historia.
+	teamId: t.Optional(t.String({ format: "uuid" })),
 	status: t.Optional(
 		t.Union([
 			t.Literal("scheduled"),

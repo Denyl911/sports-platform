@@ -1,8 +1,14 @@
 import {
 	insertPlayerSchema,
+	matchWithTeamsSchema,
+	paginationQuerySchema,
 	playerIdParamsSchema,
 	playerSearchQuerySchema,
+	selectMatchEventSchema,
 	selectPlayerSchema,
+	selectTeamSchema,
+	selectTournamentEditionSchema,
+	selectTournamentRosterSchema,
 	updatePlayerSchema,
 } from "@sports/schemas";
 import { Elysia, t } from "elysia";
@@ -13,9 +19,27 @@ import {
 	createPlayer,
 	deletePlayer,
 	findPlayerById,
+	listPlayerMatches,
+	listPlayerRosters,
 	listPlayers,
 	updatePlayer,
 } from "../services/player.service";
+
+// Planteles del jugador: equipo y edición con nombre propio; la fila del
+// jugador no viaja en la respuesta (ADR 013).
+const playerRosterItemSchema = t.Object({
+	roster: selectTournamentRosterSchema,
+	team: t.Pick(selectTeamSchema, ["id", "name"]),
+	edition: t.Pick(selectTournamentEditionSchema, ["id", "name"]),
+});
+
+// Partido del jugador con sus eventos (como autor o asistencia) y el
+// deporte del torneo, para que la vista los nombre con el catálogo.
+const playerMatchWithEventsSchema = t.Object({
+	...matchWithTeamsSchema.properties,
+	sportId: t.String(),
+	events: t.Array(selectMatchEventSchema),
+});
 
 export const playersRoutes = new Elysia({
 	prefix: "/players",
@@ -46,6 +70,44 @@ export const playersRoutes = new Elysia({
 			200: selectPlayerSchema,
 			400: errorMessageSchema,
 			404: errorMessageSchema,
+		},
+	)
+	.get("/:id/rosters", async ({ params }) => listPlayerRosters(params.id), {
+		params: playerIdParamsSchema,
+		response: {
+			200: t.Object({
+				items: t.Array(playerRosterItemSchema),
+				total: t.Integer(),
+			}),
+			400: errorMessageSchema,
+			404: errorMessageSchema,
+		},
+		detail: {
+			summary: "Listar planteles del jugador",
+			description:
+				"Lectura pública. Retorna `{ items: { roster, team, edition }[], total }` con el equipo y la edición (`{ id, name }`) de cada plantilla, ordenados por edición más reciente, equipo y dorsal. 404 si el jugador no existe. La respuesta no incluye la fila del jugador: sin cédula ni nacimiento (ADR 013).",
+			tags: ["Players"],
+		},
+	})
+	.get(
+		"/:id/matches",
+		async ({ params, query }) => listPlayerMatches(params.id, query),
+		{
+			params: playerIdParamsSchema,
+			query: paginationQuerySchema,
+			response: {
+				200: t.Object({
+					items: t.Array(playerMatchWithEventsSchema),
+					total: t.Integer(),
+				}),
+				400: errorMessageSchema,
+			},
+			detail: {
+				summary: "Listar partidos del jugador con sus eventos",
+				description:
+					"Lectura pública. Partidos donde el jugador registró eventos (como autor o como asistencia), con sus eventos filtrados, equipos y sede resueltos y el `sportId` del torneo. Paginado con `limit`/`offset`. 2 round trips (items + total, ADR 008). Un jugador sin eventos responde lista vacía.",
+				tags: ["Players"],
+			},
 		},
 	)
 	.post("/", async ({ body }) => createPlayer(body), {

@@ -445,3 +445,38 @@ describe("matches - filtro por sede", () => {
 		expect(res.data.total).toBe(1);
 	});
 });
+
+describe("matches - filtro por equipo", () => {
+	it("teamId devuelve los partidos del equipo como local y como visita", async () => {
+		const teamC = await seedTeam();
+		const teamD = await seedTeam();
+		// ctx.matchId ya tiene al equipo como local; acá participa como visita.
+		const asAway = await seedMatch(ctx.stageId, {
+			homeTeamId: teamC.id,
+			awayTeamId: ctx.homeTeamId,
+		});
+		await seedMatch(ctx.stageId, {
+			homeTeamId: teamC.id,
+			awayTeamId: teamD.id,
+		});
+
+		const res = await api.matches.get({ query: { teamId: ctx.homeTeamId } });
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		expect(res.data.items.map((m) => m.id).sort()).toEqual(
+			[ctx.matchId, asAway.id].sort(),
+		);
+		expect(res.data.total).toBe(2);
+		expect(res.data.items.some((m) => m.awayTeam?.id === ctx.homeTeamId)).toBe(
+			true,
+		);
+	});
+
+	it("teamId de un equipo sin partidos → lista vacía", async () => {
+		const outsider = await seedTeam();
+		const res = await api.matches.get({ query: { teamId: outsider.id } });
+		expect(res.status).toBe(200);
+		expect(res.data?.items).toEqual([]);
+		expect(res.data?.total).toBe(0);
+	});
+});

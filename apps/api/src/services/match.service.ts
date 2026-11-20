@@ -125,6 +125,15 @@ export async function listMatches(
 	if (filter.groupId) conditions.push(eq(matches.groupId, filter.groupId));
 	if (filter.status) conditions.push(eq(matches.status, filter.status));
 	if (filter.venueId) conditions.push(eq(matches.venueId, filter.venueId));
+	// El equipo participa como local o visita: un OR sobre las dos columnas,
+	// sin join extra (la fila de GET /matches sigue en 2 round trips).
+	if (filter.teamId)
+		conditions.push(
+			or(
+				eq(matches.homeTeamId, filter.teamId),
+				eq(matches.awayTeamId, filter.teamId),
+			),
+		);
 	if (filter.from)
 		conditions.push(gte(matches.scheduledAt, new Date(filter.from)));
 	if (filter.to) conditions.push(lte(matches.scheduledAt, new Date(filter.to)));

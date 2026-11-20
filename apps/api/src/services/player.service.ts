@@ -1,11 +1,19 @@
 import { db } from "@sports/db";
-import { players } from "@sports/db/tables";
+import {
+	matchEvents,
+	matches,
+	players,
+	teams,
+	tournamentEditions,
+	tournamentRosters,
+} from "@sports/db/tables";
 import type {
 	InsertPlayer,
 	PlayerSearchQuery,
 	UpdatePlayer,
 } from "@sports/schemas";
-import { and, asc, count, eq, ilike, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, ne, or } from "drizzle-orm";
+import type { Json } from "drizzle-orm/utils";
 import { DomainError } from "./errors";
 
 // Roles que ven la identidad completa del jugador (cédula, nacimiento).
@@ -72,6 +80,121 @@ export async function findPlayerById(id: string, viewerRole?: string) {
 
 	if (!player) throw DomainError.notFound(`Player '${id}' not found`);
 	return redactIdentity(player, viewerRole);
+}
+
+/**
+ * Planteles del jugador: cada entrada con su equipo y su edición, para que
+ * la ficha pública cuente su historia sin leer el catálogo global. La fila
+ * del jugador no viaja en la respuesta: la identidad sensible queda fuera
+ * por construcción (ADR 013). Orden: edición más reciente, equipo y dorsal.
+ */
+export async function listPlayerRosters(playerId: string) {
+	await findPlayerById(playerId);
+
+	const where = eq(tournamentRosters.playerId, playerId);
+	const [items, totalRows] = await Promise.all([
+		db
+			.select({
+				roster: tournamentRosters,
+				team: { id: teams.id, name: teams.name },
+				edition: {
+					id: tournamentEditions.id,
+					name: tournamentEditions.name,
+				},
+			})
+			.from(tournamentRosters)
+			.innerJoin(teams, eq(tournamentRosters.teamId, teams.id))
+			.innerJoin(
+				tournamentEditions,
+				eq(tournamentRosters.editionId, tournamentEditions.id),
+			)
+			.where(where)
+			.orderBy(
+				desc(tournamentEditions.startDate),
+				asc(teams.name),
+				asc(tournamentRosters.jerseyNumber),
+				asc(tournamentRosters.id),
+			),
+		db.select({ count: count() }).from(tournamentRosters).where(where),
+	]);
+
+	return { items, total: totalRows[0]?.count ?? 0 };
+}
+
+/**
+ * Partidos del jugador con sus eventos: el join matchEvents→matches decide
+ * qué partidos aparecen (el jugador como autor o como asistencia) y trae
+ * solo sus eventos. Una consulta relacional + el conteo del envelope:
+ * 2 round trips (ADR 008). El deporte viaja por la cadena etapa→edición→
+ * torneo para que la vista nombre los eventos con el catálogo del deporte.
+ */
+export async function listPlayerMatches(
+	playerId: string,
+	filter: { limit?: number; offset?: number },
+) {
+	const [items, totalRows] = await Promise.all([
+		db.query.matches.findMany({
+			where: {
+				events: { OR: [{ playerId }, { assistPlayerId: playerId }] },
+			},
+			with: {
+				events: {
+					where: { OR: [{ playerId }, { assistPlayerId: playerId }] },
+					orderBy: { periodNumber: "asc", minuteOrSecond: "asc" },
+				},
+				homeTeam: { columns: { id: true, name: true } },
+				awayTeam: { columns: { id: true, name: true } },
+				venue: { columns: { id: true, name: true } },
+				stage: {
+					columns: { id: true },
+					with: {
+						edition: {
+							columns: { id: true },
+							with: { tournament: { columns: { sportId: true } } },
+						},
+					},
+				},
+			},
+			orderBy: (match, { desc, asc }) => [
+				desc(match.scheduledAt),
+				asc(match.id),
+			],
+			limit: filter.limit ?? 20,
+			offset: filter.offset ?? 0,
+		}),
+		db
+			.select({ count: count() })
+			.from(matches)
+			.where(
+				inArray(
+					matches.id,
+					db
+						.select({ id: matchEvents.matchId })
+						.from(matchEvents)
+						.where(
+							or(
+								eq(matchEvents.playerId, playerId),
+								eq(matchEvents.assistPlayerId, playerId),
+							),
+						),
+				),
+			),
+	]);
+
+	return {
+		items: items.map(({ stage, ...match }) => ({
+			...match,
+			// El query builder relacional tipa jsonb como unknown; el contrato
+			// derivado de la tabla dice Json — misma forma en el cable.
+			metadata: match.metadata as Json,
+			events: match.events.map((event) => ({
+				...event,
+				metadata: event.metadata as Json,
+			})),
+			sportId: stage?.edition?.tournament?.sportId ?? "",
+		})),
+		total: totalRows[0]?.count ?? 0,
+	};
 }
 
 export async function createPlayer(data: InsertPlayer) {
