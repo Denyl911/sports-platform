@@ -24,6 +24,7 @@
 	"dependencies": {
 		"clsx": "^2.1.1",
 		"lucide-react": "^1.59.0",
+		"maplibre-gl": "^6.15.0",
 		"motion": "^14.3.0",
 		"tailwind-merge": "^3.6.0"
 	},
@@ -33,6 +34,7 @@
 	},
 	"devDependencies": {
 		"@sports/tsconfig": "workspace:*",
+		"@types/geojson": "^7946.0.16",
 		"@types/react": "^19.2.0",
 		"@types/react-dom": "^19.2.0",
 		"tailwindcss": "^4.3.3"

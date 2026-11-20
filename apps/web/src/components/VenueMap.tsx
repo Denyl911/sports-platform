@@ -1,34 +1,57 @@
-import L from "leaflet";
 import {
-	MapContainer,
-	Marker,
-	Popup,
-	TileLayer,
-	useMapEvents,
-} from "react-leaflet";
-import "leaflet/dist/leaflet.css";
+	DECORATIVE,
+	MapControls,
+	MapMarker,
+	MapPin,
+	MarkerContent,
+	MarkerPopup,
+	useMap,
+} from "@sports/ui";
+import * as React from "react";
 
-// Fix default marker icons in Leaflet with bundlers
-import iconUrl from "leaflet/dist/images/marker-icon.png";
-import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
-import shadowUrl from "leaflet/dist/images/marker-shadow.png";
+// El mapa es mapcn sobre MapLibre (ADR 012): la librería carga dinámicamente
+// en cliente y `Map` solo renderiza sus hijos cuando el mapa existe, así que
+// este módulo es seguro en SSR. MapLibre ordena [lng, lat]; el dominio guarda
+// lat/lng por separado.
 
-L.Icon.Default.mergeOptions({
-	iconUrl,
-	iconRetinaUrl,
-	shadowUrl,
-});
+const DEFAULT_CENTER: [number, number] = [-58.3816, -34.6037]; // Buenos Aires
 
+/** El clic en el mapa elige la ubicación. Vive en un hijo porque `useMap`
+ * necesita el contexto que `Map` provee. */
 function MapClickHandler({
 	onLocationSelect,
 }: {
 	onLocationSelect: (lat: number, lng: number) => void;
 }) {
-	useMapEvents({
-		click: (e) => {
-			onLocationSelect(e.latlng.lat, e.latlng.lng);
-		},
-	});
+	const { map } = useMap();
+	const select = React.useRef(onLocationSelect);
+	select.current = onLocationSelect;
+	React.useEffect(() => {
+		if (!map) return;
+		const handleClick = (e: { lngLat: { lat: number; lng: number } }) =>
+			select.current(e.lngLat.lat, e.lngLat.lng);
+		map.on("click", handleClick);
+		return () => {
+			map.off("click", handleClick);
+		};
+	}, [map]);
+	return null;
+}
+
+/** `Map` toma center/zoom solo al montar; cuando las coordenadas llegan
+ * después (la ficha de edición las carga async), este hijo recentra. */
+function Recenter({
+	latitude,
+	longitude,
+}: {
+	latitude?: number | null;
+	longitude?: number | null;
+}) {
+	const { map } = useMap();
+	React.useEffect(() => {
+		if (!map || latitude == null || longitude == null) return;
+		map.easeTo({ center: [longitude, latitude], zoom: 15, duration: 600 });
+	}, [map, latitude, longitude]);
 	return null;
 }
 
@@ -45,34 +68,50 @@ export function VenueMap({
 	onLocationSelect?: (lat: number, lng: number) => void;
 	height?: string;
 }) {
-	const defaultCenter: [number, number] = [-34.6037, -58.3816]; // Buenos Aires
-	const center: [number, number] =
-		latitude && longitude ? [latitude, longitude] : defaultCenter;
+	const located = latitude != null && longitude != null;
+	const center: [number, number] = located
+		? [longitude, latitude]
+		: DEFAULT_CENTER;
 
 	return (
 		<div
 			style={{ height }}
 			className="w-full overflow-hidden rounded-xl border border-(--line)"
 		>
-			<MapContainer
+			<MapView
 				center={center}
-				zoom={latitude && longitude ? 15 : 10}
-				style={{ height: "100%", width: "100%" }}
-				scrollWheelZoom={true}
+				zoom={located ? 15 : 10}
+				className="h-full w-full"
 			>
+				<MapControls />
 				{onLocationSelect && (
 					<MapClickHandler onLocationSelect={onLocationSelect} />
 				)}
-				<TileLayer
-					attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-					url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-				/>
-				{latitude && longitude && (
-					<Marker position={[latitude, longitude]}>
-						<Popup>{name || "Ubicación"}</Popup>
-					</Marker>
+				<Recenter latitude={latitude} longitude={longitude} />
+				{located && (
+					<MapMarker
+						longitude={longitude}
+						latitude={latitude}
+						draggable={onLocationSelect != null}
+						onDrag={(lngLat) => onLocationSelect?.(lngLat.lat, lngLat.lng)}
+					>
+						<MarkerContent>
+							<MapPin
+								{...DECORATIVE}
+								className="size-6 fill-(--lagoon) stroke-(--foam) drop-shadow-md"
+							/>
+						</MarkerContent>
+						<MarkerPopup>
+							<p className="text-sm font-bold text-(--sea-ink)">
+								{name || "Ubicación"}
+							</p>
+							<p className="text-xs text-(--sea-ink-soft)">
+								{latitude.toFixed(6)}, {longitude.toFixed(6)}
+							</p>
+						</MarkerPopup>
+					</MapMarker>
 				)}
-			</MapContainer>
+			</MapView>
 		</div>
 	);
 }

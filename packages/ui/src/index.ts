@@ -16,6 +16,7 @@ export * from "./components/ui/empty-state";
 export * from "./components/ui/field";
 export * from "./components/ui/icon";
 export * from "./components/ui/input";
+export * from "./components/ui/map";
 export * from "./components/ui/pagination";
 export * from "./components/ui/separator";
 export * from "./components/ui/sheet";

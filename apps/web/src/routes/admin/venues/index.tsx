@@ -86,6 +86,8 @@ function AdminVenuesPage() {
 			} as never);
 			setName("");
 			setAddress("");
+			setLatitude(null);
+			setLongitude(null);
 			setErrors({});
 			toast.success("Sede creada");
 		} catch (err) {
@@ -146,7 +148,7 @@ function AdminVenuesPage() {
 							height="200px"
 						/>
 						<p className="mt-1 text-xs text-(--sea-ink-soft)">
-							{latitude && longitude
+							{latitude != null && longitude != null
 								? `Lat: ${latitude.toFixed(6)}, Lng: ${longitude.toFixed(6)}`
 								: "Haz clic en el mapa para seleccionar la ubicación"}
 						</p>
