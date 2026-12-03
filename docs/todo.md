@@ -25,8 +25,8 @@ Needs: each bit vendored into `packages/ui/src/components/bits/` with the token 
 **Budget rows cover the public lists only.** `apps/api/test/query-budgets.test.ts` pins the eight list calls at their measured costs (every one: 2 — items plus the envelope's total). Detail reads (`GET /matches/:id` with its relations), `GET /:id` pairings elsewhere, and filtered writes-adjacent reads have no rows, so an N+1 there ships as green as ever.
 Needs: a row per read as each earns scrutiny — the row is one label, one measured count, one call; what would settle it is any endpoint whose first row is measured and pinned.
 
-**The RBAC sweep is file-grained.** The guard check in `scripts/checks.ts` pairs a `require<Role>` guard with a route *file*: a file that already guarded one mutation can grow a second without one and the sweep stays green. The real contract is per endpoint, not per file.
-Needs: per-endpoint pairing (each `.post/.patch/.put/.delete` resolved to the builder chain that carries it), with the same `PUBLIC_MUTATIONS` escape; what would settle it is a test fixture with two mutations in one file, one guarded and one not, going red.
+**The edition dialog still reads its errors only in a toast.** Venue and profile forms now use `Field` with the contract message under the field (`admin/venues/$venueId.tsx`, `profile.tsx`); `EditionEditDialog` (inside `admin/tournaments/$tournamentId.tsx`) is the last dialog with loose `Label` and toast-only errors.
+Needs: the same `Field` + inline error there (the file is under active edit); what would settle it is a duplicate-name 409 readable under the field in the edition dialog, not only in a toast.
 
 **The contract travels in the admin too: `as never` goes.** 28 casts across `apps/web` mute Eden's typecheck on those mutations (the web README promises "sin as never"); venues and matches are the most repeated.
 Needs: real `@sports/schemas` types per mutation, and a decision on whether a scan counts the casts so the debt cannot grow back; what would settle it is `grep "as never" apps/web/src` at zero with typecheck green.

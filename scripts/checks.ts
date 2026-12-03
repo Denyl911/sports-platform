@@ -370,17 +370,25 @@ async function checks_errors(): Promise<{
 }
 
 // ---------------------------------------------------------------------------
-// rbac: every mutating route carries a guard, or is declared public here
+// rbac: every mutating endpoint carries a guard, or its file is declared
+// public here. Per endpoint, not per file: a file that guards one write
+// cannot lend that guard to the next one.
 // ---------------------------------------------------------------------------
 
 const MUTATION_RE = /\.(post|patch|put|delete)\(\s*["'`]([^"'`]+)/g;
 
 // Route files that mutate without a guard, with the reason that is right. A
 // new public mutation gets a row here — thinking about it is the sweep's
-// point.
+// point. A file row declares every endpoint of the file; an endpoint row
+// ("file METHOD /path") declares exactly one, and is the shape a file with
+// mixed public and guarded writes uses.
 const PUBLIC_MUTATIONS: Record<string, string> = {
 	"auth.ts":
-		"register, login, refresh and logout run before there is a member; the token is born here",
+		"register, login, refresh and change-password run before there is a member; the token is born here",
+	"invitations.ts POST /:token/register":
+		"el token de invitación es la autorización: inscribe un equipo en la etapa antes de que exista un miembro, y la página pública de invitación lo usa",
+	"media.ts POST /presigned-url":
+		"cualquier usuario autenticado acuña una URL de subida bajo su propio prefijo; adjuntarla a una entidad exige el rol de la entidad (POST /attach)",
 };
 
 async function checks_rbac(): Promise<{
@@ -403,25 +411,55 @@ async function checks_rbac(): Promise<{
 		const code = stripComments(
 			await Bun.file(path.join(routeDir, name)).text(),
 		);
-		const mutations: string[] = [];
-		for (const match of code.matchAll(MUTATION_RE)) {
-			mutations.push(`${match[1].toUpperCase()} ${match[2]}`);
-		}
+		const mutations = [...code.matchAll(MUTATION_RE)].map((match) => ({
+			method: match[1].toUpperCase(),
+			path: match[2],
+			start: match.index ?? 0,
+		}));
 		if (mutations.length === 0) continue;
 
-		const hasGuard = /require[A-Z][A-Za-z]*Role\s*[({]/.test(code);
-		if (hasGuard) {
-			notes.push(`${rel}: guarded, ${mutations.length} mutation(s)`);
-		} else {
-			const reason = PUBLIC_MUTATIONS[name];
-			if (reason) {
-				notes.push(`${rel}: public (no guard) — ${reason}`);
+		// El endpoint posee el código desde su builder hasta el siguiente: un
+		// guard en el objeto de opciones de otro endpoint no lo cubre.
+		const guarded: string[] = [];
+		const unguarded: string[] = [];
+		for (let i = 0; i < mutations.length; i += 1) {
+			const slice = code.slice(
+				mutations[i].start,
+				mutations[i + 1]?.start ?? code.length,
+			);
+			const endpoint = `${mutations[i].method} ${mutations[i].path}`;
+			if (/require[A-Z][A-Za-z]*Role\s*[({]/.test(slice)) {
+				guarded.push(endpoint);
 			} else {
-				violations.push({
-					file: rel,
-					detail: `${mutations.length} mutating endpoint(s) (${mutations.join(", ")}) and no require<Role> guard — every write carries its guard (ADR 002), or a PUBLIC_MUTATIONS row in scripts/checks.ts names why it is public`,
-				});
+				unguarded.push(endpoint);
 			}
+		}
+
+		if (unguarded.length === 0) {
+			notes.push(`${rel}: guarded, ${mutations.length} endpoint(s)`);
+			continue;
+		}
+
+		const reason = PUBLIC_MUTATIONS[name];
+		const endpointRows = unguarded.filter(
+			(endpoint) => PUBLIC_MUTATIONS[`${name} ${endpoint}`],
+		);
+		const unexplained = unguarded.filter(
+			(endpoint) => !PUBLIC_MUTATIONS[`${name} ${endpoint}`],
+		);
+		if (reason) {
+			notes.push(
+				`${rel}: public (no guard) — ${unguarded.join(", ")}: ${reason}`,
+			);
+		} else if (unexplained.length === 0) {
+			notes.push(
+				`${rel}: public (no guard) — ${endpointRows.map((endpoint) => `${endpoint}: ${PUBLIC_MUTATIONS[`${name} ${endpoint}`]}`).join("; ")}`,
+			);
+		} else {
+			violations.push({
+				file: rel,
+				detail: `${unexplained.join(", ")} — every write carries its guard on its own endpoint (ADR 002), or a PUBLIC_MUTATIONS row in scripts/checks.ts names why it is public; guarded in this file: ${guarded.join(", ") || "none"}`,
+			});
 		}
 	}
 	return { scanned: names.length, violations, notes };
