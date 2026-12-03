@@ -66,10 +66,17 @@ export const playersRoutes = new Elysia({
 		{
 			viewer: true,
 			params: playerIdParamsSchema,
-		response: {
-			200: selectPlayerSchema,
-			400: errorMessageSchema,
-			404: errorMessageSchema,
+			response: {
+				200: selectPlayerSchema,
+				400: errorMessageSchema,
+				404: errorMessageSchema,
+			},
+			detail: {
+				summary: "Obtener jugador por ID",
+				description:
+					"Lectura pública. 404 si no existe. La cédula y el nacimiento solo viajan a admin/super_admin/organizer (ADR 013).",
+				tags: ["Players"],
+			},
 		},
 	)
 	.get("/:id/rosters", async ({ params }) => listPlayerRosters(params.id), {

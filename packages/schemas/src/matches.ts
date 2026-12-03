@@ -10,6 +10,7 @@ import { selectTeamSchema } from "./teams";
 import {
 	selectTournamentEditionSchema,
 	selectTournamentSchema,
+	selectTournamentStageSchema,
 } from "./tournaments";
 
 // ==========================================

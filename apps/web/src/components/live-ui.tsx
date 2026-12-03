@@ -32,7 +32,6 @@ const LIVE_STATUS_ICONS: Record<LiveStatus, LucideIcon> = {
 	error: CircleAlert,
 };
 
-
 /**
  * Insignia honesta de conexión: visible solo si el partido está en juego,
  * o si la conexión activa dice otra cosa (reconectando, error).

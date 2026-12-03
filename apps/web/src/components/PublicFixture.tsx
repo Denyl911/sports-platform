@@ -11,6 +11,7 @@ import {
 	MATCH_STATUS_LABELS,
 	MapPin,
 	type MatchStatus,
+	matchStatusBadgeVariant,
 	Radio,
 	RubberSegment,
 	Select,

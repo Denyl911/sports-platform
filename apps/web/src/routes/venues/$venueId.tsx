@@ -11,6 +11,7 @@ import {
 	EmptyState,
 	ExternalLink,
 	MATCH_STATUS_LABELS,
+	MapPin,
 	type MatchStatus,
 	Skeleton,
 	VenuePill,

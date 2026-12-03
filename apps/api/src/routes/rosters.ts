@@ -39,13 +39,20 @@ export const rostersRoutes = new Elysia({
 		{
 			viewer: true,
 			params: rosterCollectionParamsSchema,
-		response: {
-			200: t.Object({
-				items: t.Array(rosterWithPlayerSchema),
-				total: t.Integer(),
-			}),
-			400: errorMessageSchema,
-			404: errorMessageSchema,
+			response: {
+				200: t.Object({
+					items: t.Array(rosterWithPlayerSchema),
+					total: t.Integer(),
+				}),
+				400: errorMessageSchema,
+				404: errorMessageSchema,
+			},
+			detail: {
+				summary: "Listar plantel del equipo en la edición",
+				description:
+					"Lectura pública. Retorna `{ items: { roster, player }[], total }` ordenadas por dorsal y apellido; la cédula y el nacimiento del jugador solo viajan a admin/super_admin/organizer (ADR 013).",
+				tags: ["Rosters"],
+			},
 		},
 	)
 	.post(

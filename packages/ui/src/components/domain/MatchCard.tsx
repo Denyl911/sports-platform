@@ -82,7 +82,6 @@ const statusIcon: Record<MatchStatus, LucideIcon> = {
 	walkover: Flag,
 };
 
-
 export function MatchCard({
 	homeTeam,
 	awayTeam,

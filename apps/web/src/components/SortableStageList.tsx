@@ -1,3 +1,11 @@
+import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
+import {
+	arrayMove,
+	SortableContext,
+	useSortable,
+	verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { getApiErrorMessage } from "@sports/api-client";
 import {
 	ArrowRight,
@@ -14,18 +22,6 @@ import {
 	toast,
 	useConfirm,
 } from "@sports/ui";
-import {
-	DndContext,
-	closestCenter,
-	type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-	SortableContext,
-	arrayMove,
-	useSortable,
-	verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 
@@ -107,9 +103,7 @@ function SortableStageCard({
 			<div className="flex items-start justify-between gap-2">
 				<div className="min-w-0">
 					<CardHeader className="p-0">
-						<CardTitle className="truncate text-sm">
-							{stage.name}
-						</CardTitle>
+						<CardTitle className="truncate text-sm">{stage.name}</CardTitle>
 					</CardHeader>
 					<div className="mt-2 flex flex-wrap gap-1.5">
 						<Badge>{StageTypeLabels[stage.stageType]}</Badge>
@@ -237,10 +231,7 @@ export function SortableStageList({
 
 	return (
 		<div className="mt-4">
-			<DndContext
-				collisionDetection={closestCenter}
-				onDragEnd={handleDragEnd}
-			>
+			<DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
 				<SortableContext
 					items={items.map((s) => s.id)}
 					strategy={verticalListSortingStrategy}

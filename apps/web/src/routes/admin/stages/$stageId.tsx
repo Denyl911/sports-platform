@@ -470,195 +470,308 @@ function AdminStageDetailPage() {
 				/>
 			</div>
 			{activeTab === "invite" && (
-			<Card className="p-4">
-				<h3 className="font-bold">Invitar equipos</h3>
-				<p className="mt-1 text-sm text-(--sea-ink-soft)">
-					Genera un link para que los capitanes inscriban sus equipos
-					directamente. Puedes compartirlo o generar un código QR.
-				</p>
-				<div className="mt-3 flex gap-2">
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							setInviteLink(null);
-							setShowInviteDialog(true);
-						}}
-					>
-						Crear link de invitación
-					</Button>
-				</div>
-			</Card>
+				<Card className="p-4">
+					<h3 className="font-bold">Invitar equipos</h3>
+					<p className="mt-1 text-sm text-(--sea-ink-soft)">
+						Genera un link para que los capitanes inscriban sus equipos
+						directamente. Puedes compartirlo o generar un código QR.
+					</p>
+					<div className="mt-3 flex gap-2">
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								setInviteLink(null);
+								setShowInviteDialog(true);
+							}}
+						>
+							Crear link de invitación
+						</Button>
+					</div>
+				</Card>
 			)}
 
 			{activeTab === "teams" && (
-			<Card className="p-4">
-				<h3 className="font-bold">Equipos</h3>
-				<p className="mt-1 text-sm text-(--sea-ink-soft)">
-					Inscribe los equipos de la etapa. El grupo se asigna en la sección
-					Grupos, arrastrando el equipo a su tabla.
-				</p>
-				<form onSubmit={onRegister} className="mt-2 flex gap-2">
-					<Select
-						value={teamId}
-						onChange={(e) => setTeamId(e.target.value)}
-						aria-label="Equipo"
-						className="flex-1"
-						disabled={availableTeams.length === 0}
-					>
-						{availableTeams.length === 0 ? (
-							<option value="">
-								Todos los equipos del catálogo ya están inscritos
-							</option>
-						) : (
-							availableTeams.map((t) => (
-								<option key={t.id} value={t.id}>
-									{t.name}
+				<Card className="p-4">
+					<h3 className="font-bold">Equipos</h3>
+					<p className="mt-1 text-sm text-(--sea-ink-soft)">
+						Inscribe los equipos de la etapa. El grupo se asigna en la sección
+						Grupos, arrastrando el equipo a su tabla.
+					</p>
+					<form onSubmit={onRegister} className="mt-2 flex gap-2">
+						<Select
+							value={teamId}
+							onChange={(e) => setTeamId(e.target.value)}
+							aria-label="Equipo"
+							className="flex-1"
+							disabled={availableTeams.length === 0}
+						>
+							{availableTeams.length === 0 ? (
+								<option value="">
+									Todos los equipos del catálogo ya están inscritos
 								</option>
-							))
+							) : (
+								availableTeams.map((t) => (
+									<option key={t.id} value={t.id}>
+										{t.name}
+									</option>
+								))
+							)}
+						</Select>
+						<Button
+							type="submit"
+							icon={Plus}
+							disabled={registerTeam.isPending || availableTeams.length === 0}
+						>
+							Inscribir
+						</Button>
+					</form>
+					<div className="mt-2">
+						<Button
+							variant="ghost"
+							size="sm"
+							icon={Plus}
+							onClick={() => setShowCreateTeam(true)}
+						>
+							Crear equipo nuevo
+						</Button>
+					</div>
+					<div className="mt-3 space-y-1">
+						{registrations.map(({ registration, team }) => (
+							<RegistrationRow
+								key={registration.id}
+								registration={registration}
+								team={team}
+								groupName={
+									registration.groupId
+										? (groupNameById.get(registration.groupId) ?? null)
+										: null
+								}
+								editionId={editionId}
+							/>
+						))}
+						{registrations.length === 0 && (
+							<EmptyState
+								icon={Users}
+								title="Sin inscripciones"
+								description="Inscribe el primer equipo con el formulario de arriba. Sin equipos inscritos no hay partidos."
+							/>
 						)}
-					</Select>
-					<Button
-						type="submit"
-						icon={Plus}
-						disabled={registerTeam.isPending || availableTeams.length === 0}
-					>
-						Inscribir
-					</Button>
-				</form>
-				<div className="mt-2">
-					<Button
-						variant="ghost"
-						size="sm"
-						icon={Plus}
-						onClick={() => setShowCreateTeam(true)}
-					>
-						Crear equipo nuevo
-					</Button>
-				</div>
-				<div className="mt-3 space-y-1">
-					{registrations.map(({ registration, team }) => (
-						<RegistrationRow
-							key={registration.id}
-							registration={registration}
-							team={team}
-							groupName={
-								registration.groupId
-									? (groupNameById.get(registration.groupId) ?? null)
-									: null
-							}
-							editionId={editionId}
-						/>
-					))}
-					{registrations.length === 0 && (
-						<EmptyState
-							icon={Users}
-							title="Sin inscripciones"
-							description="Inscribe el primer equipo con el formulario de arriba. Sin equipos inscritos no hay partidos."
-						/>
-					)}
-				</div>
-			</Card>
+					</div>
+				</Card>
 			)}
 
 			{activeTab === "groups" && (
-			<Card className="p-4">
-				<h3 className="font-bold">Grupos</h3>
-				<p className="mt-1 text-sm text-(--sea-ink-soft)">
-					El grupo es la unidad de la tabla y los cruces (Grupo A, Grupo B…).
-					Crea los grupos a mano o deja que la app los arme al azar; después
-					arrastra los equipos para moverlos.
-				</p>
-				<div className="mt-3 grid gap-3 lg:grid-cols-2">
-					<form
-						onSubmit={onCreateGroup}
-						className="flex flex-wrap items-end gap-2"
-					>
-						<Field
-							label="Nombre del grupo"
-							htmlFor="group-name"
-							className="min-w-40 flex-1"
+				<Card className="p-4">
+					<h3 className="font-bold">Grupos</h3>
+					<p className="mt-1 text-sm text-(--sea-ink-soft)">
+						El grupo es la unidad de la tabla y los cruces (Grupo A, Grupo B…).
+						Crea los grupos a mano o deja que la app los arme al azar; después
+						arrastra los equipos para moverlos.
+					</p>
+					<div className="mt-3 grid gap-3 lg:grid-cols-2">
+						<form
+							onSubmit={onCreateGroup}
+							className="flex flex-wrap items-end gap-2"
 						>
-							<Input
-								id="group-name"
-								value={groupName}
-								onChange={(e) => setGroupName(e.target.value)}
-								placeholder="Grupo A"
-								required
+							<Field
+								label="Nombre del grupo"
+								htmlFor="group-name"
+								className="min-w-40 flex-1"
+							>
+								<Input
+									id="group-name"
+									value={groupName}
+									onChange={(e) => setGroupName(e.target.value)}
+									placeholder="Grupo A"
+									required
+								/>
+							</Field>
+							<Button
+								type="submit"
+								icon={Plus}
+								disabled={createGroup.isPending}
+							>
+								Crear
+							</Button>
+						</form>
+						<div className="rounded-xl border border-(--chip-line) bg-(--chip-bg) p-3">
+							{groups.length === 0 ? (
+								<>
+									<p className="text-xs text-(--sea-ink-soft)">
+										Crea los grupos y reparte al azar a los equipos inscritos.
+									</p>
+									<form
+										onSubmit={onAutoCreateGroups}
+										className="mt-2 flex flex-wrap items-end gap-2"
+									>
+										<Field
+											label="Número de grupos"
+											htmlFor="auto-groups"
+											className="w-36"
+										>
+											<Input
+												id="auto-groups"
+												type="number"
+												min={2}
+												max={Math.min(26, Math.max(2, registrations.length))}
+												value={numGroups}
+												onChange={(e) => setNumGroups(Number(e.target.value))}
+												required
+											/>
+										</Field>
+										<Button
+											type="submit"
+											variant="outline"
+											icon={Sparkles}
+											disabled={
+												autoCreateGroups.isPending || registrations.length < 2
+											}
+										>
+											{autoCreateGroups.isPending
+												? "Creando…"
+												: "Crear y repartir"}
+										</Button>
+									</form>
+									{registrations.length < 2 && (
+										<p className="mt-2 text-xs text-(--sea-ink-soft)">
+											Necesitas al menos 2 equipos inscritos para repartir.
+										</p>
+									)}
+								</>
+							) : (
+								<>
+									<p className="text-xs text-(--sea-ink-soft)">
+										La app solo reparte equipos sin grupo; nunca mueve lo que
+										asignaste a mano.
+									</p>
+									{unassignedCount > 0 ? (
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											icon={Sparkles}
+											className="mt-2"
+											onClick={onDistributeUnassigned}
+											disabled={autoCreateGroups.isPending}
+										>
+											{autoCreateGroups.isPending
+												? "Repartiendo…"
+												: `Repartir ${unassignedCount} sin grupo`}
+										</Button>
+									) : (
+										<p className="mt-2 text-xs text-(--sea-ink-soft)">
+											Todos los equipos tienen grupo.
+										</p>
+									)}
+								</>
+							)}
+						</div>
+					</div>
+					{groupsPending ? (
+						<div className="mt-3 flex flex-col gap-2">
+							<Skeleton className="h-10 rounded-xl" />
+							<Skeleton className="h-10 rounded-xl" />
+						</div>
+					) : groups.length === 0 ? (
+						<EmptyState
+							icon={Table2}
+							title="Sin grupos todavía"
+							description="Los grupos son opcionales. Crea uno solo si tu etapa necesita fase de grupos o tablas separadas."
+							className="mt-3"
+						/>
+					) : (
+						<div className="mt-3">
+							<StageGroupsBoard
+								groups={groups}
+								registrations={registrations}
+								onEditGroup={(group: BoardGroup) => setEditingGroup(group)}
+								onDeleteGroup={(group: BoardGroup) =>
+									onDeleteGroup(group.id, group.name)
+								}
 							/>
-						</Field>
-						<Button type="submit" icon={Plus} disabled={createGroup.isPending}>
-							Crear
-						</Button>
-					</form>
-					<div className="rounded-xl border border-(--chip-line) bg-(--chip-bg) p-3">
-						{groups.length === 0 ? (
+						</div>
+					)}
+				</Card>
+			)}
+
+			{activeTab === "advance" &&
+				(showAdvanceSection && currentStage ? (
+					<Card className="p-4">
+						<h3 className="font-bold">Avance a la etapa siguiente</h3>
+						{canAdvance && nextStage && (
 							<>
-								<p className="text-xs text-(--sea-ink-soft)">
-									Crea los grupos y reparte al azar a los equipos inscritos.
+								<p className="mt-1 text-sm text-(--sea-ink-soft)">
+									Cuántos equipos por grupo pasan a «{nextStage.name}».
 								</p>
 								<form
-									onSubmit={onAutoCreateGroups}
-									className="mt-2 flex flex-wrap items-end gap-2"
+									onSubmit={onSaveAdvancement}
+									className="mt-3 flex flex-wrap items-end gap-3"
 								>
 									<Field
-										label="Número de grupos"
-										htmlFor="auto-groups"
-										className="w-36"
+										label="Clasifican por grupo"
+										htmlFor="adv-qualify"
+										className="w-32"
 									>
 										<Input
-											id="auto-groups"
+											id="adv-qualify"
 											type="number"
-											min={2}
-											max={Math.min(26, Math.max(2, registrations.length))}
-											value={numGroups}
-											onChange={(e) => setNumGroups(Number(e.target.value))}
-											required
+											min={1}
+											value={qualifyPerGroup}
+											onChange={(e) => setQualifyPerGroup(e.target.value)}
+											placeholder="2"
 										/>
+									</Field>
+									<Field label="Cruce" htmlFor="adv-seeding" className="w-40">
+										<Select
+											id="adv-seeding"
+											value={seeding}
+											onChange={(e) => setSeeding(e.target.value)}
+										>
+											<option value="cross">Cruzado (A1 vs B2)</option>
+											<option value="linear">Lineal (A1 vs B1)</option>
+										</Select>
 									</Field>
 									<Button
 										type="submit"
-										variant="outline"
-										icon={Sparkles}
-										disabled={
-											autoCreateGroups.isPending || registrations.length < 2
-										}
+										icon={Save}
+										disabled={updateStage.isPending}
 									>
-										{autoCreateGroups.isPending
-											? "Creando…"
-											: "Crear y repartir"}
+										{updateStage.isPending ? "Guardando…" : "Guardar regla"}
 									</Button>
+									{qualifiersRule?.qualifyPerGroup && (
+										<Button
+											type="button"
+											variant="outline"
+											icon={Plus}
+											disabled={advanceStage.isPending}
+											onClick={onAdvance}
+										>
+											{advanceStage.isPending ? "Aplicando…" : "Aplicar avance"}
+										</Button>
+									)}
 								</form>
-								{registrations.length < 2 && (
-									<p className="mt-2 text-xs text-(--sea-ink-soft)">
-										Necesitas al menos 2 equipos inscritos para repartir.
-									</p>
-								)}
-							</>
-						) : (
-							<>
-								<p className="text-xs text-(--sea-ink-soft)">
-									La app solo reparte equipos sin grupo; nunca mueve lo que
-									asignaste a mano.
-								</p>
-								{unassignedCount > 0 ? (
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										icon={Sparkles}
-										className="mt-2"
-										onClick={onDistributeUnassigned}
-										disabled={autoCreateGroups.isPending}
-									>
-										{autoCreateGroups.isPending
-											? "Repartiendo…"
-											: `Repartir ${unassignedCount} sin grupo`}
-									</Button>
-								) : (
-									<p className="mt-2 text-xs text-(--sea-ink-soft)">
-										Todos los equipos tienen grupo.
-									</p>
+								{qualifiers.length > 0 && (
+									<div className="mt-3 flex flex-col gap-1">
+										{qualifiers.map((q) => (
+											<div
+												key={`${q.groupId}-${q.team.id}`}
+												className="flex items-center justify-between text-sm"
+											>
+												<span>
+													{q.team.name}{" "}
+													<span className="text-(--sea-ink-soft)">
+														({q.groupName} · pos. {q.position})
+													</span>
+												</span>
+												{q.qualified ? (
+													<Badge variant="success">clasifica</Badge>
+												) : (
+													<Badge variant="outline">no</Badge>
+												)}
+											</div>
+										))}
+									</div>
 								)}
 							</>
 						)}
@@ -669,65 +782,16 @@ function AdminStageDetailPage() {
 									anterior (o de los inscritos de esta etapa).
 								</p>
 								<Button
-									type="submit"
-									icon={Save}
-									disabled={updateStage.isPending}
+									variant="outline"
+									icon={Plus}
+									disabled={generateBracket.isPending}
+									onClick={() => onGenerateBracket(false)}
 								>
-									{updateStage.isPending ? "Guardando…" : "Guardar regla"}
+									{generateBracket.isPending ? "Generando…" : "Generar llaves"}
 								</Button>
-								{qualifiersRule?.qualifyPerGroup && (
-									<Button
-										type="button"
-										variant="outline"
-										icon={Plus}
-										disabled={advanceStage.isPending}
-										onClick={onAdvance}
-									>
-										{advanceStage.isPending ? "Aplicando…" : "Aplicar avance"}
-									</Button>
-								)}
-							</form>
-							{qualifiers.length > 0 && (
-								<div className="mt-3 flex flex-col gap-1">
-									{qualifiers.map((q) => (
-										<div
-											key={`${q.groupId}-${q.team.id}`}
-											className="flex items-center justify-between text-sm"
-										>
-											<span>
-												{q.team.name}{" "}
-												<span className="text-(--sea-ink-soft)">
-													({q.groupName} · pos. {q.position})
-												</span>
-											</span>
-											{q.qualified ? (
-												<Badge variant="success">clasifica</Badge>
-											) : (
-												<Badge variant="outline">no</Badge>
-											)}
-										</div>
-									))}
-								</div>
-							)}
-						</>
-					)}
-					{canGenerateBracket && (
-						<div className="mt-3">
-							<p className="mb-2 text-sm text-(--sea-ink-soft)">
-								Genera la llave a partir de los clasificados de la etapa
-								anterior (o de los inscritos de esta etapa).
-							</p>
-							<Button
-								variant="outline"
-								icon={Plus}
-								disabled={generateBracket.isPending}
-								onClick={() => onGenerateBracket(false)}
-							>
-								{generateBracket.isPending ? "Generando…" : "Generar llaves"}
-							</Button>
-						</div>
-					)}
-				</Card>
+							</div>
+						)}
+					</Card>
 				) : (
 					<EmptyState
 						icon={Layers}
@@ -737,13 +801,13 @@ function AdminStageDetailPage() {
 				))}
 
 			{activeTab === "fixture" && (
-			<StageFixture
-				stageId={stageId}
-				tournamentId={tournamentId}
-				stageType={currentStage?.stageType}
-				groups={groups}
-				registrations={registrations}
-			/>
+				<StageFixture
+					stageId={stageId}
+					tournamentId={tournamentId}
+					stageType={currentStage?.stageType}
+					groups={groups}
+					registrations={registrations}
+				/>
 			)}
 
 			{editingGroup && (

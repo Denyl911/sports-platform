@@ -114,9 +114,7 @@ export function AdminFlowSteps({
 						aria-current={active ? "step" : undefined}
 						className="flex min-w-0 flex-1 items-center justify-center gap-1.5 no-underline"
 					>
-						<Badge
-							variant={done ? "success" : active ? "default" : "outline"}
-						>
+						<Badge variant={done ? "success" : active ? "default" : "outline"}>
 							<span aria-hidden="true">
 								{done ? <Check {...DECORATIVE} className="size-3.5" /> : step}
 							</span>
