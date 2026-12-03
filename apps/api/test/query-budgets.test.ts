@@ -15,17 +15,20 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { treaty } from "@elysia/eden";
 import { db, queryLedger } from "@sports/db";
-import { matchEvents, matchPeriods } from "@sports/db/tables";
+import { clubs, matchEvents, matchPeriods } from "@sports/db/tables";
 import { app } from "../src/app";
 import {
 	resetDb,
 	seedEdition,
 	seedGroup,
 	seedMatch,
+	seedPlayer,
 	seedRegistration,
+	seedRoster,
 	seedStage,
 	seedTeam,
 	seedTournament,
+	seedVenue,
 } from "./helpers/db";
 
 process.env.DRIZZLE_COUNT = "1";
@@ -101,6 +104,104 @@ describe("query budgets", () => {
 				call: () => api.teams.get({ query: {} }),
 			},
 			{ label: "GET /players", budget: 2, call: () => api.players.get() },
+		];
+
+		for (const row of rows) {
+			const measure = countQueries(row.label, row.budget, row.call);
+			await measure();
+		}
+	});
+
+	it("entity detail reads pin their first rows as each earns scrutiny", async () => {
+		const tournament = await seedTournament();
+		const edition = await seedEdition(tournament.id);
+		const stage = await seedStage(edition.id);
+		const home = await seedTeam();
+		const away = await seedTeam();
+		const player = await seedPlayer();
+		await seedRoster(edition.id, home.id, player.id);
+		const match = await seedMatch(stage.id, {
+			homeTeamId: home.id,
+			awayTeamId: away.id,
+		});
+		await db.insert(matchEvents).values({
+			matchId: match.id,
+			teamId: home.id,
+			playerId: player.id,
+			periodNumber: 1,
+			minuteOrSecond: 5,
+			eventType: "goal",
+			eventValue: 1,
+		});
+		const venue = await seedVenue();
+		const [club] = await db
+			.insert(clubs)
+			.values({ name: `Budget ${Date.now()}` })
+			.returning();
+
+		// Medido en el commit que agregó las filas (queryLedger con la fila
+		// poblada, no el 404): un round trip nuevo pide su conversación.
+		const rows: Row[] = [
+			{
+				label: "GET /tournaments/:id",
+				budget: 1,
+				call: () => api.tournaments({ tournamentId: tournament.id }).get(),
+			},
+			{
+				label: "GET /tournaments/editions/:id",
+				budget: 1,
+				call: () => api.tournaments.editions({ editionId: edition.id }).get(),
+			},
+			{
+				label: "GET /tournaments/editions/:id/rosters",
+				budget: 3,
+				call: () =>
+					api.tournaments.editions({ editionId: edition.id }).rosters.get(),
+			},
+			{
+				label: "GET /editions/:id/teams/:teamId/roster",
+				budget: 3,
+				call: () =>
+					api
+						.editions({ editionId: edition.id })
+						.teams({ teamId: home.id })
+						.roster.get(),
+			},
+			{
+				label: "GET /teams/:id",
+				budget: 1,
+				call: () => api.teams({ id: home.id }).get(),
+			},
+			{
+				label: "GET /players/:id",
+				budget: 1,
+				call: () => api.players({ id: player.id }).get(),
+			},
+			{
+				label: "GET /players/:id/rosters",
+				budget: 3,
+				call: () => api.players({ id: player.id }).rosters.get(),
+			},
+			{
+				label: "GET /players/:id/matches",
+				budget: 2,
+				call: () => api.players({ id: player.id }).matches.get(),
+			},
+			{
+				label: "GET /venues/:id",
+				budget: 1,
+				call: () => api.venues({ id: venue.id }).get(),
+			},
+			{
+				label: "GET /clubs/:id",
+				budget: 1,
+				call: () => api.clubs({ id: club?.id ?? "" }).get(),
+			},
+			{
+				label: "GET /sports/:id",
+				budget: 1,
+				call: () => api.sports({ id: tournament.sportId }).get(),
+			},
 		];
 
 		for (const row of rows) {

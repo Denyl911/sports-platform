@@ -22,8 +22,8 @@ Needs: each bit vendored into `packages/ui/src/components/bits/` with the token 
 
 ## P3
 
-**Budget rows cover the public lists only.** `apps/api/test/query-budgets.test.ts` pins the eight list calls at their measured costs (every one: 2 — items plus the envelope's total). Detail reads (`GET /matches/:id` with its relations), `GET /:id` pairings elsewhere, and filtered writes-adjacent reads have no rows, so an N+1 there ships as green as ever.
-Needs: a row per read as each earns scrutiny — the row is one label, one measured count, one call; what would settle it is any endpoint whose first row is measured and pinned.
+**The last Eden payload casts live in two admin files.** The P3 pass removed every `as never` on an Eden mutation call except two writes in files under active edit: stage creation (`apps/web/src/routes/admin/stages/$stageId.tsx`) and team creation (`apps/web/src/routes/admin/teams/index.tsx`); the router-context cast in `apps/web/src/providers/AppProviders.tsx` is structural, not a contract cast, and stays with its biome-ignore.
+Needs: the same typed-payload treatment on those two calls (the schemas already carry the types); what would settle it is `grep -rn "as never" apps/web/src` reporting only `AppProviders.tsx`.
 
 **The edition dialog still reads its errors only in a toast.** Venue and profile forms now use `Field` with the contract message under the field (`admin/venues/$venueId.tsx`, `profile.tsx`); `EditionEditDialog` (inside `admin/tournaments/$tournamentId.tsx`) is the last dialog with loose `Label` and toast-only errors.
 Needs: the same `Field` + inline error there (the file is under active edit); what would settle it is a duplicate-name 409 readable under the field in the edition dialog, not only in a toast.
