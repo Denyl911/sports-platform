@@ -1,5 +1,5 @@
-import { CATEGORIES } from "../lib/categories";
 import * as React from "react";
+import { CATEGORIES } from "../lib/categories";
 
 type CategoryFieldProps = {
 	id: string;

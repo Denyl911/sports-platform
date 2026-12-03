@@ -41,6 +41,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
 import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
+import CategoryField from "../../../components/CategoryField";
 import { api } from "../../../lib/api";
 import {
 	CATEGORIES,
@@ -48,7 +49,6 @@ import {
 	type EditionStatus,
 } from "../../../lib/categories";
 import { ROLE_INFO } from "../../../lib/roles";
-import CategoryField from "../../../components/CategoryField";
 
 export const Route = createFileRoute("/admin/tournaments/$tournamentId")({
 	component: AdminTournamentDetailPage,
@@ -232,13 +232,14 @@ function AdminTournamentDetailPage() {
 										<div className="truncate text-sm font-bold">{ed.name}</div>
 										<div className="mt-2 flex flex-wrap gap-1.5">
 											<Badge variant="secondary">
-										{EDITION_STATUS[ed.status as keyof typeof EDITION_STATUS]?.label ??
-											ed.status}
-									</Badge>
+												{EDITION_STATUS[
+													ed.status as keyof typeof EDITION_STATUS
+												]?.label ?? ed.status}
+											</Badge>
 											<Badge variant="outline">
-										{CATEGORIES[ed.category as keyof typeof CATEGORIES]?.label ??
-											ed.category}
-									</Badge>
+												{CATEGORIES[ed.category as keyof typeof CATEGORIES]
+													?.label ?? ed.category}
+											</Badge>
 										</div>
 									</div>
 									<div className="flex shrink-0 gap-1">
@@ -364,8 +365,8 @@ function TournamentMembers({ tournamentId }: { tournamentId: string }) {
 	return (
 		<div className="mt-3">
 			<p className="text-sm text-(--sea-ink-soft)">
-				Asignar árbitro, estadístico u organizador. Requiere rol de
-				organizador en el torneo.
+				Asignar árbitro, estadístico u organizador. Requiere rol de organizador
+				en el torneo.
 			</p>
 			<form onSubmit={onAdd} className="mt-2 flex flex-wrap gap-2">
 				<Select
@@ -384,11 +385,16 @@ function TournamentMembers({ tournamentId }: { tournamentId: string }) {
 					onChange={(e) => setRole(e.target.value as MemberRole)}
 					className="w-40"
 				>
-					{(Object.entries(ROLE_INFO) as [keyof typeof ROLE_INFO, (typeof ROLE_INFO)[keyof typeof ROLE_INFO]][]).map(([value, { label }]) => (
-							<option key={value} value={value}>
-								{label}
-							</option>
-						))}
+					{(
+						Object.entries(ROLE_INFO) as [
+							keyof typeof ROLE_INFO,
+							(typeof ROLE_INFO)[keyof typeof ROLE_INFO],
+						][]
+					).map(([value, { label }]) => (
+						<option key={value} value={value}>
+							{label}
+						</option>
+					))}
 				</Select>
 				<Button
 					type="submit"
@@ -471,9 +477,9 @@ function TournamentMemberRow({
 					<span className="text-(--sea-ink-soft)">({userEmail})</span>
 				</span>
 				<Badge variant="secondary">
-										{ROLE_INFO[membership.role as keyof typeof ROLE_INFO]?.label ??
-											membership.role}
-									</Badge>
+					{ROLE_INFO[membership.role as keyof typeof ROLE_INFO]?.label ??
+						membership.role}
+				</Badge>
 			</span>
 			<div className="flex items-center gap-2">
 				<Select
@@ -481,11 +487,16 @@ function TournamentMemberRow({
 					onChange={(e) => setRole(e.target.value as MemberRole)}
 					className="w-36"
 				>
-					{(Object.entries(ROLE_INFO) as [keyof typeof ROLE_INFO, (typeof ROLE_INFO)[keyof typeof ROLE_INFO]][]).map(([value, { label }]) => (
-							<option key={value} value={value}>
-								{label}
-							</option>
-						))}
+					{(
+						Object.entries(ROLE_INFO) as [
+							keyof typeof ROLE_INFO,
+							(typeof ROLE_INFO)[keyof typeof ROLE_INFO],
+						][]
+					).map(([value, { label }]) => (
+						<option key={value} value={value}>
+							{label}
+						</option>
+					))}
 				</Select>
 				<Button variant="ghost" size="sm" icon={Save} onClick={onSave}>
 					Guardar
@@ -502,7 +513,6 @@ function TournamentMemberRow({
 		</div>
 	);
 }
-
 
 function EditionEditDialog({
 	edition,
@@ -579,25 +589,30 @@ function EditionEditDialog({
 					/>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
-									<div>
-										<Label>Categoría</Label>
-										<CategoryField
-											id="edition-edit-category"
-											value={category}
-											onChange={setCategory}
-										/>
-									</div>
+					<div>
+						<Label>Categoría</Label>
+						<CategoryField
+							id="edition-edit-category"
+							value={category}
+							onChange={setCategory}
+						/>
+					</div>
 					<div>
 						<Label>Estado</Label>
 						<Select
 							value={status}
 							onChange={(e) => setStatus(e.target.value as EditionStatus)}
 						>
-							{(Object.entries(EDITION_STATUS) as [keyof typeof EDITION_STATUS, (typeof EDITION_STATUS)[keyof typeof EDITION_STATUS]][]).map(([value, { label }]) => (
-														<option key={value} value={value}>
-															{label}
-														</option>
-													))}
+							{(
+								Object.entries(EDITION_STATUS) as [
+									keyof typeof EDITION_STATUS,
+									(typeof EDITION_STATUS)[keyof typeof EDITION_STATUS],
+								][]
+							).map(([value, { label }]) => (
+								<option key={value} value={value}>
+									{label}
+								</option>
+							))}
 						</Select>
 					</div>
 				</div>

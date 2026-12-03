@@ -20,7 +20,6 @@ import {
 	toast,
 } from "@sports/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { SortableStageList, StageTypeLabels } from "../../../components/SortableStageList";
 import * as React from "react";
 import {
 	AdminBreadcrumbs,
@@ -28,6 +27,10 @@ import {
 	useTournamentName,
 } from "../../../components/AdminBreadcrumbs";
 import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
+import {
+	SortableStageList,
+	StageTypeLabels,
+} from "../../../components/SortableStageList";
 import { api } from "../../../lib/api";
 
 export const Route = createFileRoute("/admin/editions/$editionId")({
@@ -59,7 +62,8 @@ const STAGE_TYPE_DESCRIPTIONS: Record<StageType, string> = {
 		"Un equipo necesita perder dos veces para ser eliminado. Más justo pero más largo.",
 	swiss:
 		"Los emparejanientos se hacen según resultados previos. Todos juegan todas las rondas.",
-	manual: "El orden de los partidos lo define el organizador. Sin estructura automática.",
+	manual:
+		"El orden de los partidos lo define el organizador. Sin estructura automática.",
 };
 
 function AdminEditionDetailPage() {
@@ -184,16 +188,20 @@ function AdminEditionDetailPage() {
 				<div className="mt-4 rounded-xl border border-(--chip-line) bg-(--chip-bg) p-3">
 					<h4 className="text-sm font-bold text-(--sea-ink)">Tipos de fase</h4>
 					<div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{(Object.entries(StageTypeLabels) as Array<[keyof typeof StageTypeLabels, string]>).map(
-							([key, label]) => (
-								<div key={key} className="rounded-lg bg-(--card) p-2.5">
-									<span className="text-xs font-bold text-(--sea-ink)">{label}</span>
-									<p className="mt-0.5 text-xs text-(--sea-ink-soft)">
-										{STAGE_TYPE_DESCRIPTIONS[key]}
-									</p>
-								</div>
-							),
-						)}
+						{(
+							Object.entries(StageTypeLabels) as Array<
+								[keyof typeof StageTypeLabels, string]
+							>
+						).map(([key, label]) => (
+							<div key={key} className="rounded-lg bg-(--card) p-2.5">
+								<span className="text-xs font-bold text-(--sea-ink)">
+									{label}
+								</span>
+								<p className="mt-0.5 text-xs text-(--sea-ink-soft)">
+									{STAGE_TYPE_DESCRIPTIONS[key]}
+								</p>
+							</div>
+						))}
 					</div>
 				</div>
 				{stagesPending ? (
@@ -209,9 +217,13 @@ function AdminEditionDetailPage() {
 							stageType: s.stageType as StageType,
 							sequenceOrder: s.sequenceOrder,
 						}))}
-						onReorder={(ids: string[]) => reorderStages.mutateAsync({ stageIds: ids }).then(() => undefined)}
+						onReorder={(ids: string[]) =>
+							reorderStages.mutateAsync({ stageIds: ids }).then(() => undefined)
+						}
 						onEdit={setEditingStage}
-						onDelete={(id: string) => deleteStage.mutateAsync(id).then(() => undefined)}
+						onDelete={(id: string) =>
+							deleteStage.mutateAsync(id).then(() => undefined)
+						}
 						editionId={editionId}
 						tournamentId={tournamentId ?? undefined}
 					/>

@@ -26,13 +26,13 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
+import CategoryField from "../../../components/CategoryField";
 import {
 	type AdminListSearch,
 	adminListFilters,
 } from "../../../lib/admin-list";
 import { api } from "../../../lib/api";
 import { CATEGORIES } from "../../../lib/categories";
-import CategoryField from "../../../components/CategoryField";
 
 export const Route = createFileRoute("/admin/teams/")({
 	component: AdminTeamsPage,

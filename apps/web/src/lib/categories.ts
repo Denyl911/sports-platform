@@ -10,7 +10,10 @@ export const CATEGORIES: Record<
 };
 
 export const CATEGORY_OPTIONS = (
-	Object.entries(CATEGORIES) as [EditionCategory, (typeof CATEGORIES)[EditionCategory]][]
+	Object.entries(CATEGORIES) as [
+		EditionCategory,
+		(typeof CATEGORIES)[EditionCategory],
+	][]
 ).map(([value, { label }]) => ({ value, label }));
 
 export type EditionStatus =
@@ -25,10 +28,22 @@ export const EDITION_STATUS: Record<
 	EditionStatus,
 	{ label: string; description: string }
 > = {
-	draft: { label: "Borrador", description: "Edición en preparación, aún no visible" },
-	registration: { label: "Inscripción", description: "ABIerta para inscripciones de equipos" },
+	draft: {
+		label: "Borrador",
+		description: "Edición en preparación, aún no visible",
+	},
+	registration: {
+		label: "Inscripción",
+		description: "ABIerta para inscripciones de equipos",
+	},
 	in_progress: { label: "En curso", description: "La edición está activa" },
 	finished: { label: "Finalizada", description: "La edición terminó" },
-	archived: { label: "Archivada", description: "Guardada históricamente, sin actividad" },
-	cancelled: { label: "Cancelada", description: "Edición cancelada, estado terminal" },
+	archived: {
+		label: "Archivada",
+		description: "Guardada históricamente, sin actividad",
+	},
+	cancelled: {
+		label: "Cancelada",
+		description: "Edición cancelada, estado terminal",
+	},
 };

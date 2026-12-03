@@ -1,4 +1,8 @@
-export type MemberRole = "organizer" | "referee" | "statistician" | "viewer_staff";
+export type MemberRole =
+	| "organizer"
+	| "referee"
+	| "statistician"
+	| "viewer_staff";
 
 export const ROLE_INFO: Record<
 	MemberRole,
