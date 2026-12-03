@@ -28,12 +28,6 @@ Needs: the same typed-payload treatment on those two calls (the schemas already 
 **The edition dialog still reads its errors only in a toast.** Venue and profile forms now use `Field` with the contract message under the field (`admin/venues/$venueId.tsx`, `profile.tsx`); `EditionEditDialog` (inside `admin/tournaments/$tournamentId.tsx`) is the last dialog with loose `Label` and toast-only errors.
 Needs: the same `Field` + inline error there (the file is under active edit); what would settle it is a duplicate-name 409 readable under the field in the edition dialog, not only in a toast.
 
-**The contract travels in the admin too: `as never` goes.** 28 casts across `apps/web` mute Eden's typecheck on those mutations (the web README promises "sin as never"); venues and matches are the most repeated.
-Needs: real `@sports/schemas` types per mutation, and a decision on whether a scan counts the casts so the debt cannot grow back; what would settle it is `grep "as never" apps/web/src` at zero with typecheck green.
-
-**Dialogs put the error under the field, like the lists do.** `EditDialog` and the detail forms use loose `Label` without an error slot (`EditionEditDialog`, `admin/venues/$venueId.tsx:96-140`, `profile.tsx:88-120`) while the create lists use `Field`; domain errors are read only in the toast.
-Needs: `Field` inside the dialogs with the contract message under the field; what would settle it is a duplicate-name 409 readable under the field, not only in a toast.
-
 **Stage order is not typed by hand.** Creating a stage asks for a numeric `sequence_order` (`apps/web/src/routes/admin/editions/$editionId.tsx:169`), which duplicates; `SortableStageList` already reorders by drag.
 Needs: create at the end (max+1) and reorder only by dnd; what would settle it is creating two stages in a row asking for no number.
 

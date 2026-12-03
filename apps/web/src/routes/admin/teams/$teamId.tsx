@@ -78,7 +78,7 @@ function AdminTeamDetailPage() {
 		try {
 			await update.mutateAsync({
 				id: teamId,
-				body: { name, category } as never,
+				body: { name, category },
 			});
 			toast.success("Equipo guardado");
 		} catch (err) {
