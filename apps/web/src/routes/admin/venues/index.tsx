@@ -81,9 +81,9 @@ function AdminVenuesPage() {
 				name,
 				address: address || null,
 				fieldCount,
-				latitude,
-				longitude,
-			} as never);
+				latitude: latitude ?? undefined,
+				longitude: longitude ?? undefined,
+			});
 			setName("");
 			setAddress("");
 			setLatitude(null);

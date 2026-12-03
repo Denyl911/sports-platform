@@ -83,7 +83,7 @@ function AdminTournamentsPage() {
 			return;
 		}
 		try {
-			const created = (await create.mutateAsync({ name, sportId } as never)) as
+			const created = (await create.mutateAsync({ name, sportId })) as
 				| { id?: string }
 				| undefined;
 			setName("");

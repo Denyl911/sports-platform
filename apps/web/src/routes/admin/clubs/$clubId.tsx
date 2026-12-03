@@ -39,7 +39,7 @@ function AdminClubDetailPage() {
 	const onUpdate = async (e: React.FormEvent) => {
 		e.preventDefault();
 		try {
-			await update.mutateAsync({ id: clubId, body: { name } as never });
+			await update.mutateAsync({ id: clubId, body: { name } });
 			toast.success("Club guardado");
 		} catch (err) {
 			toast.error("No se pudo guardar el club", getApiErrorMessage(err));

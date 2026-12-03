@@ -81,7 +81,7 @@ function AdminPlayersPage() {
 				firstName,
 				lastName,
 				idCardNumber: idCardNumber || null,
-			} as never);
+			});
 			setFirstName("");
 			setLastName("");
 			setIdCardNumber("");

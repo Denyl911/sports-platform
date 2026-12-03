@@ -104,7 +104,9 @@ function RegisterPage() {
 					<Select
 						id="role"
 						value={role}
-						onChange={(e) => setRole(e.target.value as never)}
+						onChange={(e) =>
+							setRole(e.target.value as "viewer_staff" | "organizer")
+						}
 					>
 						<option value="viewer_staff">viewer_staff</option>
 						<option value="organizer">organizer</option>

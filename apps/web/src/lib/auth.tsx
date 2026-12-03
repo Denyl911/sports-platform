@@ -117,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			fullName: string;
 			role?: AuthUser["role"];
 		}) => {
-			const res = await api.auth.register.post(data as never);
+			const res = await api.auth.register.post(data);
 			if (res.error || !res.data) {
 				throw new Error(
 					(res.error?.value as { message?: string })?.message ??

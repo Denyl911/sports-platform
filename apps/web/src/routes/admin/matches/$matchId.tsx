@@ -64,7 +64,7 @@ function AdminMatchLivePage() {
 
 	const [homeScore, setHomeScore] = React.useState(0);
 	const [awayScore, setAwayScore] = React.useState(0);
-	const [status, setStatus] = React.useState("in_progress");
+	const [status, setStatus] = React.useState<MatchStatus>("in_progress");
 	const [tab, setTab] = React.useState<
 		"score" | "events" | "venue" | "schedule" | "info"
 	>("score");
@@ -92,7 +92,7 @@ function AdminMatchLivePage() {
 		try {
 			await updateScore.mutateAsync({
 				id: matchId,
-				body: { homeScore, awayScore, status } as never,
+				body: { homeScore, awayScore, status },
 			});
 			toast.success("Marcador guardado");
 		} catch (err) {
@@ -239,7 +239,7 @@ function ScoreTab({
 	status: string;
 	setHomeScore: (n: number) => void;
 	setAwayScore: (n: number) => void;
-	setStatus: (s: string) => void;
+	setStatus: React.Dispatch<React.SetStateAction<MatchStatus>>;
 	live: ReturnType<typeof useMatchLive>;
 	updateScore: ReturnType<typeof useUpdateMatchScore>;
 	onSendLive: () => void;
@@ -424,11 +424,11 @@ function EventsTab({
 			eventType,
 			periodNumber,
 			minuteOrSecond,
-		} as never;
+		};
 		try {
 			if (viaWs) {
 				if (live.isOpen) {
-					live.sendEvent(payload as never);
+					live.sendEvent(payload);
 				} else {
 					toast.error(
 						"No se pudo registrar el evento por WS",
@@ -563,7 +563,7 @@ function VenueTab({
 			await assignVenue.mutateAsync({
 				id: matchId,
 				venueId: selectedVenueId,
-			} as never);
+			});
 			toast.success("Sede asignada");
 		} catch (err) {
 			toast.error("No se pudo asignar la sede", getApiErrorMessage(err));
@@ -657,7 +657,7 @@ function InfoTab({
 		try {
 			await updateMatch.mutateAsync({
 				id: matchId,
-				body: { status: "cancelled" } as never,
+				body: { status: "cancelled" },
 			});
 			toast.success("Partido cancelado");
 		} catch (err) {

@@ -5,6 +5,7 @@ import {
 	Card,
 	CardHeader,
 	CardTitle,
+	Field,
 	Input,
 	Label,
 	Save,
@@ -44,6 +45,7 @@ function AdminVenueDetailPage() {
 	const [fieldCount, setFieldCount] = React.useState(1);
 	const [latitude, setLatitude] = React.useState<number | null>(null);
 	const [longitude, setLongitude] = React.useState<number | null>(null);
+	const [errors, setErrors] = React.useState<Record<string, string | null>>({});
 
 	React.useEffect(() => {
 		if (venue) {
@@ -61,6 +63,10 @@ function AdminVenueDetailPage() {
 
 	const onUpdate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
+		if (!name.trim()) {
+			setErrors({ name: "El nombre es obligatorio." });
+			return;
+		}
 		try {
 			await update.mutateAsync({
 				id: venueId,
@@ -68,13 +74,16 @@ function AdminVenueDetailPage() {
 					name,
 					address: address || null,
 					fieldCount,
-					latitude,
-					longitude,
-				} as never,
+					latitude: latitude ?? undefined,
+					longitude: longitude ?? undefined,
+				},
 			});
+			setErrors({});
 			toast.success("Sede guardada");
 		} catch (err) {
-			toast.error("No se pudo guardar la sede", getApiErrorMessage(err));
+			const message = getApiErrorMessage(err);
+			setErrors({ name: message });
+			toast.error("No se pudo guardar la sede", message);
 		}
 	};
 
@@ -92,21 +101,21 @@ function AdminVenueDetailPage() {
 					<CardTitle>Editar sede</CardTitle>
 				</CardHeader>
 				<form onSubmit={onUpdate} className="space-y-3">
-					<div>
-						<Label>Nombre</Label>
+					<Field label="Nombre" htmlFor="venue-edit-name" error={errors.name}>
 						<Input
+							id="venue-edit-name"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							required
 						/>
-					</div>
-					<div>
-						<Label>Dirección</Label>
+					</Field>
+					<Field label="Dirección" htmlFor="venue-edit-address">
 						<Input
+							id="venue-edit-address"
 							value={address}
 							onChange={(e) => setAddress(e.target.value)}
 						/>
-					</div>
+					</Field>
 					<div>
 						<Label>Ubicación</Label>
 						<VenueMap
@@ -125,14 +134,18 @@ function AdminVenueDetailPage() {
 								: "Haz clic en el mapa para seleccionar la ubicación"}
 						</p>
 					</div>
-					<div>
-						<Label>Canchas</Label>
+					<Field
+						label="Canchas"
+						htmlFor="venue-edit-fields"
+						error={errors.fieldCount}
+					>
 						<Input
+							id="venue-edit-fields"
 							type="number"
 							value={fieldCount}
 							onChange={(e) => setFieldCount(Number(e.target.value))}
 						/>
-					</div>
+					</Field>
 					<Button type="submit" icon={Save} disabled={update.isPending}>
 						Guardar
 					</Button>

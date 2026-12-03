@@ -63,7 +63,7 @@ function AdminPlayerDetailPage() {
 					firstName,
 					lastName,
 					idCardNumber: idCardNumber || null,
-				} as never,
+				},
 			});
 			toast.success("Cambios guardados");
 		} catch (err) {

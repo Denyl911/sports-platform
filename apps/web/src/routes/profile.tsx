@@ -6,8 +6,8 @@ import {
 	Card,
 	CircleUserRound,
 	DECORATIVE,
+	Field,
 	Input,
-	Label,
 	Save,
 	Skeleton,
 	toast,
@@ -56,17 +56,21 @@ function ChangePasswordForm() {
 	const [currentPassword, setCurrentPassword] = React.useState("");
 	const [newPassword, setNewPassword] = React.useState("");
 	const [confirm, setConfirm] = React.useState("");
-	const [error, setError] = React.useState<string | null>(null);
+	const [errors, setErrors] = React.useState<Record<string, string | null>>({});
 
 	const onSubmit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
-		setError(null);
+		setErrors({});
 		if (newPassword !== confirm) {
-			setError("La nueva contraseña y su confirmación no coinciden.");
+			setErrors({
+				confirm: "La nueva contraseña y su confirmación no coinciden.",
+			});
 			return;
 		}
 		if (newPassword.length < 8) {
-			setError("La nueva contraseña debe tener al menos 8 caracteres.");
+			setErrors({
+				newPassword: "La nueva contraseña debe tener al menos 8 caracteres.",
+			});
 			return;
 		}
 		try {
@@ -76,7 +80,9 @@ function ChangePasswordForm() {
 			setConfirm("");
 			toast.success("Contraseña actualizada");
 		} catch (err) {
-			toast.error("No se pudo cambiar la contraseña", getApiErrorMessage(err));
+			const message = getApiErrorMessage(err);
+			setErrors({ currentPassword: message });
+			toast.error("No se pudo cambiar la contraseña", message);
 		}
 	};
 
@@ -84,19 +90,27 @@ function ChangePasswordForm() {
 		<Card className="p-4">
 			<h3 className="font-bold">Cambiar contraseña</h3>
 			<form onSubmit={onSubmit} className="mt-3 space-y-3">
-				<div>
-					<Label>Contraseña actual</Label>
+				<Field
+					label="Contraseña actual"
+					htmlFor="profile-current-password"
+					error={errors.currentPassword}
+				>
 					<Input
+						id="profile-current-password"
 						type="password"
 						value={currentPassword}
 						onChange={(e) => setCurrentPassword(e.target.value)}
 						required
 						autoComplete="current-password"
 					/>
-				</div>
-				<div>
-					<Label>Nueva contraseña</Label>
+				</Field>
+				<Field
+					label="Nueva contraseña"
+					htmlFor="profile-new-password"
+					error={errors.newPassword}
+				>
 					<Input
+						id="profile-new-password"
 						type="password"
 						value={newPassword}
 						onChange={(e) => setNewPassword(e.target.value)}
@@ -104,21 +118,24 @@ function ChangePasswordForm() {
 						minLength={8}
 						autoComplete="new-password"
 					/>
-				</div>
-				<div>
-					<Label>Confirmar nueva contraseña</Label>
+				</Field>
+				<Field
+					label="Confirmar nueva contraseña"
+					htmlFor="profile-confirm-password"
+					error={errors.confirm}
+				>
 					<Input
+						id="profile-confirm-password"
 						type="password"
 						value={confirm}
 						onChange={(e) => setConfirm(e.target.value)}
 						required
 						autoComplete="new-password"
 					/>
-				</div>
+				</Field>
 				<Button type="submit" icon={Save} disabled={changePassword.isPending}>
 					Guardar
 				</Button>
-				{error && <div className="demo-alert-danger text-sm">{error}</div>}
 			</form>
 		</Card>
 	);

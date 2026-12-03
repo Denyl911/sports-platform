@@ -80,7 +80,7 @@ function AdminSportsPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({ id, name } as never);
+			await create.mutateAsync({ id, name });
 			setId("");
 			setName("");
 			setErrors({});

@@ -1,4 +1,4 @@
-import { getApiErrorMessage } from "@sports/api-client";
+import { getApiErrorMessage, type UserCreate } from "@sports/api-client";
 import {
 	useCreateUser,
 	useDeleteUser,
@@ -68,7 +68,7 @@ function AdminUsersPage() {
 	const [email, setEmail] = React.useState("");
 	const [password, setPassword] = React.useState("");
 	const [fullName, setFullName] = React.useState("");
-	const [role, setRole] = React.useState("viewer_staff");
+	const [role, setRole] = React.useState<UserCreate["role"]>("viewer_staff");
 	const [errors, setErrors] = React.useState<Record<string, string | null>>({});
 
 	const onCreate = async (e: React.SyntheticEvent) => {
@@ -83,7 +83,7 @@ function AdminUsersPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({ email, password, fullName, role } as never);
+			await create.mutateAsync({ email, password, fullName, role });
 			setEmail("");
 			setPassword("");
 			setFullName("");
@@ -161,7 +161,9 @@ function AdminUsersPage() {
 						<Select
 							id="user-role"
 							value={role}
-							onChange={(e) => setRole(e.target.value)}
+							onChange={(e) =>
+								setRole(e.target.value as NonNullable<UserCreate["role"]>)
+							}
 						>
 							<option value="viewer_staff">viewer_staff</option>
 							<option value="organizer">organizer</option>

@@ -47,7 +47,7 @@ export function useCanTournamentRole(
 		{
 			enabled: !!tournamentId && !!user && !shouldBypass,
 			retry: false,
-		} as never,
+		},
 	);
 
 	if (authLoading || isPending) return { can: false, isLoading: true };

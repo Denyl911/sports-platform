@@ -64,7 +64,7 @@ function AdminClubsPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({ name } as never);
+			await create.mutateAsync({ name });
 			setName("");
 			setNameError(null);
 			toast.success("Club creado", `«${name.trim()}» está listo en la lista.`);
