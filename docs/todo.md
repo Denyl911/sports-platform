@@ -6,17 +6,6 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ---
 
-## P4
-
-**Migrar a Elysia v2 y Eden** Evaluar primero, si es viable se realiza y se verifica que nada se rompa
-(https://next.elysiajs.com/quick-start/) Blog sobre migracion (https://elysiajs.com/blog/elysia-20.html)
-Eden (https://next.elysiajs.com/eden/installation/) (https://next.elysiajs.com/eden/treaty/legacy/)
-"Plugin versions
-Use plugin versions whose Elysia peer dependency matches your application. The Elysia 2 plugin branches use prerelease versions; older plugin releases can depend on removed Elysia 1 APIs. Community entries below are a directory, not a compatibility guarantee."
-Y revisar si nos sirve el plugin de tanstack query (https://github.com/xkelxmc/eden-tanstack-query)
-Needs: un spike en rama que confirme si Elysia 2 + Eden 2 conservan los contratos derivados y el treaty (ADR 001 y ADR 003) y si el plugin de TanStack Query es compatible; what would settle it is el informe del spike y un ADR de decisión, no un commit de migración sobre master.
-
-
 ## P5
 
 **Adaptar app a un SaS** que todos los catalogos exeptuando el de deportes sean por torneo. que equipos o teams sean cidudadanos de primera clase dejando los clubes en segunda clase y opcionales. Adaptar RBAC. Cada torneo deberia de tener una url con su landing propia y toda la info del torneo.
