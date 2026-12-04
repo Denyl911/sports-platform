@@ -58,9 +58,9 @@ export const ADMIN_NAV: AdminNavGroup[] = [
 	},
 ];
 
-const sidebarActive = "bg-[var(--chip-bg)] font-bold text-[var(--sea-ink)]";
+const sidebarActive = "bg-accent font-semibold text-foreground";
 const sidebarIdle =
-	"rounded-xl px-3 py-2 text-(--sea-ink-soft) hover:bg-(--surface)";
+	"rounded-xl px-3 py-2 text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground";
 
 const COLLAPSE_KEY = "admin.nav.collapsed";
 
@@ -109,7 +109,7 @@ export function AdminSidebar() {
 	};
 
 	return (
-		<nav className="sticky top-20 flex flex-col gap-1 text-sm">
+		<nav className="flex flex-col gap-1 text-sm">
 			{ADMIN_NAV.map((group) => {
 				const userCollapsed = collapsed.includes(group.title);
 				// Un grupo con la sección activa reabre: el usuario no debe
@@ -122,7 +122,7 @@ export function AdminSidebar() {
 							type="button"
 							onClick={() => toggle(group.title)}
 							aria-expanded={!userCollapsed}
-							className="flex w-full items-center justify-between gap-2 rounded-lg px-3 pt-3 pb-1 text-[10px] font-bold tracking-widest text-(--sea-ink-soft) uppercase hover:text-(--sea-ink)"
+							className="flex w-full items-center justify-between gap-2 rounded-lg px-3 pt-3 pb-1.5 text-[10px] font-bold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground"
 						>
 							{group.title}
 							{userCollapsed ? (
@@ -156,19 +156,21 @@ export function AdminSidebar() {
 	);
 }
 
-const pillActive = "font-bold text-(--sea-ink)";
+const pillActive = "border-border bg-accent text-foreground";
 
 export function AdminMobileNav() {
 	return (
-		<nav className="mb-4 flex flex-wrap gap-2 text-xs sm:hidden">
+		<nav className="-mx-1 mb-5 flex snap-x gap-1.5 overflow-x-auto pb-1 text-xs sm:hidden">
 			{ADMIN_NAV.map((group) =>
 				group.items.map((item) => (
 					<Link
 						key={item.to}
 						to={item.to}
 						{...(item.exact ? { activeOptions: { exact: true } } : {})}
-						className="demo-pill"
-						activeProps={{ className: `demo-pill ${pillActive}` }}
+						className="inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full border border-border/60 bg-card px-3 py-1.5 text-muted-foreground no-underline"
+						activeProps={{
+							className: `inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-1.5 no-underline ${pillActive}`,
+						}}
 					>
 						<item.icon {...DECORATIVE} className="size-3.5" />
 						{item.label}

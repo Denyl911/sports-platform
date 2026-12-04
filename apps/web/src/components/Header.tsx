@@ -2,7 +2,14 @@ import {
 	Building2,
 	ChevronDown,
 	CircleUserRound,
+	cn,
 	DECORATIVE,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
 	Dumbbell,
 	Gauge,
 	Heart,
@@ -20,11 +27,12 @@ import {
 	UserRound,
 	Users,
 } from "@sports/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import * as React from "react";
 import { useAuth } from "../lib/auth";
 import { useFavorite } from "../lib/favorites";
-import LiveTicker from "./LiveTicker";
+import { GLOBAL_ROLE_LABELS } from "../lib/roles";
 import ThemeToggle from "./ThemeToggle";
 
 interface NavItem {
@@ -35,11 +43,9 @@ interface NavItem {
 
 type AdminRole = "admin" | "organizer" | "super_admin";
 
-const ADMIN_ROLES: AdminRole[] = [
-	"admin",
-	"organizer",
-	"super_admin",
-]; /** Nav reducida: lo visible en desktop son las tres rutas de competencia. */
+const ADMIN_ROLES: AdminRole[] = ["admin", "organizer", "super_admin"];
+
+/** Nav reducida: lo visible en desktop son las tres rutas de competencia. */
 const PRIMARY_NAV: NavItem[] = [
 	{ to: "/tournaments", label: "Torneos", icon: Trophy },
 	{ to: "/matches", label: "Partidos", icon: Swords },
@@ -52,143 +58,212 @@ const SECONDARY_NAV: NavItem[] = [
 	{ to: "/players", label: "Jugadores", icon: UserRound },
 	{ to: "/venues", label: "Sedes", icon: MapPin },
 	{ to: "/sports", label: "Deportes", icon: Dumbbell },
-	{ to: "/about", label: "About", icon: Info },
+	{ to: "/about", label: "Acerca de", icon: Info },
 ];
 
-const navLink = "nav-link gap-1.5";
+function isActive(pathname: string, to: string) {
+	if (to === "/") return pathname === "/";
+	return pathname === to || pathname.startsWith(`${to}/`);
+}
 
-function MoreMenu() {
-	const [open, setOpen] = React.useState(false);
-	const ref = React.useRef<HTMLDivElement>(null);
+function initials(name: string | undefined) {
+	if (!name) return "?";
+	return name
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((part) => part[0]?.toUpperCase() ?? "")
+		.join("");
+}
 
-	React.useEffect(() => {
-		if (!open) return;
-		const onDown = (e: MouseEvent) => {
-			if (ref.current && !ref.current.contains(e.target as Node)) {
-				setOpen(false);
-			}
-		};
-		document.addEventListener("mousedown", onDown);
-		return () => document.removeEventListener("mousedown", onDown);
-	}, [open]);
+function NavPill({
+	to,
+	label,
+	active,
+	search,
+}: {
+	to: string;
+	label: string;
+	active: boolean;
+	search?: Record<string, unknown>;
+}) {
+	return (
+		<Link
+			to={to}
+			search={search}
+			className={cn(
+				"relative inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors",
+				active
+					? "text-foreground"
+					: "text-muted-foreground hover:text-foreground",
+			)}
+		>
+			{active && (
+				<motion.span
+					layoutId="nav-pill"
+					className="absolute inset-0 rounded-full bg-accent"
+					transition={{ type: "spring", stiffness: 480, damping: 38 }}
+				/>
+			)}
+			<span className="relative z-10">{label}</span>
+		</Link>
+	);
+}
+
+function MoreMenu({ pathname }: { pathname: string }) {
+	const active = SECONDARY_NAV.some((item) => isActive(pathname, item.to));
 
 	return (
-		<div ref={ref} className="relative">
-			<button
-				type="button"
-				className={navLink}
-				aria-expanded={open}
-				onClick={() => setOpen((v) => !v)}
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				className={cn(
+					"h-10 rounded-full px-3.5 text-sm font-semibold",
+					active ? "text-foreground" : "text-muted-foreground",
+				)}
 			>
 				Más
-				<ChevronDown {...DECORATIVE} className="size-4" />
-			</button>
-			{open && (
-				<div className="absolute left-0 top-full z-50 mt-1 w-44 rounded-xl border border-(--line) bg-(--surface-strong) p-1.5 shadow-[0_12px_32px_rgba(23,58,64,0.18)]">
-					{SECONDARY_NAV.map((item) => (
-						<Link
-							key={item.to}
-							to={item.to}
-							onClick={() => setOpen(false)}
-							className="flex items-center gap-2 rounded-lg px-3 py-2 text-(--sea-ink-soft) no-underline hover:bg-(--surface) hover:text-(--sea-ink)"
-						>
-							<item.icon {...DECORATIVE} className="size-4 shrink-0" />
-							{item.label}
-						</Link>
-					))}
-				</div>
-			)}
-		</div>
+				<ChevronDown {...DECORATIVE} className="size-3.5" />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="center">
+				{SECONDARY_NAV.map((item) => (
+					<DropdownMenuItem key={item.to} render={<Link to={item.to} />}>
+						<item.icon {...DECORATIVE} className="size-4 shrink-0" />
+						{item.label}
+					</DropdownMenuItem>
+				))}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
 export default function Header() {
 	const { user, isAuthenticated, logout, hasRole } = useAuth();
 	const [menuOpen, setMenuOpen] = React.useState(false);
+	const [scrolled, setScrolled] = React.useState(false);
 	const favorite = useFavorite();
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
+
+	React.useEffect(() => {
+		const onScroll = () => setScrolled(window.scrollY > 8);
+		onScroll();
+		window.addEventListener("scroll", onScroll, { passive: true });
+		return () => window.removeEventListener("scroll", onScroll);
+	}, []);
 
 	return (
-		<header className="sticky top-0 z-50 border-b border-(--line) bg-(--header-bg) px-4 backdrop-blur-lg">
-			<nav className="page-wrap flex items-center gap-x-3 gap-y-2 py-3 sm:py-4">
-				<h2 className="m-0 shrink-0 text-base font-semibold tracking-tight">
-					<Link
-						to="/"
-						className="inline-flex items-center gap-2 rounded-full border border-(--chip-line) bg-(--chip-bg) px-3 py-1.5 text-sm text-(--sea-ink) no-underline shadow-[0_8px_24px_rgba(30,90,72,0.08)] sm:px-4 sm:py-2"
-					>
-						<span className="h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]" />
+		<header className="sticky top-0 z-50 px-3 pb-2 pt-3 sm:px-5 sm:pt-4">
+			<nav
+				aria-label="Principal"
+				className={cn(
+					"mx-auto flex w-full max-w-[1360px] items-center gap-1.5 rounded-full border px-2 py-1.5 pl-2.5 transition-[background-color,border-color,box-shadow] duration-300",
+					scrolled
+						? "border-border/80 bg-card/90 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.35)]"
+						: "border-border/50 bg-card/65 shadow-[0_8px_30px_-16px_rgba(0,0,0,0.25)]",
+					"backdrop-blur-xl",
+				)}
+			>
+				<Link
+					to="/"
+					className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full pr-2 no-underline"
+					aria-label="Sports Platform — inicio"
+				>
+					<span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_18px_-8px_var(--primary)]">
+						<Trophy {...DECORATIVE} className="size-4" />
+					</span>
+					<span className="hidden text-sm font-bold tracking-tight text-foreground sm:block">
 						Sports Platform
-					</Link>
-				</h2>
+					</span>
+				</Link>
 
-				{/* Desktop: nav reducida + “Más” */}
-				<div className="ml-2 hidden items-center gap-x-4 text-sm font-semibold md:flex">
+				<div className="mx-auto hidden items-center gap-0.5 md:flex">
 					{PRIMARY_NAV.map((item) => (
-						<Link
+						<NavPill
 							key={item.to}
 							to={item.to}
-							className={navLink}
-							activeProps={{ className: `${navLink} is-active` }}
-						>
-							<item.icon {...DECORATIVE} className="size-4" />
-							{item.label}
-						</Link>
+							label={item.label}
+							active={isActive(pathname, item.to)}
+						/>
 					))}
-					<MoreMenu />
+					<MoreMenu pathname={pathname} />
 					{favorite && (
-						<Link
+						<NavPill
 							to="/matches"
 							search={{ tournamentId: favorite.id }}
-							className={navLink}
-							title={favorite.name}
-						>
-							<Heart {...DECORATIVE} className="size-4" />
-							Mi torneo
-						</Link>
+							label="Mi torneo"
+							active={pathname.startsWith("/matches")}
+						/>
 					)}
 				</div>
 
-				{/* Móvil: hamburguesa */}
-				<div className="ml-1 md:hidden">
-					<button
-						type="button"
-						aria-label="Abrir menú"
-						aria-expanded={menuOpen}
-						onClick={() => setMenuOpen(true)}
-						className="inline-flex items-center rounded-full border border-(--line) bg-(--chip-bg) px-3 py-1.5 text-xs font-bold text-(--sea-ink) hover:bg-(--surface-strong)"
-					>
-						<Menu {...DECORATIVE} className="size-4" />
-					</button>
-				</div>
-
-				<div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+				<div className="ml-auto flex items-center gap-1.5">
 					{isAdmin(hasRole) && (
 						<Link
 							to="/admin"
-							className="hidden items-center gap-1.5 rounded-full border border-(--chip-line) bg-(--chip-bg) px-3 py-1.5 text-xs font-bold text-(--sea-ink) no-underline hover:bg-(--surface-strong) md:inline-flex"
+							title="Panel de administración"
+							className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground md:inline-flex"
 						>
 							<Gauge {...DECORATIVE} className="size-4" />
-							Admin
+							<span className="hidden lg:inline">Admin</span>
 						</Link>
 					)}
+					<ThemeToggle />
+
 					{isAuthenticated ? (
-						<button
-							type="button"
-							onClick={logout}
-							className="inline-flex items-center gap-1.5 rounded-full border border-(--line) bg-(--chip-bg) px-3 py-1.5 text-xs font-bold text-(--sea-ink-soft) hover:bg-(--surface-strong)"
-						>
-							<LogOut {...DECORATIVE} className="size-4" />
-							Salir
-						</button>
+						<DropdownMenu>
+							<DropdownMenuTrigger className="h-9 gap-1.5 rounded-full border border-border/70 bg-card pr-2.5 pl-1.5 hover:bg-accent">
+								<span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+									{initials(user?.fullName)}
+								</span>
+								<ChevronDown
+									{...DECORATIVE}
+									className="size-3.5 text-muted-foreground"
+								/>
+								<span className="sr-only">Cuenta</span>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent>
+								<DropdownMenuLabel className="truncate">
+									{user?.fullName}
+									{user ? ` · ${GLOBAL_ROLE_LABELS[user.role]}` : ""}
+								</DropdownMenuLabel>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem render={<Link to="/profile" />}>
+									<CircleUserRound {...DECORATIVE} className="size-4" />
+									Mi cuenta
+								</DropdownMenuItem>
+								{isAdmin(hasRole) && (
+									<DropdownMenuItem render={<Link to="/admin" />}>
+										<Gauge {...DECORATIVE} className="size-4" />
+										Panel admin
+									</DropdownMenuItem>
+								)}
+								<DropdownMenuSeparator />
+								<DropdownMenuItem onClick={logout}>
+									<LogOut {...DECORATIVE} className="size-4" />
+									Salir
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
 					) : (
 						<Link
 							to="/auth/login"
-							className="inline-flex items-center gap-1.5 rounded-full border border-(--lagoon-deep) bg-(--lagoon) px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+							className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline shadow-[0_8px_24px_-10px_var(--primary)] transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px"
 						>
 							<LogIn {...DECORATIVE} className="size-4" />
 							Entrar
 						</Link>
 					)}
-					<ThemeToggle />
+
+					<button
+						type="button"
+						aria-label="Abrir menú"
+						aria-expanded={menuOpen}
+						onClick={() => setMenuOpen(true)}
+						className="inline-flex size-9 items-center justify-center rounded-full border border-border/70 bg-card text-foreground transition-colors hover:bg-accent md:hidden"
+					>
+						<Menu {...DECORATIVE} className="size-4" />
+					</button>
 				</div>
 			</nav>
 
@@ -196,7 +271,7 @@ export default function Header() {
 				<SheetSection title="Competencia">
 					<SheetLink
 						to="/"
-						label="Home"
+						label="Inicio"
 						icon={House}
 						onNavigate={() => setMenuOpen(false)}
 					/>
@@ -212,7 +287,6 @@ export default function Header() {
 					{favorite && (
 						<SheetLink
 							to="/matches"
-							search={{ tournamentId: favorite.id }}
 							label={`Mi torneo · ${favorite.name}`}
 							icon={Heart}
 							onNavigate={() => setMenuOpen(false)}
@@ -234,18 +308,31 @@ export default function Header() {
 					{isAdmin(hasRole) && (
 						<SheetLink
 							to="/admin"
-							label="Admin"
+							label="Panel admin"
 							icon={Gauge}
 							onNavigate={() => setMenuOpen(false)}
 						/>
 					)}
 					{isAuthenticated ? (
-						<SheetLink
-							to="/profile"
-							label={user ? `${user.fullName} · ${user.role}` : "Mi cuenta"}
-							icon={CircleUserRound}
-							onNavigate={() => setMenuOpen(false)}
-						/>
+						<>
+							<SheetLink
+								to="/profile"
+								label={user?.fullName ?? "Mi cuenta"}
+								icon={CircleUserRound}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<button
+								type="button"
+								onClick={() => {
+									setMenuOpen(false);
+									logout();
+								}}
+								className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+							>
+								<LogOut {...DECORATIVE} className="size-4 shrink-0" />
+								Salir
+							</button>
+						</>
 					) : (
 						<>
 							<SheetLink
@@ -264,7 +351,6 @@ export default function Header() {
 					)}
 				</SheetSection>
 			</Sheet>
-			<LiveTicker />
 		</header>
 	);
 }
@@ -281,15 +367,14 @@ function SheetSection({
 	children: React.ReactNode;
 }) {
 	return (
-		<div className="mb-4">
-			<div className="px-1 pb-1 text-[10px] font-bold tracking-widest text-(--sea-ink-soft) uppercase">
+		<div className="mb-5">
+			<div className="px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
 				{title}
 			</div>
 			{children}
 		</div>
 	);
 }
-
 function SheetLink({
 	to,
 	search,
@@ -308,10 +393,10 @@ function SheetLink({
 			to={to}
 			search={search}
 			onClick={onNavigate}
-			className="flex items-center gap-2 rounded-lg px-3 py-2 text-(--sea-ink-soft) no-underline hover:bg-(--surface) hover:text-(--sea-ink)"
+			className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
 			activeProps={{
 				className:
-					"flex items-center gap-2 rounded-lg px-3 py-2 bg-(--surface) font-bold text-(--sea-ink)",
+					"flex items-center gap-2.5 rounded-2xl px-3 py-2.5 bg-accent text-sm font-semibold text-foreground no-underline",
 			}}
 		>
 			{Icon && <Icon {...DECORATIVE} className="size-4 shrink-0" />}

@@ -19,7 +19,7 @@
   --popover: oklch(1.0000 0 0);
   --popover-foreground: oklch(0.1884 0.0128 248.5103);
   --primary: oklch(0.6723 0.1606 244.9955);
-  --primary-foreground: oklch(1.0000 0 0);
+  --primary-foreground: oklch(0.1884 0.0128 248.5103);
   --secondary: oklch(0.9313 0.0383 236.0626);
   --secondary-foreground: oklch(0.6723 0.1606 244.9955);
   --muted: oklch(0.9771 0.0125 236.6197);
@@ -44,8 +44,8 @@
   --sidebar-accent-foreground: oklch(0.6723 0.1606 244.9955);
   --sidebar-border: oklch(0.9271 0.0101 238.5177);
   --sidebar-ring: oklch(0.6818 0.1584 243.3540);
-  --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
-  --font-serif: Georgia, serif;
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, sans-serif, system-ui;
+  --font-serif: "Inter Variable", Inter, ui-sans-serif, sans-serif, system-ui;
   --font-mono: Menlo, monospace;
   --radius: 2rem;
   --shadow-x: 0px;
@@ -74,7 +74,7 @@
   --popover: oklch(0 0 0);
   --popover-foreground: oklch(0.9328 0.0025 228.7857);
   --primary: oklch(0.6692 0.1607 245.0110);
-  --primary-foreground: oklch(1.0000 0 0);
+  --primary-foreground: oklch(0.1884 0.0128 248.5103);
   --secondary: oklch(0.9622 0.0035 219.5331);
   --secondary-foreground: oklch(0.1884 0.0128 248.5103);
   --muted: oklch(0.2094 0.0450 243.1823);
@@ -99,8 +99,8 @@
   --sidebar-accent-foreground: oklch(0.6692 0.1607 245.0110);
   --sidebar-border: oklch(0.3795 0.0220 240.5943);
   --sidebar-ring: oklch(0.6818 0.1584 243.3540);
-  --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
-  --font-serif: Georgia, serif;
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, sans-serif, system-ui;
+  --font-serif: "Inter Variable", Inter, ui-sans-serif, sans-serif, system-ui;
   --font-mono: Menlo, monospace;
   --radius: 2rem;
   --shadow-x: 0px;
@@ -207,56 +207,74 @@
   }
 }
 
-html,
-body,
-#app {
-  min-height: 100%;
-}
+@layer base {
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
 
-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-a {
-  color: var(--primary);
-  text-decoration-color: color-mix(in oklab, var(--primary) 40%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
+  /* Un enlace hereda el color del contexto: las utilidades (text-*) ganan.
+     El acento por defecto era una regla sin capa que vencía a toda utilidad. */
+  a {
+    color: inherit;
+    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
 
-a:hover {
-  color: color-mix(in oklab, var(--primary) 82%, var(--foreground));
-}
+  a:hover {
+    color: color-mix(in oklab, currentColor 82%, var(--primary));
+  }
 
-code {
-  font-size: 0.9em;
-  border: 1px solid var(--border);
-  background: var(--muted);
-  border-radius: 7px;
-  padding: 2px 7px;
-}
+  code {
+    font-size: 0.9em;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    border-radius: 7px;
+    padding: 2px 7px;
+  }
 
-pre code {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  border-radius: 0;
-  font-size: inherit;
-  color: inherit;
+  pre code {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+    color: inherit;
+  }
 }
 
 /* Layout helpers */
 .page-wrap {
-  width: min(1080px, calc(100% - 2rem));
+  width: min(1600px, calc(100% - 2rem));
   margin-inline: auto;
 }
 
+/* El shell es una columna flex de viewport completo: una ruta corta no deja
+   ver el lienzo del navegador. */
+body {
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+body > main {
+  flex: 1 0 auto;
+}
+
 .display-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  letter-spacing: -0.035em;
+  font-weight: 750;
 }
 
 /* Card / Island */

@@ -1,0 +1,173 @@
+import { type Club, queryKeys, type Team, unwrap } from "@sports/api-client";
+import {
+	ArrowRight,
+	Badge,
+	Building2,
+	Card,
+	CardHeader,
+	CardTitle,
+	DECORATIVE,
+	EmptyState,
+	GlideSelect,
+	Input,
+	Search,
+	Users,
+} from "@sports/ui";
+import type { QueryClient } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import * as React from "react";
+import { api } from "../../../lib/api";
+import { normalizeFilterText } from "../../../lib/public-list";
+
+export interface TeamsSearch {
+	clubId?: string;
+	category?: string;
+}
+
+/** Los search params se leen por cast y se sanitizan acá (idiom del repo,
+ * docs/decided.md): un filtro inválido en la URL se ignora, no rompe. */
+function readSearch(raw: Record<string, unknown>): TeamsSearch {
+	return {
+		clubId: normalizeFilterText(raw.clubId),
+		category: normalizeFilterText(raw.category),
+	};
+}
+
+function queryFilters(search: TeamsSearch) {
+	return {
+		...(search.clubId ? { clubId: search.clubId } : {}),
+		...(search.category ? { category: search.category } : {}),
+	};
+}
+
+export const Route = createFileRoute("/_public/teams/")({
+	loaderDeps: ({ search }) => readSearch(search as Record<string, unknown>),
+	loader: async ({ context, deps }) => {
+		const qc = (context as { queryClient: QueryClient }).queryClient;
+		const filters = queryFilters(deps);
+		await qc.query({
+			staleTime: "static",
+			queryKey: queryKeys.teams.list(filters),
+			queryFn: () => unwrap(api.teams.get({ query: filters })),
+		});
+		await qc.query({
+			staleTime: "static",
+			queryKey: queryKeys.clubs.lists(),
+			queryFn: () => unwrap(api.clubs.get()),
+		});
+	},
+	head: () => ({
+		meta: [{ title: "Equipos — Sports Platform" }],
+	}),
+	component: TeamsPage,
+});
+
+function TeamsPage() {
+	const navigate = useNavigate();
+	const search = readSearch(Route.useSearch() as Record<string, unknown>);
+	const filters = queryFilters(search);
+
+	const { data } = useSuspenseQuery({
+		queryKey: queryKeys.teams.list(filters),
+		queryFn: () => unwrap(api.teams.get({ query: filters })),
+	});
+	const { data: clubsData } = useSuspenseQuery({
+		queryKey: queryKeys.clubs.lists(),
+		queryFn: () => unwrap(api.clubs.get()),
+	});
+	// Eden entrega unknown (unwrap sin genérico): la API ya validó la
+	// respuesta contra el contrato; acá se nombra con los tipos del esquema.
+	const teamsEnvelope = data as { items: Team[]; total: number };
+	const teams = teamsEnvelope.items;
+	const clubsEnvelope = clubsData as { items: Club[]; total: number };
+	const clubs = clubsEnvelope.items;
+	const clubName = new Map(clubs.map((c) => [c.id, c.name]));
+
+	const setFilter = (patch: Partial<TeamsSearch>) => {
+		void navigate({ to: "/teams", search: { ...search, ...patch } });
+	};
+
+	// La categoría viaja a la URL con debounce: cada tecla no es una
+	// navegación. El input sigue a la URL cuando cambia desde afuera (back).
+	const [categoryInput, setCategoryInput] = React.useState(
+		search.category ?? "",
+	);
+	React.useEffect(() => {
+		setCategoryInput(search.category ?? "");
+	}, [search.category]);
+	React.useEffect(() => {
+		const t = setTimeout(() => {
+			const next = categoryInput || undefined;
+			if (next !== search.category) setFilter({ category: next });
+		}, 300);
+		return () => clearTimeout(t);
+	}, [categoryInput]);
+
+	return (
+		<div className="demo-page space-y-4">
+			<h1 className="demo-title">Equipos</h1>
+			<div className="flex flex-wrap items-center gap-3">
+				<GlideSelect
+					ariaLabel="Filtrar por club"
+					placeholder="Todos los clubes"
+					showTags={false}
+					menuWidth={240}
+					options={[
+						{ value: "", label: "Todos los clubes" },
+						...clubs.map((c) => ({ value: c.id, label: c.name })),
+					]}
+					value={search.clubId ?? ""}
+					onChange={(value) => setFilter({ clubId: value || undefined })}
+				/>
+				<div className="relative">
+					<Search
+						{...DECORATIVE}
+						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--sea-ink-soft)"
+					/>
+					<Input
+						value={categoryInput}
+						onChange={(e) => setCategoryInput(e.target.value)}
+						placeholder="Categoría (ej. open)"
+						aria-label="Filtrar por categoría"
+						className="max-w-xs pl-9"
+					/>
+				</div>
+			</div>
+			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+				{teams.map((t) => (
+					<Link
+						key={t.id}
+						to="/teams/$teamId"
+						params={{ teamId: t.id }}
+						className="no-underline"
+					>
+						<Card className="p-4 hover:border-(--lagoon-deep)">
+							<CardHeader className="flex flex-row items-center justify-between gap-2 p-0">
+								<CardTitle className="text-base">{t.name}</CardTitle>
+								<ArrowRight
+									{...DECORATIVE}
+									className="size-4 shrink-0 text-(--sea-ink-soft)"
+								/>
+							</CardHeader>
+							<div className="mt-2 flex gap-2">
+								<Badge variant="outline" className="gap-1.5">
+									<Building2 {...DECORATIVE} className="size-3.5" />
+									{t.clubId ? (clubName.get(t.clubId) ?? "Club") : "Sin club"}
+								</Badge>
+								{t.category && <Badge>{t.category}</Badge>}
+							</div>
+						</Card>
+					</Link>
+				))}
+			</div>
+			{teams.length === 0 && (
+				<EmptyState
+					icon={Users}
+					title="No hay equipos con esos filtros"
+					description="Prueba con otro club o categoría en los filtros de arriba."
+				/>
+			)}
+		</div>
+	);
+}

@@ -1,12 +1,13 @@
-import * as React from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import type * as React from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { X } from "./icon";
 
 /**
- * Panel lateral deslizante (drawer). Sin dependencias externas:
- * mismo contrato de cierre que EditDialog (Escape, fondo, candado de scroll).
- * El movimiento ancla el contenido en móvil: Header y navegación admin lo usan.
+ * Panel lateral deslizante (drawer) sobre Base UI Dialog (ADR 014): foco
+ * atrapado, Escape y candado de scroll vienen de la primitiva. El contrato
+ * `open/onClose/title/side` no cambia para sus llamadores.
  */
 export interface SheetProps {
 	open: boolean;
@@ -23,56 +24,44 @@ export function Sheet({
 	children,
 	side = "right",
 }: SheetProps) {
-	React.useEffect(() => {
-		if (!open) return;
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") onClose();
-		};
-		document.addEventListener("keydown", onKey);
-		const prev = document.body.style.overflow;
-		document.body.style.overflow = "hidden";
-		return () => {
-			document.removeEventListener("keydown", onKey);
-			document.body.style.overflow = prev;
-		};
-	}, [open, onClose]);
-
-	if (!open) return null;
-
 	return (
-		<div
-			role="dialog"
-			aria-modal="true"
-			aria-label={title ?? "Menú"}
-			className="fixed inset-0 z-50"
-			onMouseDown={(e) => {
-				if (e.target === e.currentTarget) onClose();
+		<Dialog.Root
+			open={open}
+			onOpenChange={(next) => {
+				if (!next) onClose();
 			}}
 		>
-			<div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
-			<div
-				className={cn(
-					"absolute inset-y-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto overscroll-contain border-(--line) bg-(--card) p-5 shadow-lg",
-					side === "right" ? "right-0 border-l" : "left-0 border-r",
-				)}
-			>
-				<div className="mb-4 flex items-center justify-between gap-3">
-					{title ? (
-						<h2 className="text-lg font-bold text-(--sea-ink)">{title}</h2>
-					) : (
-						<span />
+			<Dialog.Portal>
+				<Dialog.Backdrop className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+				<Dialog.Popup
+					aria-label={title ? undefined : "Menú"}
+					className={cn(
+						"fixed inset-y-0 z-50 flex w-80 max-w-[88vw] flex-col overflow-y-auto overscroll-contain border-border bg-card p-5 text-card-foreground shadow-2xl outline-none transition-transform duration-300 ease-out",
+						side === "right"
+							? "right-0 border-l data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full"
+							: "left-0 border-r data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full",
 					)}
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						icon={X}
-						onClick={onClose}
-						aria-label="Cerrar menú"
-					/>
-				</div>
-				{children}
-			</div>
-		</div>
+				>
+					<div className="mb-5 flex items-center justify-between gap-3">
+						{title ? (
+							<Dialog.Title className="m-0 text-lg font-bold tracking-tight text-foreground">
+								{title}
+							</Dialog.Title>
+						) : (
+							<Dialog.Title className="sr-only">Menú</Dialog.Title>
+						)}
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							icon={X}
+							onClick={onClose}
+							aria-label="Cerrar menú"
+						/>
+					</div>
+					{children}
+				</Dialog.Popup>
+			</Dialog.Portal>
+		</Dialog.Root>
 	);
 }

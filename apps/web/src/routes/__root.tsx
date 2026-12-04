@@ -3,8 +3,6 @@ import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools/producti
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
-import Footer from "../components/Footer";
-import Header from "../components/Header";
 import { AuthProvider } from "../lib/auth";
 import { AppProviders } from "../providers/AppProviders";
 import appCss from "../styles.css?url";
@@ -33,16 +31,6 @@ export const Route = createRootRoute({
 			},
 		],
 		links: [
-			{ rel: "preconnect", href: "https://fonts.googleapis.com" },
-			{
-				rel: "preconnect",
-				href: "https://fonts.gstatic.com",
-				crossOrigin: "anonymous",
-			},
-			{
-				rel: "stylesheet",
-				href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
-			},
 			{
 				rel: "stylesheet",
 				href: appCss,
@@ -63,13 +51,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<head>
 				<HeadContent />
 			</head>
-			<body className="font-sans antialiased wrap-anywhere selection:bg-[rgba(79,184,178,0.24)]">
+			<body className="flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased wrap-anywhere selection:bg-[rgba(79,184,178,0.24)]">
 				<AppProviders>
-					<AuthProvider>
-						<Header />
-						{children}
-						<Footer />
-					</AuthProvider>
+					<AuthProvider>{children}</AuthProvider>
 					<TanStackDevtools
 						config={{
 							triggerMode: "fixed",

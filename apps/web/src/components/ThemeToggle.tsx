@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 
 type ThemeMode = "light" | "dark" | "auto";
 
+const MODE_LABELS: Record<ThemeMode, string> = {
+	light: "Claro",
+	dark: "Oscuro",
+	auto: "Automático",
+};
+
 function getInitialMode(): ThemeMode {
 	if (typeof window === "undefined") {
 		return "auto";
@@ -63,10 +69,9 @@ export default function ThemeToggle() {
 		window.localStorage.setItem("theme", nextMode);
 	}
 
-	const label =
-		mode === "auto"
-			? "Theme mode: auto (system). Click to switch to light mode."
-			: `Theme mode: ${mode}. Click to switch mode.`;
+	const label = `Tema: ${MODE_LABELS[mode]}. Cambiar a ${
+		MODE_LABELS[mode === "light" ? "dark" : mode === "dark" ? "auto" : "light"]
+	}.`;
 	const Icon = mode === "auto" ? Monitor : mode === "dark" ? Moon : Sun;
 
 	return (
@@ -75,10 +80,9 @@ export default function ThemeToggle() {
 			onClick={toggleMode}
 			aria-label={label}
 			title={label}
-			className="inline-flex items-center gap-1.5 rounded-full border border-(--chip-line) bg-(--chip-bg) px-3 py-1.5 text-sm font-semibold text-(--sea-ink) shadow-md transition hover:-translate-y-0.5"
+			className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 		>
 			<Icon {...DECORATIVE} className="size-4" />
-			{mode === "auto" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
 		</button>
 	);
 }

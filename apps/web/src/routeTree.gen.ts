@@ -9,31 +9,32 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AboutRouteImport } from './routes/about'
+import { Route as PublicRouteRouteImport } from './routes/_public/route'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicAboutRouteImport } from './routes/_public/about'
+import { Route as PublicProfileRouteImport } from './routes/_public/profile'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
-import { Route as ClubsIndexRouteImport } from './routes/clubs/index'
-import { Route as ClubsClubIdRouteImport } from './routes/clubs/$clubId'
-import { Route as EditionsEditionIdRouteImport } from './routes/editions/$editionId'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
-import { Route as MatchesIndexRouteImport } from './routes/matches/index'
-import { Route as MatchesMatchIdRouteImport } from './routes/matches/$matchId'
-import { Route as PlayersIndexRouteImport } from './routes/players/index'
-import { Route as PlayersPlayerIdRouteImport } from './routes/players/$playerId'
-import { Route as SportsIndexRouteImport } from './routes/sports/index'
-import { Route as SportsSportIdRouteImport } from './routes/sports/$sportId'
-import { Route as StagesStageIdRouteImport } from './routes/stages/$stageId'
-import { Route as StandingsGroupIdRouteImport } from './routes/standings/$groupId'
-import { Route as TeamsIndexRouteImport } from './routes/teams/index'
-import { Route as TeamsTeamIdRouteImport } from './routes/teams/$teamId'
-import { Route as TournamentsIndexRouteImport } from './routes/tournaments/index'
-import { Route as TournamentsTournamentIdRouteImport } from './routes/tournaments/$tournamentId'
-import { Route as VenuesIndexRouteImport } from './routes/venues/index'
-import { Route as VenuesVenueIdRouteImport } from './routes/venues/$venueId'
+import { Route as PublicClubsIndexRouteImport } from './routes/_public/clubs/index'
+import { Route as PublicClubsClubIdRouteImport } from './routes/_public/clubs/$clubId'
+import { Route as PublicEditionsEditionIdRouteImport } from './routes/_public/editions/$editionId'
+import { Route as PublicMatchesIndexRouteImport } from './routes/_public/matches/index'
+import { Route as PublicMatchesMatchIdRouteImport } from './routes/_public/matches/$matchId'
+import { Route as PublicPlayersIndexRouteImport } from './routes/_public/players/index'
+import { Route as PublicPlayersPlayerIdRouteImport } from './routes/_public/players/$playerId'
+import { Route as PublicSportsIndexRouteImport } from './routes/_public/sports/index'
+import { Route as PublicSportsSportIdRouteImport } from './routes/_public/sports/$sportId'
+import { Route as PublicStagesStageIdRouteImport } from './routes/_public/stages/$stageId'
+import { Route as PublicStandingsGroupIdRouteImport } from './routes/_public/standings/$groupId'
+import { Route as PublicTeamsIndexRouteImport } from './routes/_public/teams/index'
+import { Route as PublicTeamsTeamIdRouteImport } from './routes/_public/teams/$teamId'
+import { Route as PublicTournamentsIndexRouteImport } from './routes/_public/tournaments/index'
+import { Route as PublicTournamentsTournamentIdRouteImport } from './routes/_public/tournaments/$tournamentId'
+import { Route as PublicVenuesIndexRouteImport } from './routes/_public/venues/index'
+import { Route as PublicVenuesVenueIdRouteImport } from './routes/_public/venues/$venueId'
 import { Route as AdminClubsIndexRouteImport } from './routes/admin/clubs/index'
 import { Route as AdminClubsClubIdRouteImport } from './routes/admin/clubs/$clubId'
 import { Route as AdminEditionsEditionIdRouteImport } from './routes/admin/editions/$editionId'
@@ -53,14 +54,8 @@ import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users/$user
 import { Route as AdminVenuesIndexRouteImport } from './routes/admin/venues/index'
 import { Route as AdminVenuesVenueIdRouteImport } from './routes/admin/venues/$venueId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
+const PublicRouteRoute = PublicRouteRouteImport.update({
+  id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -68,10 +63,20 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileRoute = ProfileRouteImport.update({
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicAboutRoute = PublicAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicProfileRoute = PublicProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
@@ -88,95 +93,96 @@ const AuthRegisterRoute = AuthRegisterRouteImport.update({
   path: '/auth/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ClubsIndexRoute = ClubsIndexRouteImport.update({
-  id: '/clubs/',
-  path: '/clubs/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ClubsClubIdRoute = ClubsClubIdRouteImport.update({
-  id: '/clubs/$clubId',
-  path: '/clubs/$clubId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EditionsEditionIdRoute = EditionsEditionIdRouteImport.update({
-  id: '/editions/$editionId',
-  path: '/editions/$editionId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MatchesIndexRoute = MatchesIndexRouteImport.update({
+const PublicClubsIndexRoute = PublicClubsIndexRouteImport.update({
+  id: '/clubs/',
+  path: '/clubs/',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicClubsClubIdRoute = PublicClubsClubIdRouteImport.update({
+  id: '/clubs/$clubId',
+  path: '/clubs/$clubId',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicEditionsEditionIdRoute = PublicEditionsEditionIdRouteImport.update({
+  id: '/editions/$editionId',
+  path: '/editions/$editionId',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicMatchesIndexRoute = PublicMatchesIndexRouteImport.update({
   id: '/matches/',
   path: '/matches/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const MatchesMatchIdRoute = MatchesMatchIdRouteImport.update({
+const PublicMatchesMatchIdRoute = PublicMatchesMatchIdRouteImport.update({
   id: '/matches/$matchId',
   path: '/matches/$matchId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const PlayersIndexRoute = PlayersIndexRouteImport.update({
+const PublicPlayersIndexRoute = PublicPlayersIndexRouteImport.update({
   id: '/players/',
   path: '/players/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const PlayersPlayerIdRoute = PlayersPlayerIdRouteImport.update({
+const PublicPlayersPlayerIdRoute = PublicPlayersPlayerIdRouteImport.update({
   id: '/players/$playerId',
   path: '/players/$playerId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const SportsIndexRoute = SportsIndexRouteImport.update({
+const PublicSportsIndexRoute = PublicSportsIndexRouteImport.update({
   id: '/sports/',
   path: '/sports/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const SportsSportIdRoute = SportsSportIdRouteImport.update({
+const PublicSportsSportIdRoute = PublicSportsSportIdRouteImport.update({
   id: '/sports/$sportId',
   path: '/sports/$sportId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const StagesStageIdRoute = StagesStageIdRouteImport.update({
+const PublicStagesStageIdRoute = PublicStagesStageIdRouteImport.update({
   id: '/stages/$stageId',
   path: '/stages/$stageId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const StandingsGroupIdRoute = StandingsGroupIdRouteImport.update({
+const PublicStandingsGroupIdRoute = PublicStandingsGroupIdRouteImport.update({
   id: '/standings/$groupId',
   path: '/standings/$groupId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const TeamsIndexRoute = TeamsIndexRouteImport.update({
+const PublicTeamsIndexRoute = PublicTeamsIndexRouteImport.update({
   id: '/teams/',
   path: '/teams/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const TeamsTeamIdRoute = TeamsTeamIdRouteImport.update({
+const PublicTeamsTeamIdRoute = PublicTeamsTeamIdRouteImport.update({
   id: '/teams/$teamId',
   path: '/teams/$teamId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const TournamentsIndexRoute = TournamentsIndexRouteImport.update({
+const PublicTournamentsIndexRoute = PublicTournamentsIndexRouteImport.update({
   id: '/tournaments/',
   path: '/tournaments/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const TournamentsTournamentIdRoute = TournamentsTournamentIdRouteImport.update({
-  id: '/tournaments/$tournamentId',
-  path: '/tournaments/$tournamentId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VenuesIndexRoute = VenuesIndexRouteImport.update({
+const PublicTournamentsTournamentIdRoute =
+  PublicTournamentsTournamentIdRouteImport.update({
+    id: '/tournaments/$tournamentId',
+    path: '/tournaments/$tournamentId',
+    getParentRoute: () => PublicRouteRoute,
+  } as any)
+const PublicVenuesIndexRoute = PublicVenuesIndexRouteImport.update({
   id: '/venues/',
   path: '/venues/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
-const VenuesVenueIdRoute = VenuesVenueIdRouteImport.update({
+const PublicVenuesVenueIdRoute = PublicVenuesVenueIdRouteImport.update({
   id: '/venues/$venueId',
   path: '/venues/$venueId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const AdminClubsIndexRoute = AdminClubsIndexRouteImport.update({
   id: '/clubs/',
@@ -271,31 +277,24 @@ const AdminVenuesVenueIdRoute = AdminVenuesVenueIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/about': typeof AboutRoute
+  '/': typeof PublicIndexRoute
   '/admin': typeof AdminRouteWithChildren
-  '/profile': typeof ProfileRoute
+  '/about': typeof PublicAboutRoute
+  '/profile': typeof PublicProfileRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
-  '/clubs/$clubId': typeof ClubsClubIdRoute
-  '/editions/$editionId': typeof EditionsEditionIdRoute
   '/invite/$token': typeof InviteTokenRoute
-  '/matches/$matchId': typeof MatchesMatchIdRoute
-  '/players/$playerId': typeof PlayersPlayerIdRoute
-  '/sports/$sportId': typeof SportsSportIdRoute
-  '/stages/$stageId': typeof StagesStageIdRoute
-  '/standings/$groupId': typeof StandingsGroupIdRoute
-  '/teams/$teamId': typeof TeamsTeamIdRoute
-  '/tournaments/$tournamentId': typeof TournamentsTournamentIdRoute
-  '/venues/$venueId': typeof VenuesVenueIdRoute
   '/admin/': typeof AdminIndexRoute
-  '/clubs/': typeof ClubsIndexRoute
-  '/matches/': typeof MatchesIndexRoute
-  '/players/': typeof PlayersIndexRoute
-  '/sports/': typeof SportsIndexRoute
-  '/teams/': typeof TeamsIndexRoute
-  '/tournaments/': typeof TournamentsIndexRoute
-  '/venues/': typeof VenuesIndexRoute
+  '/clubs/$clubId': typeof PublicClubsClubIdRoute
+  '/editions/$editionId': typeof PublicEditionsEditionIdRoute
+  '/matches/$matchId': typeof PublicMatchesMatchIdRoute
+  '/players/$playerId': typeof PublicPlayersPlayerIdRoute
+  '/sports/$sportId': typeof PublicSportsSportIdRoute
+  '/stages/$stageId': typeof PublicStagesStageIdRoute
+  '/standings/$groupId': typeof PublicStandingsGroupIdRoute
+  '/teams/$teamId': typeof PublicTeamsTeamIdRoute
+  '/tournaments/$tournamentId': typeof PublicTournamentsTournamentIdRoute
+  '/venues/$venueId': typeof PublicVenuesVenueIdRoute
   '/admin/clubs/$clubId': typeof AdminClubsClubIdRoute
   '/admin/editions/$editionId': typeof AdminEditionsEditionIdRoute
   '/admin/matches/$matchId': typeof AdminMatchesMatchIdRoute
@@ -307,6 +306,13 @@ export interface FileRoutesByFullPath {
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
+  '/clubs/': typeof PublicClubsIndexRoute
+  '/matches/': typeof PublicMatchesIndexRoute
+  '/players/': typeof PublicPlayersIndexRoute
+  '/sports/': typeof PublicSportsIndexRoute
+  '/teams/': typeof PublicTeamsIndexRoute
+  '/tournaments/': typeof PublicTournamentsIndexRoute
+  '/venues/': typeof PublicVenuesIndexRoute
   '/admin/clubs/': typeof AdminClubsIndexRoute
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/sports/': typeof AdminSportsIndexRoute
@@ -316,30 +322,23 @@ export interface FileRoutesByFullPath {
   '/admin/venues/': typeof AdminVenuesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/profile': typeof ProfileRoute
+  '/about': typeof PublicAboutRoute
+  '/profile': typeof PublicProfileRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
-  '/clubs/$clubId': typeof ClubsClubIdRoute
-  '/editions/$editionId': typeof EditionsEditionIdRoute
   '/invite/$token': typeof InviteTokenRoute
-  '/matches/$matchId': typeof MatchesMatchIdRoute
-  '/players/$playerId': typeof PlayersPlayerIdRoute
-  '/sports/$sportId': typeof SportsSportIdRoute
-  '/stages/$stageId': typeof StagesStageIdRoute
-  '/standings/$groupId': typeof StandingsGroupIdRoute
-  '/teams/$teamId': typeof TeamsTeamIdRoute
-  '/tournaments/$tournamentId': typeof TournamentsTournamentIdRoute
-  '/venues/$venueId': typeof VenuesVenueIdRoute
+  '/': typeof PublicIndexRoute
   '/admin': typeof AdminIndexRoute
-  '/clubs': typeof ClubsIndexRoute
-  '/matches': typeof MatchesIndexRoute
-  '/players': typeof PlayersIndexRoute
-  '/sports': typeof SportsIndexRoute
-  '/teams': typeof TeamsIndexRoute
-  '/tournaments': typeof TournamentsIndexRoute
-  '/venues': typeof VenuesIndexRoute
+  '/clubs/$clubId': typeof PublicClubsClubIdRoute
+  '/editions/$editionId': typeof PublicEditionsEditionIdRoute
+  '/matches/$matchId': typeof PublicMatchesMatchIdRoute
+  '/players/$playerId': typeof PublicPlayersPlayerIdRoute
+  '/sports/$sportId': typeof PublicSportsSportIdRoute
+  '/stages/$stageId': typeof PublicStagesStageIdRoute
+  '/standings/$groupId': typeof PublicStandingsGroupIdRoute
+  '/teams/$teamId': typeof PublicTeamsTeamIdRoute
+  '/tournaments/$tournamentId': typeof PublicTournamentsTournamentIdRoute
+  '/venues/$venueId': typeof PublicVenuesVenueIdRoute
   '/admin/clubs/$clubId': typeof AdminClubsClubIdRoute
   '/admin/editions/$editionId': typeof AdminEditionsEditionIdRoute
   '/admin/matches/$matchId': typeof AdminMatchesMatchIdRoute
@@ -351,6 +350,13 @@ export interface FileRoutesByTo {
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
+  '/clubs': typeof PublicClubsIndexRoute
+  '/matches': typeof PublicMatchesIndexRoute
+  '/players': typeof PublicPlayersIndexRoute
+  '/sports': typeof PublicSportsIndexRoute
+  '/teams': typeof PublicTeamsIndexRoute
+  '/tournaments': typeof PublicTournamentsIndexRoute
+  '/venues': typeof PublicVenuesIndexRoute
   '/admin/clubs': typeof AdminClubsIndexRoute
   '/admin/players': typeof AdminPlayersIndexRoute
   '/admin/sports': typeof AdminSportsIndexRoute
@@ -361,31 +367,25 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/about': typeof AboutRoute
+  '/_public': typeof PublicRouteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
-  '/profile': typeof ProfileRoute
+  '/_public/about': typeof PublicAboutRoute
+  '/_public/profile': typeof PublicProfileRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
-  '/clubs/$clubId': typeof ClubsClubIdRoute
-  '/editions/$editionId': typeof EditionsEditionIdRoute
   '/invite/$token': typeof InviteTokenRoute
-  '/matches/$matchId': typeof MatchesMatchIdRoute
-  '/players/$playerId': typeof PlayersPlayerIdRoute
-  '/sports/$sportId': typeof SportsSportIdRoute
-  '/stages/$stageId': typeof StagesStageIdRoute
-  '/standings/$groupId': typeof StandingsGroupIdRoute
-  '/teams/$teamId': typeof TeamsTeamIdRoute
-  '/tournaments/$tournamentId': typeof TournamentsTournamentIdRoute
-  '/venues/$venueId': typeof VenuesVenueIdRoute
+  '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
-  '/clubs/': typeof ClubsIndexRoute
-  '/matches/': typeof MatchesIndexRoute
-  '/players/': typeof PlayersIndexRoute
-  '/sports/': typeof SportsIndexRoute
-  '/teams/': typeof TeamsIndexRoute
-  '/tournaments/': typeof TournamentsIndexRoute
-  '/venues/': typeof VenuesIndexRoute
+  '/_public/clubs/$clubId': typeof PublicClubsClubIdRoute
+  '/_public/editions/$editionId': typeof PublicEditionsEditionIdRoute
+  '/_public/matches/$matchId': typeof PublicMatchesMatchIdRoute
+  '/_public/players/$playerId': typeof PublicPlayersPlayerIdRoute
+  '/_public/sports/$sportId': typeof PublicSportsSportIdRoute
+  '/_public/stages/$stageId': typeof PublicStagesStageIdRoute
+  '/_public/standings/$groupId': typeof PublicStandingsGroupIdRoute
+  '/_public/teams/$teamId': typeof PublicTeamsTeamIdRoute
+  '/_public/tournaments/$tournamentId': typeof PublicTournamentsTournamentIdRoute
+  '/_public/venues/$venueId': typeof PublicVenuesVenueIdRoute
   '/admin/clubs/$clubId': typeof AdminClubsClubIdRoute
   '/admin/editions/$editionId': typeof AdminEditionsEditionIdRoute
   '/admin/matches/$matchId': typeof AdminMatchesMatchIdRoute
@@ -397,6 +397,13 @@ export interface FileRoutesById {
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
+  '/_public/clubs/': typeof PublicClubsIndexRoute
+  '/_public/matches/': typeof PublicMatchesIndexRoute
+  '/_public/players/': typeof PublicPlayersIndexRoute
+  '/_public/sports/': typeof PublicSportsIndexRoute
+  '/_public/teams/': typeof PublicTeamsIndexRoute
+  '/_public/tournaments/': typeof PublicTournamentsIndexRoute
+  '/_public/venues/': typeof PublicVenuesIndexRoute
   '/admin/clubs/': typeof AdminClubsIndexRoute
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/sports/': typeof AdminSportsIndexRoute
@@ -409,14 +416,15 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/about'
     | '/admin'
+    | '/about'
     | '/profile'
     | '/auth/login'
     | '/auth/register'
+    | '/invite/$token'
+    | '/admin/'
     | '/clubs/$clubId'
     | '/editions/$editionId'
-    | '/invite/$token'
     | '/matches/$matchId'
     | '/players/$playerId'
     | '/sports/$sportId'
@@ -425,14 +433,6 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/tournaments/$tournamentId'
     | '/venues/$venueId'
-    | '/admin/'
-    | '/clubs/'
-    | '/matches/'
-    | '/players/'
-    | '/sports/'
-    | '/teams/'
-    | '/tournaments/'
-    | '/venues/'
     | '/admin/clubs/$clubId'
     | '/admin/editions/$editionId'
     | '/admin/matches/$matchId'
@@ -444,6 +444,13 @@ export interface FileRouteTypes {
     | '/admin/tournaments/$tournamentId'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
+    | '/clubs/'
+    | '/matches/'
+    | '/players/'
+    | '/sports/'
+    | '/teams/'
+    | '/tournaments/'
+    | '/venues/'
     | '/admin/clubs/'
     | '/admin/players/'
     | '/admin/sports/'
@@ -453,14 +460,15 @@ export interface FileRouteTypes {
     | '/admin/venues/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/about'
     | '/profile'
     | '/auth/login'
     | '/auth/register'
+    | '/invite/$token'
+    | '/'
+    | '/admin'
     | '/clubs/$clubId'
     | '/editions/$editionId'
-    | '/invite/$token'
     | '/matches/$matchId'
     | '/players/$playerId'
     | '/sports/$sportId'
@@ -469,14 +477,6 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/tournaments/$tournamentId'
     | '/venues/$venueId'
-    | '/admin'
-    | '/clubs'
-    | '/matches'
-    | '/players'
-    | '/sports'
-    | '/teams'
-    | '/tournaments'
-    | '/venues'
     | '/admin/clubs/$clubId'
     | '/admin/editions/$editionId'
     | '/admin/matches/$matchId'
@@ -488,6 +488,13 @@ export interface FileRouteTypes {
     | '/admin/tournaments/$tournamentId'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
+    | '/clubs'
+    | '/matches'
+    | '/players'
+    | '/sports'
+    | '/teams'
+    | '/tournaments'
+    | '/venues'
     | '/admin/clubs'
     | '/admin/players'
     | '/admin/sports'
@@ -497,31 +504,25 @@ export interface FileRouteTypes {
     | '/admin/venues'
   id:
     | '__root__'
-    | '/'
-    | '/about'
+    | '/_public'
     | '/admin'
-    | '/profile'
+    | '/_public/about'
+    | '/_public/profile'
     | '/auth/login'
     | '/auth/register'
-    | '/clubs/$clubId'
-    | '/editions/$editionId'
     | '/invite/$token'
-    | '/matches/$matchId'
-    | '/players/$playerId'
-    | '/sports/$sportId'
-    | '/stages/$stageId'
-    | '/standings/$groupId'
-    | '/teams/$teamId'
-    | '/tournaments/$tournamentId'
-    | '/venues/$venueId'
+    | '/_public/'
     | '/admin/'
-    | '/clubs/'
-    | '/matches/'
-    | '/players/'
-    | '/sports/'
-    | '/teams/'
-    | '/tournaments/'
-    | '/venues/'
+    | '/_public/clubs/$clubId'
+    | '/_public/editions/$editionId'
+    | '/_public/matches/$matchId'
+    | '/_public/players/$playerId'
+    | '/_public/sports/$sportId'
+    | '/_public/stages/$stageId'
+    | '/_public/standings/$groupId'
+    | '/_public/teams/$teamId'
+    | '/_public/tournaments/$tournamentId'
+    | '/_public/venues/$venueId'
     | '/admin/clubs/$clubId'
     | '/admin/editions/$editionId'
     | '/admin/matches/$matchId'
@@ -533,6 +534,13 @@ export interface FileRouteTypes {
     | '/admin/tournaments/$tournamentId'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
+    | '/_public/clubs/'
+    | '/_public/matches/'
+    | '/_public/players/'
+    | '/_public/sports/'
+    | '/_public/teams/'
+    | '/_public/tournaments/'
+    | '/_public/venues/'
     | '/admin/clubs/'
     | '/admin/players/'
     | '/admin/sports/'
@@ -543,46 +551,20 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AboutRoute: typeof AboutRoute
+  PublicRouteRoute: typeof PublicRouteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
-  ProfileRoute: typeof ProfileRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
-  ClubsClubIdRoute: typeof ClubsClubIdRoute
-  EditionsEditionIdRoute: typeof EditionsEditionIdRoute
   InviteTokenRoute: typeof InviteTokenRoute
-  MatchesMatchIdRoute: typeof MatchesMatchIdRoute
-  PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
-  SportsSportIdRoute: typeof SportsSportIdRoute
-  StagesStageIdRoute: typeof StagesStageIdRoute
-  StandingsGroupIdRoute: typeof StandingsGroupIdRoute
-  TeamsTeamIdRoute: typeof TeamsTeamIdRoute
-  TournamentsTournamentIdRoute: typeof TournamentsTournamentIdRoute
-  VenuesVenueIdRoute: typeof VenuesVenueIdRoute
-  ClubsIndexRoute: typeof ClubsIndexRoute
-  MatchesIndexRoute: typeof MatchesIndexRoute
-  PlayersIndexRoute: typeof PlayersIndexRoute
-  SportsIndexRoute: typeof SportsIndexRoute
-  TeamsIndexRoute: typeof TeamsIndexRoute
-  TournamentsIndexRoute: typeof TournamentsIndexRoute
-  VenuesIndexRoute: typeof VenuesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_public': {
+      id: '/_public'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
+      preLoaderRoute: typeof PublicRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -592,12 +574,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile': {
-      id: '/profile'
+    '/_public/': {
+      id: '/_public/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/about': {
+      id: '/_public/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof PublicAboutRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/profile': {
+      id: '/_public/profile'
       path: '/profile'
       fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicProfileRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
     '/admin/': {
       id: '/admin/'
@@ -620,27 +616,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/clubs/': {
-      id: '/clubs/'
-      path: '/clubs'
-      fullPath: '/clubs/'
-      preLoaderRoute: typeof ClubsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/clubs/$clubId': {
-      id: '/clubs/$clubId'
-      path: '/clubs/$clubId'
-      fullPath: '/clubs/$clubId'
-      preLoaderRoute: typeof ClubsClubIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/editions/$editionId': {
-      id: '/editions/$editionId'
-      path: '/editions/$editionId'
-      fullPath: '/editions/$editionId'
-      preLoaderRoute: typeof EditionsEditionIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -648,103 +623,124 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/matches/': {
-      id: '/matches/'
+    '/_public/clubs/': {
+      id: '/_public/clubs/'
+      path: '/clubs'
+      fullPath: '/clubs/'
+      preLoaderRoute: typeof PublicClubsIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/clubs/$clubId': {
+      id: '/_public/clubs/$clubId'
+      path: '/clubs/$clubId'
+      fullPath: '/clubs/$clubId'
+      preLoaderRoute: typeof PublicClubsClubIdRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/editions/$editionId': {
+      id: '/_public/editions/$editionId'
+      path: '/editions/$editionId'
+      fullPath: '/editions/$editionId'
+      preLoaderRoute: typeof PublicEditionsEditionIdRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/matches/': {
+      id: '/_public/matches/'
       path: '/matches'
       fullPath: '/matches/'
-      preLoaderRoute: typeof MatchesIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicMatchesIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/matches/$matchId': {
-      id: '/matches/$matchId'
+    '/_public/matches/$matchId': {
+      id: '/_public/matches/$matchId'
       path: '/matches/$matchId'
       fullPath: '/matches/$matchId'
-      preLoaderRoute: typeof MatchesMatchIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicMatchesMatchIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/players/': {
-      id: '/players/'
+    '/_public/players/': {
+      id: '/_public/players/'
       path: '/players'
       fullPath: '/players/'
-      preLoaderRoute: typeof PlayersIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicPlayersIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/players/$playerId': {
-      id: '/players/$playerId'
+    '/_public/players/$playerId': {
+      id: '/_public/players/$playerId'
       path: '/players/$playerId'
       fullPath: '/players/$playerId'
-      preLoaderRoute: typeof PlayersPlayerIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicPlayersPlayerIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/sports/': {
-      id: '/sports/'
+    '/_public/sports/': {
+      id: '/_public/sports/'
       path: '/sports'
       fullPath: '/sports/'
-      preLoaderRoute: typeof SportsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicSportsIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/sports/$sportId': {
-      id: '/sports/$sportId'
+    '/_public/sports/$sportId': {
+      id: '/_public/sports/$sportId'
       path: '/sports/$sportId'
       fullPath: '/sports/$sportId'
-      preLoaderRoute: typeof SportsSportIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicSportsSportIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/stages/$stageId': {
-      id: '/stages/$stageId'
+    '/_public/stages/$stageId': {
+      id: '/_public/stages/$stageId'
       path: '/stages/$stageId'
       fullPath: '/stages/$stageId'
-      preLoaderRoute: typeof StagesStageIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicStagesStageIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/standings/$groupId': {
-      id: '/standings/$groupId'
+    '/_public/standings/$groupId': {
+      id: '/_public/standings/$groupId'
       path: '/standings/$groupId'
       fullPath: '/standings/$groupId'
-      preLoaderRoute: typeof StandingsGroupIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicStandingsGroupIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/teams/': {
-      id: '/teams/'
+    '/_public/teams/': {
+      id: '/_public/teams/'
       path: '/teams'
       fullPath: '/teams/'
-      preLoaderRoute: typeof TeamsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicTeamsIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/teams/$teamId': {
-      id: '/teams/$teamId'
+    '/_public/teams/$teamId': {
+      id: '/_public/teams/$teamId'
       path: '/teams/$teamId'
       fullPath: '/teams/$teamId'
-      preLoaderRoute: typeof TeamsTeamIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicTeamsTeamIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/tournaments/': {
-      id: '/tournaments/'
+    '/_public/tournaments/': {
+      id: '/_public/tournaments/'
       path: '/tournaments'
       fullPath: '/tournaments/'
-      preLoaderRoute: typeof TournamentsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicTournamentsIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/tournaments/$tournamentId': {
-      id: '/tournaments/$tournamentId'
+    '/_public/tournaments/$tournamentId': {
+      id: '/_public/tournaments/$tournamentId'
       path: '/tournaments/$tournamentId'
       fullPath: '/tournaments/$tournamentId'
-      preLoaderRoute: typeof TournamentsTournamentIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicTournamentsTournamentIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/venues/': {
-      id: '/venues/'
+    '/_public/venues/': {
+      id: '/_public/venues/'
       path: '/venues'
       fullPath: '/venues/'
-      preLoaderRoute: typeof VenuesIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicVenuesIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
-    '/venues/$venueId': {
-      id: '/venues/$venueId'
+    '/_public/venues/$venueId': {
+      id: '/_public/venues/$venueId'
       path: '/venues/$venueId'
       fullPath: '/venues/$venueId'
-      preLoaderRoute: typeof VenuesVenueIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicVenuesVenueIdRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
     '/admin/clubs/': {
       id: '/admin/clubs/'
@@ -875,6 +871,56 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface PublicRouteRouteChildren {
+  PublicAboutRoute: typeof PublicAboutRoute
+  PublicProfileRoute: typeof PublicProfileRoute
+  PublicIndexRoute: typeof PublicIndexRoute
+  PublicClubsClubIdRoute: typeof PublicClubsClubIdRoute
+  PublicEditionsEditionIdRoute: typeof PublicEditionsEditionIdRoute
+  PublicMatchesMatchIdRoute: typeof PublicMatchesMatchIdRoute
+  PublicPlayersPlayerIdRoute: typeof PublicPlayersPlayerIdRoute
+  PublicSportsSportIdRoute: typeof PublicSportsSportIdRoute
+  PublicStagesStageIdRoute: typeof PublicStagesStageIdRoute
+  PublicStandingsGroupIdRoute: typeof PublicStandingsGroupIdRoute
+  PublicTeamsTeamIdRoute: typeof PublicTeamsTeamIdRoute
+  PublicTournamentsTournamentIdRoute: typeof PublicTournamentsTournamentIdRoute
+  PublicVenuesVenueIdRoute: typeof PublicVenuesVenueIdRoute
+  PublicClubsIndexRoute: typeof PublicClubsIndexRoute
+  PublicMatchesIndexRoute: typeof PublicMatchesIndexRoute
+  PublicPlayersIndexRoute: typeof PublicPlayersIndexRoute
+  PublicSportsIndexRoute: typeof PublicSportsIndexRoute
+  PublicTeamsIndexRoute: typeof PublicTeamsIndexRoute
+  PublicTournamentsIndexRoute: typeof PublicTournamentsIndexRoute
+  PublicVenuesIndexRoute: typeof PublicVenuesIndexRoute
+}
+
+const PublicRouteRouteChildren: PublicRouteRouteChildren = {
+  PublicAboutRoute: PublicAboutRoute,
+  PublicProfileRoute: PublicProfileRoute,
+  PublicIndexRoute: PublicIndexRoute,
+  PublicClubsClubIdRoute: PublicClubsClubIdRoute,
+  PublicEditionsEditionIdRoute: PublicEditionsEditionIdRoute,
+  PublicMatchesMatchIdRoute: PublicMatchesMatchIdRoute,
+  PublicPlayersPlayerIdRoute: PublicPlayersPlayerIdRoute,
+  PublicSportsSportIdRoute: PublicSportsSportIdRoute,
+  PublicStagesStageIdRoute: PublicStagesStageIdRoute,
+  PublicStandingsGroupIdRoute: PublicStandingsGroupIdRoute,
+  PublicTeamsTeamIdRoute: PublicTeamsTeamIdRoute,
+  PublicTournamentsTournamentIdRoute: PublicTournamentsTournamentIdRoute,
+  PublicVenuesVenueIdRoute: PublicVenuesVenueIdRoute,
+  PublicClubsIndexRoute: PublicClubsIndexRoute,
+  PublicMatchesIndexRoute: PublicMatchesIndexRoute,
+  PublicPlayersIndexRoute: PublicPlayersIndexRoute,
+  PublicSportsIndexRoute: PublicSportsIndexRoute,
+  PublicTeamsIndexRoute: PublicTeamsIndexRoute,
+  PublicTournamentsIndexRoute: PublicTournamentsIndexRoute,
+  PublicVenuesIndexRoute: PublicVenuesIndexRoute,
+}
+
+const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
+  PublicRouteRouteChildren,
+)
+
 interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
   AdminClubsClubIdRoute: typeof AdminClubsClubIdRoute
@@ -922,30 +968,11 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AboutRoute: AboutRoute,
+  PublicRouteRoute: PublicRouteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
-  ProfileRoute: ProfileRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
-  ClubsClubIdRoute: ClubsClubIdRoute,
-  EditionsEditionIdRoute: EditionsEditionIdRoute,
   InviteTokenRoute: InviteTokenRoute,
-  MatchesMatchIdRoute: MatchesMatchIdRoute,
-  PlayersPlayerIdRoute: PlayersPlayerIdRoute,
-  SportsSportIdRoute: SportsSportIdRoute,
-  StagesStageIdRoute: StagesStageIdRoute,
-  StandingsGroupIdRoute: StandingsGroupIdRoute,
-  TeamsTeamIdRoute: TeamsTeamIdRoute,
-  TournamentsTournamentIdRoute: TournamentsTournamentIdRoute,
-  VenuesVenueIdRoute: VenuesVenueIdRoute,
-  ClubsIndexRoute: ClubsIndexRoute,
-  MatchesIndexRoute: MatchesIndexRoute,
-  PlayersIndexRoute: PlayersIndexRoute,
-  SportsIndexRoute: SportsIndexRoute,
-  TeamsIndexRoute: TeamsIndexRoute,
-  TournamentsIndexRoute: TournamentsIndexRoute,
-  VenuesIndexRoute: VenuesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
