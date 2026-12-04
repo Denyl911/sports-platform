@@ -199,7 +199,11 @@ function AdminMatchLivePage() {
 						/>
 					)}
 					{tab === "venue" && (
-						<VenueTab matchId={matchId} venueId={match.venueId} />
+						<VenueTab
+							matchId={matchId}
+							venueId={match.venueId}
+							tournamentId={match.tournament?.id ?? ""}
+						/>
 					)}
 					{tab === "schedule" && (
 						<ScheduleTab matchId={matchId} scheduledAt={scheduledAtIso} />
@@ -542,11 +546,15 @@ function EventsTab({
 function VenueTab({
 	matchId,
 	venueId,
+	tournamentId,
 }: {
 	matchId: string;
 	venueId: string | null;
+	tournamentId: string;
 }) {
-	const { data: venuesData } = useVenues(api);
+	const { data: venuesData } = useVenues(api, tournamentId, undefined, {
+		enabled: !!tournamentId,
+	});
 	const venues =
 		(
 			venuesData as

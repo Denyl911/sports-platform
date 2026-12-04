@@ -15,6 +15,7 @@ import { queryKeys } from "../queryKeys";
 
 export function usePlayers(
 	client: ApiClient,
+	tournamentId: string,
 	filters?: PlayerSearchQuery,
 	options?: Omit<
 		UseQueryOptions<unknown, Error, unknown, readonly unknown[]>,
@@ -22,9 +23,14 @@ export function usePlayers(
 	>,
 ) {
 	return useQuery({
-		queryKey: queryKeys.players.list(filters),
+		queryKey: queryKeys.players.list(tournamentId, filters),
 		queryFn: () =>
-			unwrap(client.players.get({ query: { ...(filters ?? {}) } })),
+			unwrap(
+				client
+					.tournaments({ tournamentId })
+					.players.get({ query: { ...(filters ?? {}) } }),
+			),
+		enabled: !!tournamentId && options?.enabled !== false,
 		...((options as unknown as object) ?? ({} as object)),
 	});
 }
@@ -54,7 +60,8 @@ export function useCreatePlayer(
 ) {
 	const qc = useQueryClient();
 	return useMutation({
-		mutationFn: (body: InsertPlayer) => unwrap(client.players.post(body)),
+		mutationFn: ({ tournamentId, ...body }: InsertPlayer) =>
+			unwrap(client.tournaments({ tournamentId }).players.post(body)),
 		...((options as unknown as object) ?? ({} as object)),
 		onSuccess: (data, variables, onMutateResult, context) => {
 			qc.invalidateQueries({ queryKey: queryKeys.players.all() });

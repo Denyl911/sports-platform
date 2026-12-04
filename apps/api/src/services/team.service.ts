@@ -117,11 +117,11 @@ export async function deleteClub(id: string) {
 // Equipos
 // ==========================================
 
-export async function listTeams(filter: TeamFilterQuery) {
-	const conditions = [];
+export async function listTeams(filter: TeamFilterQuery, tournamentId: string) {
+	const conditions = [eq(teams.tournamentId, tournamentId)];
 	if (filter.clubId) conditions.push(eq(teams.clubId, filter.clubId));
 	if (filter.category) conditions.push(ilike(teams.category, filter.category));
-	const where = conditions.length ? and(...conditions) : undefined;
+	const where = and(...conditions);
 
 	// El orden natural es el nombre; `order` lo invierte y el id desempata.
 	let itemsQuery = db

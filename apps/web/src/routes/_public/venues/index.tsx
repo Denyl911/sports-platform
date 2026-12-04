@@ -9,19 +9,44 @@ import {
 	EmptyState,
 	MapPin,
 } from "@sports/ui";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { TournamentField } from "../../../components/TournamentField";
 import { api } from "../../../lib/api";
+import { normalizeFilterText } from "../../../lib/public-list";
+import {
+	loadPublicTournaments,
+	type PublicTournamentOption,
+	pickTournamentId,
+} from "../../../lib/public-tournament";
+
+export interface VenuesSearch {
+	tournamentId?: string;
+}
+
+function readSearch(raw: Record<string, unknown>): VenuesSearch {
+	return { tournamentId: normalizeFilterText(raw.tournamentId) };
+}
 
 export const Route = createFileRoute("/_public/venues/")({
-	loader: async ({ context }) => {
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { tournamentId?: string } => ({
+		tournamentId: normalizeFilterText(search.tournamentId),
+	}),
+	loaderDeps: ({ search }) => readSearch(search as Record<string, unknown>),
+	loader: async ({ context, deps }) => {
 		const qc = (
 			context as { queryClient: import("@tanstack/react-query").QueryClient }
 		).queryClient;
+		const tournaments = await loadPublicTournaments(qc);
+		const tournamentId = pickTournamentId(deps.tournamentId, tournaments);
+		if (!tournamentId) return;
 		await qc.query({
 			staleTime: "static",
-			queryKey: queryKeys.venues.lists(),
-			queryFn: () => unwrap(api.venues.get()),
+			queryKey: queryKeys.venues.list(tournamentId),
+			queryFn: () =>
+				unwrap(api.tournaments({ tournamentId }).venues.get({ query: {} })),
 		});
 	},
 	head: () => ({
@@ -31,16 +56,34 @@ export const Route = createFileRoute("/_public/venues/")({
 });
 
 function VenuesPage() {
-	const { data } = useSuspenseQuery({
-		queryKey: queryKeys.venues.lists(),
-		queryFn: () => unwrap(api.venues.get()),
+	const navigate = useNavigate();
+	const search = readSearch(Route.useSearch() as Record<string, unknown>);
+	const { data: tournamentsData } = useSuspenseQuery({
+		queryKey: queryKeys.tournaments.list(),
+		queryFn: () => unwrap(api.tournaments.get({ query: {} })),
 	});
-	const venues = (
-		data as {
-			items: Array<{ id: string; name: string; address?: string | null }>;
-			total: number;
-		}
-	).items;
+	const tournaments = (tournamentsData as { items: PublicTournamentOption[] })
+		.items;
+	const tournamentId = pickTournamentId(search.tournamentId, tournaments);
+	const { data } = useQuery({
+		queryKey: queryKeys.venues.list(tournamentId),
+		queryFn: () =>
+			unwrap(api.tournaments({ tournamentId }).venues.get({ query: {} })),
+		enabled: !!tournamentId,
+	});
+	const venues =
+		(
+			data as
+				| {
+						items: Array<{
+							id: string;
+							name: string;
+							address?: string | null;
+						}>;
+						total: number;
+				  }
+				| undefined
+		)?.items ?? [];
 
 	return (
 		<div className="demo-page space-y-4">
@@ -49,6 +92,15 @@ function VenuesPage() {
 				text="Sedes"
 				className="demo-title"
 				animateBy="words"
+			/>
+			<TournamentField
+				id="venues-tournament"
+				tournaments={tournaments}
+				value={tournamentId}
+				onChange={(value) =>
+					navigate({ to: "/venues", search: { tournamentId: value } })
+				}
+				className="w-64"
 			/>
 			<div className="grid gap-3 sm:grid-cols-2">
 				{venues.map((v) => (

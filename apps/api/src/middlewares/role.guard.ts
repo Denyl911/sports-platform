@@ -1,13 +1,17 @@
 import { DomainError } from "../services/errors";
 import { findRosterEntryById } from "../services/roster.service";
 import {
+	getClubTournamentId,
 	getEditionTournamentId,
 	getGroupTournamentId,
 	getMatchTournamentId,
 	getMembershipTournamentId,
+	getPlayerTournamentId,
 	getRegistrationTournamentId,
 	getStageTournamentId,
 	getStandingRowTournamentId,
+	getTeamTournamentId,
+	getVenueTournamentId,
 } from "../services/scoped-ids.service";
 import { findTournamentMembership } from "../services/user.service";
 
@@ -116,6 +120,19 @@ export const requireStageRole = (...roles: TournamentScopedRole[]) =>
 // Resuelve el torneo desde :groupId
 export const requireGroupRole = (...roles: TournamentScopedRole[]) =>
 	tournamentScoped(fromParam("groupId", getGroupTournamentId), roles);
+
+// Entidades de catálogo: el torneo sale de la fila, no de un rol global.
+export const requireTeamRole = (...roles: TournamentScopedRole[]) =>
+	tournamentScoped(fromParam("id", getTeamTournamentId), roles);
+
+export const requireClubRole = (...roles: TournamentScopedRole[]) =>
+	tournamentScoped(fromParam("id", getClubTournamentId), roles);
+
+export const requirePlayerRole = (...roles: TournamentScopedRole[]) =>
+	tournamentScoped(fromParam("id", getPlayerTournamentId), roles);
+
+export const requireVenueRole = (...roles: TournamentScopedRole[]) =>
+	tournamentScoped(fromParam("id", getVenueTournamentId), roles);
 
 // Resuelve el torneo desde :id de una inscripción
 export const requireRegistrationRole = (...roles: TournamentScopedRole[]) =>

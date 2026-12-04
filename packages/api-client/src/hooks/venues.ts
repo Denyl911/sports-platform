@@ -15,6 +15,7 @@ import { queryKeys } from "../queryKeys";
 
 export function useVenues(
 	client: ApiClient,
+	tournamentId: string,
 	filters?: VenueFilterQuery,
 	options?: Omit<
 		UseQueryOptions<unknown, Error, unknown, readonly unknown[]>,
@@ -22,8 +23,14 @@ export function useVenues(
 	>,
 ) {
 	return useQuery({
-		queryKey: queryKeys.venues.list(filters),
-		queryFn: () => unwrap(client.venues.get({ query: { ...(filters ?? {}) } })),
+		queryKey: queryKeys.venues.list(tournamentId, filters),
+		queryFn: () =>
+			unwrap(
+				client
+					.tournaments({ tournamentId })
+					.venues.get({ query: { ...(filters ?? {}) } }),
+			),
+		enabled: !!tournamentId && options?.enabled !== false,
 		...((options as unknown as object) ?? ({} as object)),
 	});
 }
@@ -50,7 +57,8 @@ export function useCreateVenue(
 ) {
 	const qc = useQueryClient();
 	return useMutation({
-		mutationFn: (body: InsertVenue) => unwrap(client.venues.post(body)),
+		mutationFn: ({ tournamentId, ...body }: InsertVenue) =>
+			unwrap(client.tournaments({ tournamentId }).venues.post(body)),
 		...((options as unknown as object) ?? ({} as object)),
 		onSuccess: (data, variables, onMutateResult, context) => {
 			qc.invalidateQueries({ queryKey: queryKeys.venues.all() });

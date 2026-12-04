@@ -2,7 +2,6 @@ import { type MatchWithTeams, queryKeys, unwrap } from "@sports/api-client";
 import {
 	useMatches,
 	useMyMemberships,
-	useTeams,
 	useTournaments,
 	useUsers,
 } from "@sports/api-client/hooks";
@@ -42,13 +41,11 @@ function AdminDashboard() {
 	const isStaff = !isAdmin && hasRole("referee", "statistician");
 	const { data: tournamentsData } = useTournaments(api);
 	const { data: liveData } = useMatches(api, { status: "in_progress" });
-	const { data: teamsData } = useTeams(api);
 	const { data: usersData } = useUsers(api, undefined, { enabled: isAdmin });
 
 	const totals = {
 		torneos: (tournamentsData as { total: number } | undefined)?.total,
 		enVivo: (liveData as { total: number } | undefined)?.total,
-		equipos: (teamsData as { total: number } | undefined)?.total,
 		usuarios: (usersData as { total: number } | undefined)?.total,
 	};
 
@@ -73,9 +70,6 @@ function AdminDashboard() {
 			title: "Equipos",
 			desc: "Equipos por club y categoría.",
 			icon: Users,
-			stat: totals.equipos,
-			statOne: "equipo",
-			statMany: "equipos",
 		},
 		{
 			to: "/admin/players",
@@ -143,7 +137,7 @@ function AdminDashboard() {
 						/>
 						<StatCard
 							label="Equipos"
-							value={totals.equipos}
+							value={undefined}
 							icon={Users}
 							to="/admin/teams"
 						/>

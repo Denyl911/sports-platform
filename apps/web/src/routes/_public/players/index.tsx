@@ -12,20 +12,30 @@ import {
 	UserRound,
 } from "@sports/ui";
 import type { QueryClient } from "@tanstack/react-query";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
+import { TournamentField } from "../../../components/TournamentField";
 import { api } from "../../../lib/api";
 import { normalizeFilterText } from "../../../lib/public-list";
+import {
+	loadPublicTournaments,
+	type PublicTournamentOption,
+	pickTournamentId,
+} from "../../../lib/public-tournament";
 
 export interface PlayersSearch {
 	search?: string;
+	tournamentId?: string;
 }
 
 /** Los search params se leen por cast y se sanitizan acá (idiom del repo,
  * docs/decided.md): un filtro inválido en la URL se ignora, no rompe. */
 function readSearch(raw: Record<string, unknown>): PlayersSearch {
-	return { search: normalizeFilterText(raw.search) };
+	return {
+		search: normalizeFilterText(raw.search),
+		tournamentId: normalizeFilterText(raw.tournamentId),
+	};
 }
 
 function queryFilters(search: PlayersSearch) {
@@ -33,14 +43,26 @@ function queryFilters(search: PlayersSearch) {
 }
 
 export const Route = createFileRoute("/_public/players/")({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { search?: string; tournamentId?: string } => ({
+		search: normalizeFilterText(search.search),
+		tournamentId: normalizeFilterText(search.tournamentId),
+	}),
 	loaderDeps: ({ search }) => readSearch(search as Record<string, unknown>),
 	loader: async ({ context, deps }) => {
 		const qc = (context as { queryClient: QueryClient }).queryClient;
+		const tournaments = await loadPublicTournaments(qc);
+		const tournamentId = pickTournamentId(deps.tournamentId, tournaments);
+		if (!tournamentId) return;
 		const filters = queryFilters(deps);
 		await qc.query({
 			staleTime: "static",
-			queryKey: queryKeys.players.list(filters),
-			queryFn: () => unwrap(api.players.get({ query: filters })),
+			queryKey: queryKeys.players.list(tournamentId, filters),
+			queryFn: () =>
+				unwrap(
+					api.tournaments({ tournamentId }).players.get({ query: filters }),
+				),
 		});
 	},
 	head: () => ({
@@ -54,16 +76,27 @@ function PlayersPage() {
 	const search = readSearch(Route.useSearch() as Record<string, unknown>);
 	const filters = queryFilters(search);
 
-	const { data } = useSuspenseQuery({
-		queryKey: queryKeys.players.list(filters),
-		queryFn: () => unwrap(api.players.get({ query: filters })),
+	const { data: tournamentsData } = useSuspenseQuery({
+		queryKey: queryKeys.tournaments.list(),
+		queryFn: () => unwrap(api.tournaments.get({ query: {} })),
+	});
+	const tournaments = (tournamentsData as { items: PublicTournamentOption[] })
+		.items;
+	const tournamentId = pickTournamentId(search.tournamentId, tournaments);
+	const { data } = useQuery({
+		queryKey: queryKeys.players.list(tournamentId, filters),
+		queryFn: () =>
+			unwrap(api.tournaments({ tournamentId }).players.get({ query: filters })),
+		enabled: !!tournamentId,
 	});
 	// Eden entrega unknown (unwrap sin genérico): la API ya validó la
 	// respuesta contra el contrato; acá se nombra con los tipos del esquema.
 	// La cédula y el nacimiento solo llegan a staff (ADR 013); la vista
 	// pública únicamente muestra el nombre.
-	const playersEnvelope = data as { items: Player[]; total: number };
-	const players = playersEnvelope.items;
+	const playersEnvelope = data as
+		| { items: Player[]; total: number }
+		| undefined;
+	const players = playersEnvelope?.items ?? [];
 
 	// La búsqueda viaja a la URL con debounce: cada tecla no es una
 	// navegación. El input sigue a la URL cuando cambia desde afuera (back).
@@ -75,7 +108,10 @@ function PlayersPage() {
 		const t = setTimeout(() => {
 			const next = input || undefined;
 			if (next !== search.search) {
-				void navigate({ to: "/players", search: { search: next } });
+				void navigate({
+					to: "/players",
+					search: { ...search, search: next },
+				});
 			}
 		}, 300);
 		return () => clearTimeout(t);
@@ -88,6 +124,18 @@ function PlayersPage() {
 				text="Jugadores"
 				className="demo-title"
 				animateBy="words"
+			/>
+			<TournamentField
+				id="players-tournament"
+				tournaments={tournaments}
+				value={tournamentId}
+				onChange={(value) =>
+					navigate({
+						to: "/players",
+						search: { ...search, tournamentId: value },
+					})
+				}
+				className="w-64"
 			/>
 			<div className="relative">
 				<Search

@@ -57,13 +57,10 @@ describe("error contract", () => {
 				status: 401,
 				run: () =>
 					app.handle(
-						new Request("http://localhost/clubs", {
+						new Request(`http://localhost/tournaments/${tournament.id}/clubs`, {
 							method: "POST",
 							headers: { "content-type": "application/json" },
-							body: JSON.stringify({
-								name: "Club X",
-								tournamentId: tournament.id,
-							}),
+							body: JSON.stringify({ name: "Club X" }),
 						}),
 					),
 			},
@@ -72,13 +69,10 @@ describe("error contract", () => {
 				status: 403,
 				run: (headers) =>
 					app.handle(
-						new Request("http://localhost/clubs", {
+						new Request(`http://localhost/tournaments/${tournament.id}/clubs`, {
 							method: "POST",
 							headers: { ...headers, "content-type": "application/json" },
-							body: JSON.stringify({
-								name: "Club X",
-								tournamentId: tournament.id,
-							}),
+							body: JSON.stringify({ name: "Club X" }),
 						}),
 					),
 			},
@@ -87,7 +81,7 @@ describe("error contract", () => {
 				status: 400,
 				run: (headers) =>
 					app.handle(
-						new Request("http://localhost/clubs", {
+						new Request(`http://localhost/tournaments/${tournament.id}/clubs`, {
 							method: "POST",
 							headers: { ...headers, "content-type": "application/json" },
 							body: JSON.stringify({}),
@@ -123,10 +117,10 @@ describe("error contract", () => {
 		const tournament = await seedTournament();
 		// one name, two posts: the same ms cannot be trusted to repeat
 		const name = `Club ${Date.now()}`;
-		const body = JSON.stringify({ name, tournamentId: tournament.id });
+		const body = JSON.stringify({ name });
 
 		const first = await app.handle(
-			new Request("http://localhost/clubs", {
+			new Request(`http://localhost/tournaments/${tournament.id}/clubs`, {
 				method: "POST",
 				headers: { ...headers, "content-type": "application/json" },
 				body,
@@ -135,7 +129,7 @@ describe("error contract", () => {
 		expect(first.status).toBe(200);
 
 		const second = await app.handle(
-			new Request("http://localhost/clubs", {
+			new Request(`http://localhost/tournaments/${tournament.id}/clubs`, {
 				method: "POST",
 				headers: { ...headers, "content-type": "application/json" },
 				body,

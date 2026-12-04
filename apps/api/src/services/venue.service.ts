@@ -5,15 +5,19 @@ import type {
 	UpdateVenue,
 	VenueFilterQuery,
 } from "@sports/schemas";
-import { asc, count, desc, eq, ilike } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike } from "drizzle-orm";
 import { DomainError } from "./errors";
 
-export async function listVenues(filter: VenueFilterQuery) {
+export async function listVenues(
+	filter: VenueFilterQuery,
+	tournamentId: string,
+) {
 	// search recorta el nombre (ilike, sin case); `order` invierte el orden
 	// natural y el id desempata las páginas.
-	const where = filter.search
-		? ilike(venues.name, `%${filter.search}%`)
-		: undefined;
+	const where = and(
+		eq(venues.tournamentId, tournamentId),
+		filter.search ? ilike(venues.name, `%${filter.search}%`) : undefined,
+	);
 	let itemsQuery = db
 		.select()
 		.from(venues)

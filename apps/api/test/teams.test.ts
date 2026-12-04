@@ -4,7 +4,13 @@ import { db } from "@sports/db";
 import { clubs } from "@sports/db/tables";
 import { app } from "../src/app";
 import { authHeaders } from "./helpers/auth";
-import { resetDb, seedTeam, seedTournament, seedUser } from "./helpers/db";
+import {
+	resetDb,
+	seedMember,
+	seedTeam,
+	seedTournament,
+	seedUser,
+} from "./helpers/db";
 
 const api = treaty(app);
 
@@ -28,7 +34,9 @@ describe("teams - GET (pública, paginada y filtros)", () => {
 			})
 			.returning();
 
-		const all = await api.teams.get({ query: {} });
+		const all = await api
+			.tournaments({ tournamentId: teamA.tournamentId })
+			.teams.get({ query: {} });
 		expect(all.status).toBe(200);
 		if (!all.data) throw new Error("no data");
 		expect(all.data.total).toBe(3);
@@ -38,23 +46,29 @@ describe("teams - GET (pública, paginada y filtros)", () => {
 			"Gamma",
 		]);
 
-		const byClub = await api.teams.get({ query: { clubId: clubAId } as never });
+		const byClub = await api
+			.tournaments({ tournamentId: teamA.tournamentId })
+			.teams.get({ query: { clubId: clubAId } as never });
 		expect(byClub.status).toBe(200);
 		if (!byClub.data) throw new Error("no data");
 		expect(byClub.data.items.every((t) => t.clubId === clubAId)).toBe(true);
 
-		const byCategory = await api.teams.get({
-			query: { category: "U18" } as never,
-		});
+		const byCategory = await api
+			.tournaments({ tournamentId: teamA.tournamentId })
+			.teams.get({
+				query: { category: "U18" } as never,
+			});
 		expect(byCategory.status).toBe(200);
 		if (!byCategory.data) throw new Error("no data");
 		expect(byCategory.data.items.length).toBe(1);
 		expect(byCategory.data.items[0]?.name).toBe("Gamma");
 
 		// ilike case-insensitive
-		const byCategoryUpper = await api.teams.get({
-			query: { category: "u18" } as never,
-		});
+		const byCategoryUpper = await api
+			.tournaments({ tournamentId: teamA.tournamentId })
+			.teams.get({
+				query: { category: "u18" } as never,
+			});
 		expect(byCategoryUpper.status).toBe(200);
 		if (!byCategoryUpper.data) throw new Error("no data");
 		expect(byCategoryUpper.data.items.length).toBe(1);
@@ -92,30 +106,30 @@ describe("teams - POST (admin, organizer, super_admin)", () => {
 		const club = seeded.clubId!;
 		const tenant = seeded.tournamentId;
 
-		const asAdmin = await api.teams.post(
-			{
-				tournamentId: tenant,
-				name: "TeamAdmin",
-				category: "open",
-				clubId: club,
-			} as never,
-			{ headers: await authHeaders(admin) },
-		);
+		await seedMember(tenant, organizer.id, "organizer");
+		const asAdmin = await api
+			.tournaments({ tournamentId: tenant })
+			.teams.post(
+				{ name: "TeamAdmin", category: "open", clubId: club } as never,
+				{ headers: await authHeaders(admin) },
+			);
 		expect(asAdmin.status).toBe(200);
 		expect(asAdmin.data?.name).toBe("TeamAdmin");
 		expect(asAdmin.data?.clubId).toBe(club);
 
-		const asOrganizer = await api.teams.post(
-			{ tournamentId: tenant, name: "TeamOrg", category: "U15" } as never,
-			{ headers: await authHeaders(organizer) },
-		);
+		const asOrganizer = await api
+			.tournaments({ tournamentId: tenant })
+			.teams.post({ name: "TeamOrg", category: "U15" } as never, {
+				headers: await authHeaders(organizer),
+			});
 		expect(asOrganizer.status).toBe(200);
 		expect(asOrganizer.data?.clubId).toBeNull();
 
-		const asSuper = await api.teams.post(
-			{ tournamentId: tenant, name: "TeamSuper", category: "open" } as never,
-			{ headers: await authHeaders(superAdmin) },
-		);
+		const asSuper = await api
+			.tournaments({ tournamentId: tenant })
+			.teams.post({ name: "TeamSuper", category: "open" } as never, {
+				headers: await authHeaders(superAdmin),
+			});
 		expect(asSuper.status).toBe(200);
 	});
 });
@@ -132,32 +146,26 @@ describe("teams - tenencia", () => {
 		const other = await seedTournament();
 		const seeded = await seedTeam(undefined, home.id);
 
-		const foreignClub = await api.teams.post(
-			{
-				tournamentId: other.id,
-				name: "Foráneo",
-				clubId: seeded.clubId,
-			} as never,
-			{ headers },
-		);
+		const foreignClub = await api
+			.tournaments({ tournamentId: other.id })
+			.teams.post({ name: "Foráneo", clubId: seeded.clubId } as never, {
+				headers,
+			});
 		expect(foreignClub.status).toBe(400);
 
-		const ok = await api.teams.post(
-			{ tournamentId: home.id, name: "Único" } as never,
-			{ headers },
-		);
+		const ok = await api
+			.tournaments({ tournamentId: home.id })
+			.teams.post({ name: "Único" } as never, { headers });
 		expect(ok.status).toBe(200);
 
-		const duplicate = await api.teams.post(
-			{ tournamentId: home.id, name: "Único" } as never,
-			{ headers },
-		);
+		const duplicate = await api
+			.tournaments({ tournamentId: home.id })
+			.teams.post({ name: "Único" } as never, { headers });
 		expect(duplicate.status).toBe(409);
 
-		const otherTenant = await api.teams.post(
-			{ tournamentId: other.id, name: "Único" } as never,
-			{ headers },
-		);
+		const otherTenant = await api
+			.tournaments({ tournamentId: other.id })
+			.teams.post({ name: "Único" } as never, { headers });
 		expect(otherTenant.status).toBe(200);
 	});
 });

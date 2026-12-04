@@ -35,8 +35,13 @@ export const Route = createFileRoute("/invite/$token")({
 function InvitePage() {
 	const { token } = Route.useParams();
 	const { data: info, isPending, error } = useInvitationInfo(token);
-	const { data: teamsData } = useTeams(api);
-	const { data: clubsData } = useClubs(api);
+	const tenantId = info?.tournamentId ?? "";
+	const { data: teamsData } = useTeams(api, tenantId, undefined, {
+		enabled: !!tenantId,
+	});
+	const { data: clubsData } = useClubs(api, tenantId, undefined, {
+		enabled: !!tenantId,
+	});
 	const register = useRegisterWithInvitation(api);
 
 	const [mode, setMode] = React.useState<"existing" | "new">("existing");

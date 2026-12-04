@@ -1,13 +1,17 @@
 import { db } from "@sports/db";
 import {
+	clubs,
 	matches,
+	players,
 	stageGroups,
 	stageStandings,
 	stageTeamRegistrations,
+	teams,
 	tournamentEditions,
 	tournamentMembers,
 	tournamentStages,
 	tournaments,
+	venues,
 } from "@sports/db/tables";
 import { eq } from "drizzle-orm";
 import { DomainError } from "./errors";
@@ -116,4 +120,44 @@ export async function getStandingRowTournamentId(
 
 	if (!row) throw DomainError.notFound(`Standing row '${rowId}' not found`);
 	return getGroupTournamentId(row.groupId);
+}
+
+export async function getTeamTournamentId(teamId: string): Promise<string> {
+	const [row] = await db
+		.select({ tournamentId: teams.tournamentId })
+		.from(teams)
+		.where(eq(teams.id, teamId))
+		.limit(1);
+	if (!row) throw DomainError.notFound(`Team '${teamId}' not found`);
+	return row.tournamentId;
+}
+
+export async function getClubTournamentId(clubId: string): Promise<string> {
+	const [row] = await db
+		.select({ tournamentId: clubs.tournamentId })
+		.from(clubs)
+		.where(eq(clubs.id, clubId))
+		.limit(1);
+	if (!row) throw DomainError.notFound(`Club '${clubId}' not found`);
+	return row.tournamentId;
+}
+
+export async function getPlayerTournamentId(playerId: string): Promise<string> {
+	const [row] = await db
+		.select({ tournamentId: players.tournamentId })
+		.from(players)
+		.where(eq(players.id, playerId))
+		.limit(1);
+	if (!row) throw DomainError.notFound(`Player '${playerId}' not found`);
+	return row.tournamentId;
+}
+
+export async function getVenueTournamentId(venueId: string): Promise<string> {
+	const [row] = await db
+		.select({ tournamentId: venues.tournamentId })
+		.from(venues)
+		.where(eq(venues.id, venueId))
+		.limit(1);
+	if (!row) throw DomainError.notFound(`Venue '${venueId}' not found`);
+	return row.tournamentId;
 }

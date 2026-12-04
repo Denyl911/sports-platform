@@ -46,9 +46,18 @@ function AdminPlayersPage() {
 		});
 	};
 	const search = Route.useSearch() as AdminListSearch;
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
+	React.useEffect(() => {
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
 	const { data: playersData, isPending } = usePlayers(
 		api,
+		tournamentId,
 		adminListFilters(search),
+		{ enabled: !!tournamentId },
 	);
 	const create = useCreatePlayer(api);
 	const del = useDeletePlayer(api);
@@ -70,14 +79,6 @@ function AdminPlayersPage() {
 	const [lastName, setLastName] = React.useState("");
 	const [idCardNumber, setIdCardNumber] = React.useState("");
 	const [errors, setErrors] = React.useState<Record<string, string | null>>({});
-	const tournaments = useAdminTournaments();
-	const [tournamentId, setTournamentId] = React.useState("");
-
-	React.useEffect(() => {
-		if (tournaments.length && !tournamentId) {
-			setTournamentId(tournaments[0]!.id);
-		}
-	}, [tournaments, tournamentId]);
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();

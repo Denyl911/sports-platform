@@ -53,6 +53,7 @@ function AdminTeamDetailPage() {
 				name: string;
 				clubId: string | null;
 				category?: string | null;
+				tournamentId: string;
 		  }
 		| undefined;
 	const update = useUpdateTeam(api);
@@ -120,7 +121,12 @@ function AdminTeamDetailPage() {
 					</Button>
 				</form>
 			</Card>
-			<RosterCard teamId={teamId} teamName={team.name} editionId={editionId} />
+			<RosterCard
+				teamId={teamId}
+				teamName={team.name}
+				editionId={editionId}
+				tournamentId={team.tournamentId}
+			/>
 		</div>
 	);
 }
@@ -129,12 +135,14 @@ function RosterCard({
 	teamId,
 	teamName,
 	editionId,
+	tournamentId,
 }: {
 	teamId: string;
 	teamName: string;
 	editionId: string | null;
+	tournamentId: string;
 }) {
-	const { data: playersData } = usePlayers(api);
+	const { data: playersData } = usePlayers(api, tournamentId);
 	const players =
 		(
 			playersData as

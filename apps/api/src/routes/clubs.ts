@@ -5,12 +5,16 @@ import {
 	clubIdParamsSchema,
 	insertClubSchema,
 	selectClubSchema,
+	tournamentRefParamsSchema,
 	updateClubSchema,
 } from "@sports/schemas";
 import { Elysia, t } from "elysia";
 import { errorMessageSchema, successSchema } from "../lib/openapi-helpers";
 import { jwtMiddleware } from "../middlewares/auth.middleware";
-import { requireGlobalRole } from "../middlewares/role.guard";
+import {
+	requireClubRole,
+	requireTournamentRole,
+} from "../middlewares/role.guard";
 import {
 	createClub,
 	deleteClub,
@@ -19,21 +23,52 @@ import {
 	updateClub,
 } from "../services/team.service";
 
-export const clubsRoutes = new Elysia({ prefix: "/clubs", tags: ["Clubs"] })
+export const clubsRoutes = new Elysia({ tags: ["Clubs"] })
 	.use(jwtMiddleware)
-	.get("/", async ({ query }) => listClubs(query), {
-		query: clubFilterQuerySchema,
-		response: {
-			200: t.Object({ items: t.Array(selectClubSchema), total: t.Integer() }),
+	.get(
+		"/tournaments/:tournamentId/clubs",
+		async ({ params, query }) => listClubs(query, params.tournamentId),
+		{
+			params: tournamentRefParamsSchema,
+			query: clubFilterQuerySchema,
+			response: {
+				200: t.Object({ items: t.Array(selectClubSchema), total: t.Integer() }),
+				400: errorMessageSchema,
+			},
+			detail: {
+				summary: "Listar clubes del torneo",
+				description:
+					"Lectura pública y acotada al torneo. Retorna `{ items, total }`.",
+				tags: ["Clubs"],
+			},
 		},
-		detail: {
-			summary: "Listar clubes",
-			description:
-				"Lectura pública. Retorna `{ items, total }`. Sin paginación por query.",
-			tags: ["Clubs"],
+	)
+	.post(
+		"/tournaments/:tournamentId/clubs",
+		async ({ params, body }) =>
+			createClub({ ...body, tournamentId: params.tournamentId }),
+		{
+			auth: true,
+			params: tournamentRefParamsSchema,
+			body: t.Omit(insertClubSchema, ["tournamentId"]),
+			beforeHandle: requireTournamentRole("organizer"),
+			response: {
+				200: selectClubSchema,
+				400: errorMessageSchema,
+				401: errorMessageSchema,
+				403: errorMessageSchema,
+				404: errorMessageSchema,
+				409: errorMessageSchema,
+			},
+			detail: {
+				summary: "Crear club en el torneo",
+				description:
+					"Requiere `organizer` del torneo. 409 si el nombre ya existe en ese torneo.",
+				tags: ["Clubs"],
+			},
 		},
-	})
-	.get("/:id", async ({ params }) => findClubById(params.id), {
+	)
+	.get("/clubs/:id", async ({ params }) => findClubById(params.id), {
 		params: clubIdParamsSchema,
 		response: {
 			200: selectClubSchema,
@@ -47,44 +82,30 @@ export const clubsRoutes = new Elysia({ prefix: "/clubs", tags: ["Clubs"] })
 			tags: ["Clubs"],
 		},
 	})
-	.post("/", async ({ body }) => createClub(body), {
-		auth: true,
-		body: insertClubSchema,
-		response: {
-			200: selectClubSchema,
-			400: errorMessageSchema,
-			401: errorMessageSchema,
-			403: errorMessageSchema,
-			409: errorMessageSchema,
+	.patch(
+		"/clubs/:id",
+		async ({ params, body }) => updateClub(params.id, body),
+		{
+			auth: true,
+			params: clubIdParamsSchema,
+			body: t.Omit(updateClubSchema, ["tournamentId"]),
+			beforeHandle: requireClubRole("organizer"),
+			response: {
+				200: selectClubSchema,
+				400: errorMessageSchema,
+				401: errorMessageSchema,
+				403: errorMessageSchema,
+				404: errorMessageSchema,
+			},
+			detail: {
+				summary: "Actualizar club",
+				description: "Requiere `organizer` del torneo del club.",
+				tags: ["Clubs"],
+			},
 		},
-		beforeHandle: requireGlobalRole("admin", "organizer"),
-		detail: {
-			summary: "Crear club",
-			description:
-				"Requiere rol global `admin` u `organizer`. 409 si el nombre ya existe.",
-			tags: ["Clubs"],
-		},
-	})
-	.patch("/:id", async ({ params, body }) => updateClub(params.id, body), {
-		auth: true,
-		params: clubIdParamsSchema,
-		body: t.Omit(updateClubSchema, ["tournamentId"]),
-		response: {
-			200: selectClubSchema,
-			400: errorMessageSchema,
-			401: errorMessageSchema,
-			403: errorMessageSchema,
-			404: errorMessageSchema,
-		},
-		beforeHandle: requireGlobalRole("admin", "organizer"),
-		detail: {
-			summary: "Actualizar club",
-			description: "Requiere rol global `admin` u `organizer`.",
-			tags: ["Clubs"],
-		},
-	})
+	)
 	.delete(
-		"/:id",
+		"/clubs/:id",
 		async ({ params }) => {
 			await deleteClub(params.id);
 			return { success: true };
@@ -92,7 +113,7 @@ export const clubsRoutes = new Elysia({ prefix: "/clubs", tags: ["Clubs"] })
 		{
 			auth: true,
 			params: clubIdParamsSchema,
-			beforeHandle: requireGlobalRole("admin"),
+			beforeHandle: requireClubRole("organizer"),
 			response: {
 				200: successSchema,
 				401: errorMessageSchema,
@@ -103,7 +124,7 @@ export const clubsRoutes = new Elysia({ prefix: "/clubs", tags: ["Clubs"] })
 			detail: {
 				summary: "Eliminar club",
 				description:
-					"Solo `admin` global. 409 si tiene equipos asociados (FK `23503`).",
+					"Requiere `organizer` del torneo del club. 409 si tiene equipos asociados (FK `23503`).",
 				tags: ["Clubs"],
 			},
 		},

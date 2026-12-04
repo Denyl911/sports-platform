@@ -107,13 +107,17 @@ function AdminStageDetailPage() {
 		stageId,
 	);
 	const { data: regsData } = useRegistrationsByStage(api, stageId);
-	const { data: teamsData } = useTeams(api);
+	const { data: teamsData } = useTeams(api, tournamentId ?? "", undefined, {
+		enabled: !!tournamentId,
+	});
 
 	const createGroup = useCreateGroup(api);
 	const deleteGroup = useDeleteGroup(api);
 	const registerTeam = useRegisterTeam(api);
 	const createTeam = useCreateTeam(api);
-	const { data: clubsData } = useClubs(api);
+	const { data: clubsData } = useClubs(api, tournamentId ?? "", undefined, {
+		enabled: !!tournamentId,
+	});
 	const confirm = useConfirm();
 
 	const groups =

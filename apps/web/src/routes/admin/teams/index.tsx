@@ -55,13 +55,22 @@ function AdminTeamsPage() {
 	const clubFilter = (
 		Route.useSearch() as AdminListSearch & { clubId?: string }
 	).clubId;
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
+	React.useEffect(() => {
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
 	const { data: teamsData, isPending } = useTeams(
 		api,
+		tournamentId,
 		clubFilter
 			? { ...adminListFilters(search, 20), clubId: clubFilter }
 			: adminListFilters(search, 20),
+		{ enabled: !!tournamentId },
 	);
-	const { data: clubsData } = useClubs(api);
+	const { data: clubsData } = useClubs(api, tournamentId);
 	const create = useCreateTeam(api);
 	const del = useDeleteTeam(api);
 	const confirm = useConfirm();
@@ -91,8 +100,6 @@ function AdminTeamsPage() {
 				  }
 				| undefined
 		)?.items ?? [];
-	const tournaments = useAdminTournaments();
-	const [tournamentId, setTournamentId] = React.useState("");
 	const [name, setName] = React.useState("");
 	const [clubId, setClubId] = React.useState("");
 	const [category, setCategory] = React.useState("open");

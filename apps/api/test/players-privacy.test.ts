@@ -5,6 +5,7 @@ import { authHeaders } from "./helpers/auth";
 import {
 	resetDb,
 	seedEdition,
+	seedMember,
 	seedPlayer,
 	seedRoster,
 	seedTeam,
@@ -25,7 +26,9 @@ describe("jugadores - identidad sensible por rol", () => {
 			birthDate: "2001-05-04",
 		});
 
-		const list = await api.players.get({ query: {} });
+		const list = await api
+			.tournaments({ tournamentId: player.tournamentId })
+			.players.get({ query: {} });
 		expect(list.status).toBe(200);
 		if (!list.data) throw new Error("no data");
 		expect(list.data.items[0]).not.toHaveProperty("idCardNumber");
@@ -56,6 +59,33 @@ describe("jugadores - identidad sensible por rol", () => {
 		expect(new Date(detail.data.birthDate).toISOString()).toStartWith(
 			"2001-05-04",
 		);
+	});
+
+	it("el organizer del torneo ve la identidad; el de otro torneo no", async () => {
+		const tournament = await seedTournament();
+		const player = await seedPlayer({
+			idCardNumber: "7654321",
+			tournamentId: tournament.id,
+		});
+		const organizer = await seedUser({ role: "organizer" });
+		await seedMember(tournament.id, organizer.id, "organizer");
+
+		const own = await api
+			.players({ id: player.id })
+			.get({ headers: await authHeaders(organizer) });
+		expect(own.status).toBe(200);
+		if (!own.data) throw new Error("no data");
+		expect(own.data.idCardNumber).toBe("7654321");
+
+		const otherTournament = await seedTournament();
+		const foreignOrganizer = await seedUser({ role: "organizer" });
+		await seedMember(otherTournament.id, foreignOrganizer.id, "organizer");
+		const foreign = await api
+			.players({ id: player.id })
+			.get({ headers: await authHeaders(foreignOrganizer) });
+		expect(foreign.status).toBe(200);
+		if (!foreign.data) throw new Error("no data");
+		expect(foreign.data).not.toHaveProperty("idCardNumber");
 	});
 
 	it("un árbitro recibe la ficha redactada", async () => {

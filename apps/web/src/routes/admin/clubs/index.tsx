@@ -46,9 +46,18 @@ function AdminClubsPage() {
 		});
 	};
 	const search = Route.useSearch() as AdminListSearch;
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
+	React.useEffect(() => {
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
 	const { data: clubsData, isPending } = useClubs(
 		api,
+		tournamentId,
 		adminListFilters(search),
+		{ enabled: !!tournamentId },
 	);
 	const create = useCreateClub(api);
 	const del = useDeleteClub(api);
@@ -60,14 +69,6 @@ function AdminClubsPage() {
 	const total = envelope?.total ?? 0;
 	const [name, setName] = React.useState("");
 	const [nameError, setNameError] = React.useState<string | null>(null);
-	const tournaments = useAdminTournaments();
-	const [tournamentId, setTournamentId] = React.useState("");
-
-	React.useEffect(() => {
-		if (tournaments.length && !tournamentId) {
-			setTournamentId(tournaments[0]!.id);
-		}
-	}, [tournaments, tournamentId]);
 
 	const onCreate = async (e: React.FormEvent) => {
 		e.preventDefault();

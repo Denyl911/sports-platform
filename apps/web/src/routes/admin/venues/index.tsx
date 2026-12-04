@@ -47,9 +47,18 @@ function AdminVenuesPage() {
 		});
 	};
 	const search = Route.useSearch() as AdminListSearch;
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
+	React.useEffect(() => {
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
 	const { data: venuesData, isPending } = useVenues(
 		api,
+		tournamentId,
 		adminListFilters(search),
+		{ enabled: !!tournamentId },
 	);
 	const create = useCreateVenue(api);
 	const del = useDeleteVenue(api);
@@ -73,14 +82,6 @@ function AdminVenuesPage() {
 	const [latitude, setLatitude] = React.useState<number | null>(null);
 	const [longitude, setLongitude] = React.useState<number | null>(null);
 	const [errors, setErrors] = React.useState<Record<string, string | null>>({});
-	const tournaments = useAdminTournaments();
-	const [tournamentId, setTournamentId] = React.useState("");
-
-	React.useEffect(() => {
-		if (tournaments.length && !tournamentId) {
-			setTournamentId(tournaments[0]!.id);
-		}
-	}, [tournaments, tournamentId]);
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();

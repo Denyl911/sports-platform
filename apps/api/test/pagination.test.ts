@@ -34,7 +34,7 @@ async function seedClubs(count: number) {
 			.returning();
 		rows.push(row);
 	}
-	return rows;
+	return { rows, tournamentId: tournament.id };
 }
 
 describe("paginación de catálogos — la ventana la decide el cliente", () => {
@@ -43,15 +43,17 @@ describe("paginación de catálogos — la ventana la decide el cliente", () => 
 	});
 
 	it("clubs: sin limit todas las filas; con ventana el total sigue siendo el universo", async () => {
-		await seedClubs(3);
+		const { tournamentId } = await seedClubs(3);
 
-		const all = await api.clubs.get({ query: {} });
+		const all = await api
+			.tournaments({ tournamentId })
+			.clubs.get({ query: {} });
 		expect(all.status).toBe(200);
 		if (!all.data) throw new Error("no data");
 		expect(all.data.items).toHaveLength(3);
 		expect(all.data.total).toBe(3);
 
-		const page = await api.clubs.get({
+		const page = await api.tournaments({ tournamentId }).clubs.get({
 			query: { limit: 2, offset: 0 } as never,
 		});
 		expect(page.status).toBe(200);
@@ -60,7 +62,7 @@ describe("paginación de catálogos — la ventana la decide el cliente", () => 
 		expect(page.data.total).toBe(3);
 		expect(page.data.items.map((c) => c.name)).toEqual(["Club X", "Club Y"]);
 
-		const tail = await api.clubs.get({
+		const tail = await api.tournaments({ tournamentId }).clubs.get({
 			query: { limit: 2, offset: 2 } as never,
 		});
 		expect(tail.status).toBe(200);
@@ -69,11 +71,14 @@ describe("paginación de catálogos — la ventana la decide el cliente", () => 
 	});
 
 	it("venues: order invierte el nombre; search recorta ilike sin perder el total", async () => {
-		await seedVenue({ name: "Arena Norte" });
-		await seedVenue({ name: "Arena Sur" });
-		await seedVenue({ name: "Estadio Central" });
+		const tournament = await seedTournament();
+		await seedVenue({ name: "Arena Norte", tournamentId: tournament.id });
+		await seedVenue({ name: "Arena Sur", tournamentId: tournament.id });
+		await seedVenue({ name: "Estadio Central", tournamentId: tournament.id });
 
-		const asc = await api.venues.get({ query: { order: "asc" } as never });
+		const asc = await api
+			.tournaments({ tournamentId: tournament.id })
+			.venues.get({ query: { order: "asc" } as never });
 		expect(asc.status).toBe(200);
 		if (!asc.data) throw new Error("no data");
 		expect(asc.data.items.map((v) => v.name)).toEqual([
@@ -82,7 +87,9 @@ describe("paginación de catálogos — la ventana la decide el cliente", () => 
 			"Estadio Central",
 		]);
 
-		const desc = await api.venues.get({ query: { order: "desc" } as never });
+		const desc = await api
+			.tournaments({ tournamentId: tournament.id })
+			.venues.get({ query: { order: "desc" } as never });
 		expect(desc.status).toBe(200);
 		if (!desc.data) throw new Error("no data");
 		expect(desc.data.items.map((v) => v.name)).toEqual([
@@ -91,9 +98,11 @@ describe("paginación de catálogos — la ventana la decide el cliente", () => 
 			"Arena Norte",
 		]);
 
-		const arena = await api.venues.get({
-			query: { search: "arena", limit: 1 } as never,
-		});
+		const arena = await api
+			.tournaments({ tournamentId: tournament.id })
+			.venues.get({
+				query: { search: "arena", limit: 1 } as never,
+			});
 		expect(arena.status).toBe(200);
 		if (!arena.data) throw new Error("no data");
 		expect(arena.data.items).toHaveLength(1);
@@ -141,13 +150,28 @@ describe("paginación de catálogos — la ventana la decide el cliente", () => 
 	});
 
 	it("players: search pisa apellido y nombre, y pagina con nombre+apellido estable", async () => {
-		await seedPlayer({ firstName: "Lucía", lastName: "García" });
-		await seedPlayer({ firstName: "García", lastName: "Pérez" });
-		await seedPlayer({ firstName: "Ana", lastName: "López" });
-
-		const garcias = await api.players.get({
-			query: { search: "garcía" } as never,
+		const tournament = await seedTournament();
+		await seedPlayer({
+			firstName: "Lucía",
+			lastName: "García",
+			tournamentId: tournament.id,
 		});
+		await seedPlayer({
+			firstName: "García",
+			lastName: "Pérez",
+			tournamentId: tournament.id,
+		});
+		await seedPlayer({
+			firstName: "Ana",
+			lastName: "López",
+			tournamentId: tournament.id,
+		});
+
+		const garcias = await api
+			.tournaments({ tournamentId: tournament.id })
+			.players.get({
+				query: { search: "garcía" } as never,
+			});
 		expect(garcias.status).toBe(200);
 		if (!garcias.data) throw new Error("no data");
 		expect(garcias.data.total).toBe(2);
@@ -156,9 +180,11 @@ describe("paginación de catálogos — la ventana la decide el cliente", () => 
 			"Pérez",
 		]);
 
-		const ventana = await api.players.get({
-			query: { limit: 1, offset: 1 } as never,
-		});
+		const ventana = await api
+			.tournaments({ tournamentId: tournament.id })
+			.players.get({
+				query: { limit: 1, offset: 1 } as never,
+			});
 		expect(ventana.status).toBe(200);
 		if (!ventana.data) throw new Error("no data");
 		expect(ventana.data.items).toHaveLength(1);

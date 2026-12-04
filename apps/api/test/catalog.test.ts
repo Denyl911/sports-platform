@@ -40,40 +40,42 @@ describe("catalog - clubs (CRUD, unique, RBAC)", () => {
 		const headers = await h(admin);
 		const other = await seedTournament();
 
-		const a = await api.clubs.post(
-			{ tournamentId: tenantId, name: "Mismo Club" } as never,
-			{ headers },
-		);
+		const a = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Mismo Club" } as never, { headers });
 		expect(a.status).toBe(200);
 
-		const sameTenant = await api.clubs.post(
-			{ tournamentId: tenantId, name: "Mismo Club" } as never,
-			{ headers },
-		);
+		const sameTenant = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Mismo Club" } as never, { headers });
 		expect(sameTenant.status).toBe(409);
 
-		const otherTenant = await api.clubs.post(
-			{ tournamentId: other.id, name: "Mismo Club" } as never,
-			{ headers },
-		);
+		const otherTenant = await api
+			.tournaments({ tournamentId: other.id })
+			.clubs.post({ name: "Mismo Club" } as never, { headers });
 		expect(otherTenant.status).toBe(200);
 	});
 
 	it("GET público paginado y 400 uuid inválido", async () => {
-		const empty = await api.clubs.get();
+		const empty = await api.tournaments({ tournamentId: tenantId }).clubs.get();
 		expect(empty.status).toBe(200);
 		if (!empty.data) throw new Error("no data");
 		expect(empty.data.items).toHaveLength(0);
 
 		// seed via API por organizer
 		const organizer = await seedUser({ role: "organizer" });
-		await api.clubs.post({ tournamentId: tenantId, name: "Club B" } as never, {
-			headers: await h(organizer),
-		});
-		await api.clubs.post({ tournamentId: tenantId, name: "Club A" } as never, {
-			headers: await h(organizer),
-		});
-		const list = await api.clubs.get();
+		await seedMember(tenantId, organizer.id, "organizer");
+		await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Club B" } as never, {
+				headers: await h(organizer),
+			});
+		await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Club A" } as never, {
+				headers: await h(organizer),
+			});
+		const list = await api.tournaments({ tournamentId: tenantId }).clubs.get();
 		expect(list.status).toBe(200);
 		if (!list.data) throw new Error("no data");
 		expect(list.data.items.map((c) => c.name)).toEqual(["Club A", "Club B"]);
@@ -86,28 +88,28 @@ describe("catalog - clubs (CRUD, unique, RBAC)", () => {
 
 	it("POST/PATCH 401/403 y 200, DELETE admin-only 403", async () => {
 		const organizer = await seedUser({ role: "organizer" });
+		await seedMember(tenantId, organizer.id, "organizer");
 		const viewer = await seedUser({ role: "viewer_staff" });
 
-		const unauth = await api.clubs.post({
-			tournamentId: tenantId,
-			name: "NoAuth",
-		} as never);
+		const unauth = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({
+				name: "NoAuth",
+			} as never);
 		expect(unauth.status).toBe(401);
 
-		const viewerForbid = await api.clubs.post(
-			{ tournamentId: tenantId, name: "Viewer" } as never,
-			{
+		const viewerForbid = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Viewer" } as never, {
 				headers: await h(viewer),
-			},
-		);
+			});
 		expect(viewerForbid.status).toBe(403);
 
-		const ok = await api.clubs.post(
-			{ tournamentId: tenantId, name: "Club OK" } as never,
-			{
+		const ok = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Club OK" } as never, {
 				headers: await h(organizer),
-			},
-		);
+			});
 		expect(ok.status).toBe(200);
 		if (!ok.data) throw new Error("no data");
 		const clubId = ok.data.id;
@@ -140,28 +142,26 @@ describe("catalog - clubs (CRUD, unique, RBAC)", () => {
 
 	it("409 duplicado nombre y explícito PATCH 409, concurrente 409", async () => {
 		const organizer = await seedUser({ role: "organizer" });
-		const first = await api.clubs.post(
-			{ tournamentId: tenantId, name: "Unico FC" } as never,
-			{
+		await seedMember(tenantId, organizer.id, "organizer");
+		const first = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Unico FC" } as never, {
 				headers: await h(organizer),
-			},
-		);
+			});
 		expect(first.status).toBe(200);
-		const dup = await api.clubs.post(
-			{ tournamentId: tenantId, name: "Unico FC" } as never,
-			{
+		const dup = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Unico FC" } as never, {
 				headers: await h(organizer),
-			},
-		);
+			});
 		expect(dup.status).toBe(409);
 
 		// PATCH a nombre existente -> 409 vía DB (sin check app)
-		const second = await api.clubs.post(
-			{ tournamentId: tenantId, name: "Otro" } as never,
-			{
+		const second = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "Otro" } as never, {
 				headers: await h(organizer),
-			},
-		);
+			});
 		if (!second.data) throw new Error("no data");
 		const patchDup = await api
 			.clubs({ id: second.data.id })
@@ -172,26 +172,30 @@ describe("catalog - clubs (CRUD, unique, RBAC)", () => {
 
 		// concurrente mismo nombre
 		const concurrent = await Promise.all([
-			api.clubs.post({ tournamentId: tenantId, name: "ConcClub" } as never, {
-				headers: await h(organizer),
-			}),
-			api.clubs.post({ tournamentId: tenantId, name: "ConcClub" } as never, {
-				headers: await h(organizer),
-			}),
+			api
+				.tournaments({ tournamentId: tenantId })
+				.clubs.post({ name: "ConcClub" } as never, {
+					headers: await h(organizer),
+				}),
+			api
+				.tournaments({ tournamentId: tenantId })
+				.clubs.post({ name: "ConcClub" } as never, {
+					headers: await h(organizer),
+				}),
 		]);
 		expect(concurrent.map((r) => r.status).sort()).toEqual([200, 409]);
 	});
 
 	it("DELETE con equipos (set null) -> 200 y 400 nombre vacío", async () => {
 		const organizer = await seedUser({ role: "organizer" });
+		await seedMember(tenantId, organizer.id, "organizer");
 		const admin = await seedUser({ role: "admin" });
 		const club = (
-			await api.clubs.post(
-				{ tournamentId: tenantId, name: "WithTeam" } as never,
-				{
+			await api
+				.tournaments({ tournamentId: tenantId })
+				.clubs.post({ name: "WithTeam" } as never, {
 					headers: await h(organizer),
-				},
-			)
+				})
 		).data;
 		if (!club) throw new Error("no club");
 		await seedTeam();
@@ -208,12 +212,11 @@ describe("catalog - clubs (CRUD, unique, RBAC)", () => {
 			.delete(undefined, { headers: await h(admin) });
 		expect(delOkWithTeam.status).toBe(200);
 
-		const bad = await api.clubs.post(
-			{ tournamentId: tenantId, name: "a".repeat(101) } as never,
-			{
+		const bad = await api
+			.tournaments({ tournamentId: tenantId })
+			.clubs.post({ name: "a".repeat(101) } as never, {
 				headers: await h(organizer),
-			},
-		);
+			});
 		expect(bad.status).toBe(400);
 	});
 });
@@ -225,25 +228,26 @@ describe("catalog - venues (admin-only, no unique, checks)", () => {
 	});
 
 	it("GET público y POST/PATCH/DELETE solo admin", async () => {
-		const empty = await api.venues.get();
+		const empty = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.get();
 		expect(empty.status).toBe(200);
 
 		const organizer = await seedUser({ role: "organizer" });
-		const forbid = await api.venues.post(
-			{ tournamentId: tenantId, name: "Venue X" } as never,
-			{
+		await seedMember(tenantId, organizer.id, "organizer");
+		const organizerOk = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.post({ name: "Venue X" } as never, {
 				headers: await h(organizer),
-			},
-		);
-		expect(forbid.status).toBe(403);
+			});
+		expect(organizerOk.status).toBe(200);
 
 		const admin = await seedUser({ role: "admin" });
-		const created = await api.venues.post(
-			{ tournamentId: tenantId, name: "Venue A" } as never,
-			{
+		const created = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.post({ name: "Venue A" } as never, {
 				headers: await h(admin),
-			},
-		);
+			});
 		expect(created.status).toBe(200);
 		if (!created.data) throw new Error("no data");
 
@@ -254,56 +258,60 @@ describe("catalog - venues (admin-only, no unique, checks)", () => {
 			});
 		expect(patched.status).toBe(200);
 
-		const unauth = await api.venues.post({
-			tournamentId: tenantId,
-			name: "Nope",
-		} as never);
+		const unauth = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.post({
+				name: "Nope",
+			} as never);
 		expect(unauth.status).toBe(401);
 	});
 
 	it("venue duplicado name -> 409 en el torneo, 200 en otro; fieldCount checks", async () => {
 		const admin = await seedUser({ role: "admin" });
-		const first = await api.venues.post(
-			{ tournamentId: tenantId, name: "SameName" } as never,
-			{
+		const first = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.post({ name: "SameName" } as never, {
 				headers: await h(admin),
-			},
-		);
+			});
 		expect(first.status).toBe(200);
-		const dup = await api.venues.post(
-			{ tournamentId: tenantId, name: "SameName" } as never,
-			{
+		const dup = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.post({ name: "SameName" } as never, {
 				headers: await h(admin),
-			},
-		);
+			});
 		expect(dup.status).toBe(409);
 
 		const otherTournament = await seedTournament();
-		const elsewhere = await api.venues.post(
-			{ tournamentId: otherTournament.id, name: "SameName" } as never,
-			{ headers: await h(admin) },
-		);
+		const elsewhere = await api
+			.tournaments({ tournamentId: otherTournament.id })
+			.venues.post({ name: "SameName" } as never, {
+				headers: await h(admin),
+			});
 		expect(elsewhere.status).toBe(200);
 
-		const negative = await api.venues.post(
-			{ tournamentId: tenantId, name: "Bad", fieldCount: -1 } as never,
-			{ headers: await h(admin) },
-		);
+		const negative = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.post({ name: "Bad", fieldCount: -1 } as never, {
+				headers: await h(admin),
+			});
 		expect(negative.status).toBe(400);
 
-		const zeroOk = await api.venues.post(
-			{ tournamentId: tenantId, name: "Zero", fieldCount: 0 } as never,
-			{ headers: await h(admin) },
-		);
+		const zeroOk = await api
+			.tournaments({ tournamentId: tenantId })
+			.venues.post({ name: "Zero", fieldCount: 0 } as never, {
+				headers: await h(admin),
+			});
 		expect(zeroOk.status).toBe(200);
 	});
 
 	it("DELETE 409 cuando está referenciada por partido", async () => {
 		const admin = await seedUser({ role: "admin" });
 		const venue = (
-			await api.venues.post({ tournamentId: tenantId, name: "V1" } as never, {
-				headers: await h(admin),
-			})
+			await api
+				.tournaments({ tournamentId: tenantId })
+				.venues.post({ name: "V1" } as never, {
+					headers: await h(admin),
+				})
 		).data;
 		if (!venue) throw new Error("no venue");
 		const tournament = await seedTournament();
@@ -345,30 +353,26 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 		const other = await seedTournament();
 		const body = { firstName: "Ana", lastName: "Paz", idCardNumber: "DNI-1" };
 
-		const first = await api.players.post(
-			{ ...body, tournamentId: tenantId } as never,
-			{ headers },
-		);
+		const first = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.post({ ...body } as never, { headers });
 		expect(first.status).toBe(200);
 
-		const otherTenant = await api.players.post(
-			{ ...body, tournamentId: other.id } as never,
-			{ headers },
-		);
+		const otherTenant = await api
+			.tournaments({ tournamentId: other.id })
+			.players.post({ ...body } as never, { headers });
 		expect(otherTenant.status).toBe(200);
 
-		const sameTenant = await api.players.post(
-			{ ...body, tournamentId: tenantId } as never,
-			{ headers },
-		);
+		const sameTenant = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.post({ ...body } as never, { headers });
 		expect(sameTenant.status).toBe(409);
 	});
 
 	it("GET con search ilike y orden, 400 longitudes", async () => {
 		const admin = await seedUser({ role: "admin" });
-		await api.players.post(
+		await api.tournaments({ tournamentId: tenantId }).players.post(
 			{
-				tournamentId: tenantId,
 				firstName: "John",
 				lastName: "Zebra",
 				idCardNumber: "ID1",
@@ -377,9 +381,8 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 				headers: await h(admin),
 			},
 		);
-		await api.players.post(
+		await api.tournaments({ tournamentId: tenantId }).players.post(
 			{
-				tournamentId: tenantId,
 				firstName: "Alice",
 				lastName: "Alpha",
 				idCardNumber: "ID2",
@@ -388,29 +391,35 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 				headers: await h(admin),
 			},
 		);
-		const search = await api.players.get({
-			query: { search: "Alpha" } as never,
-		});
+		const search = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.get({
+				query: { search: "Alpha" } as never,
+			});
 		expect(search.status).toBe(200);
 		if (!search.data) throw new Error("no data");
 		expect(search.data.items.length).toBe(1);
 		expect(search.data.items[0]?.lastName).toBe("Alpha");
 
-		const badEmpty = await api.players.get({ query: { search: "" } as never });
+		const badEmpty = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.get({ query: { search: "" } as never });
 		expect(badEmpty.status).toBe(400);
-		const badLong = await api.players.get({
-			query: { search: "a".repeat(61) } as never,
-		});
+		const badLong = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.get({
+				query: { search: "a".repeat(61) } as never,
+			});
 		expect(badLong.status).toBe(400);
 	});
 
 	it("POST/PATCH idCard duplicado 409, null permitido, self-update no colisiona", async () => {
 		const organizer = await seedUser({ role: "organizer" });
+		await seedMember(tenantId, organizer.id, "organizer");
 		const admin = await seedUser({ role: "admin" });
 
-		const p1 = await api.players.post(
+		const p1 = await api.tournaments({ tournamentId: tenantId }).players.post(
 			{
-				tournamentId: tenantId,
 				firstName: "A",
 				lastName: "One",
 				idCardNumber: "DUP123",
@@ -419,9 +428,8 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 		);
 		expect(p1.status).toBe(200);
 
-		const dup = await api.players.post(
+		const dup = await api.tournaments({ tournamentId: tenantId }).players.post(
 			{
-				tournamentId: tenantId,
 				firstName: "B",
 				lastName: "Two",
 				idCardNumber: "DUP123",
@@ -431,19 +439,17 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 		expect(dup.status).toBe(409);
 
 		// null permitido dos veces
-		const null1 = await api.players.post(
-			{ tournamentId: tenantId, firstName: "C", lastName: "Three" } as never,
-			{
+		const null1 = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.post({ firstName: "C", lastName: "Three" } as never, {
 				headers: await h(organizer),
-			},
-		);
+			});
 		expect(null1.status).toBe(200);
-		const null2 = await api.players.post(
-			{ tournamentId: tenantId, firstName: "D", lastName: "Four" } as never,
-			{
+		const null2 = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.post({ firstName: "D", lastName: "Four" } as never, {
 				headers: await h(organizer),
-			},
-		);
+			});
 		expect(null2.status).toBe(200);
 
 		// PATCH self sin colisión
@@ -456,9 +462,8 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 		expect(self.status).toBe(200);
 
 		// PATCH a idCard de otro -> 409
-		const p2 = await api.players.post(
+		const p2 = await api.tournaments({ tournamentId: tenantId }).players.post(
 			{
-				tournamentId: tenantId,
 				firstName: "E",
 				lastName: "Five",
 				idCardNumber: "OTHER",
@@ -475,12 +480,11 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 
 		// viewer no puede crear, admin sí puede borrar
 		const viewer = await seedUser({ role: "viewer_staff" });
-		const forbid = await api.players.post(
-			{ tournamentId: tenantId, firstName: "F", lastName: "Six" } as never,
-			{
+		const forbid = await api
+			.tournaments({ tournamentId: tenantId })
+			.players.post({ firstName: "F", lastName: "Six" } as never, {
 				headers: await h(viewer),
-			},
-		);
+			});
 		expect(forbid.status).toBe(403);
 
 		const del = await api
@@ -491,10 +495,10 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 
 	it("birthDate futura -> 400 y formato inválido", async () => {
 		const organizer = await seedUser({ role: "organizer" });
+		await seedMember(tenantId, organizer.id, "organizer");
 		const future = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-		const bad = await api.players.post(
+		const bad = await api.tournaments({ tournamentId: tenantId }).players.post(
 			{
-				tournamentId: tenantId,
 				firstName: "Future",
 				lastName: "Kid",
 				birthDate: future,
@@ -506,11 +510,11 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 
 	it("concurrente mismo idCard -> [200,409]", async () => {
 		const organizer = await seedUser({ role: "organizer" });
+		await seedMember(tenantId, organizer.id, "organizer");
 		const code = `CONC-${Date.now()}`;
 		const results = await Promise.all([
-			api.players.post(
+			api.tournaments({ tournamentId: tenantId }).players.post(
 				{
-					tournamentId: tenantId,
 					firstName: "A",
 					lastName: "A",
 					idCardNumber: code,
@@ -519,9 +523,8 @@ describe("catalog - players (idCard unique, birthDate, search)", () => {
 					headers: await h(organizer),
 				},
 			),
-			api.players.post(
+			api.tournaments({ tournamentId: tenantId }).players.post(
 				{
-					tournamentId: tenantId,
 					firstName: "B",
 					lastName: "B",
 					idCardNumber: code,
@@ -546,6 +549,7 @@ describe("catalog - sports y sport-event-types", () => {
 		expect(empty.status).toBe(200);
 
 		const organizer = await seedUser({ role: "organizer" });
+		await seedMember(tenantId, organizer.id, "organizer");
 		const forbid = await api.sports.post(
 			{ id: "test", name: "Test" } as never,
 			{

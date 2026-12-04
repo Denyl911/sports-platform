@@ -66,24 +66,24 @@ export const standingKeys = {
 export const teamKeys = {
 	all: () => ["teams"] as const,
 	lists: () => [...teamKeys.all(), "list"] as const,
-	list: (filters?: Record<string, unknown>) =>
-		[...teamKeys.lists(), filters ?? {}] as const,
+	list: (tournamentId: string, filters?: Record<string, unknown>) =>
+		[...teamKeys.lists(), tournamentId, filters ?? {}] as const,
 	detail: (id: string) => [...teamKeys.all(), "detail", id] as const,
 } as const;
 
 export const clubKeys = {
 	all: () => ["clubs"] as const,
 	lists: () => [...clubKeys.all(), "list"] as const,
-	list: (filters?: Record<string, unknown>) =>
-		[...clubKeys.lists(), filters ?? {}] as const,
+	list: (tournamentId: string, filters?: Record<string, unknown>) =>
+		[...clubKeys.lists(), tournamentId, filters ?? {}] as const,
 	detail: (id: string) => [...clubKeys.all(), "detail", id] as const,
 } as const;
 
 export const playerKeys = {
 	all: () => ["players"] as const,
 	lists: () => [...playerKeys.all(), "list"] as const,
-	list: (filters?: Record<string, unknown>) =>
-		[...playerKeys.lists(), filters ?? {}] as const,
+	list: (tournamentId: string, filters?: Record<string, unknown>) =>
+		[...playerKeys.lists(), tournamentId, filters ?? {}] as const,
 	detail: (id: string) => [...playerKeys.all(), "detail", id] as const,
 } as const;
 
@@ -102,8 +102,8 @@ export const sportKeys = {
 export const venueKeys = {
 	all: () => ["venues"] as const,
 	lists: () => [...venueKeys.all(), "list"] as const,
-	list: (filters?: Record<string, unknown>) =>
-		[...venueKeys.lists(), filters ?? {}] as const,
+	list: (tournamentId: string, filters?: Record<string, unknown>) =>
+		[...venueKeys.lists(), tournamentId, filters ?? {}] as const,
 	detail: (id: string) => [...venueKeys.all(), "detail", id] as const,
 } as const;
 

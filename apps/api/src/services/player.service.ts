@@ -5,6 +5,7 @@ import {
 	players,
 	teams,
 	tournamentEditions,
+	tournamentMembers,
 	tournamentRosters,
 	tournaments,
 } from "@sports/db/tables";
@@ -17,39 +18,62 @@ import { and, asc, count, desc, eq, ilike, inArray, ne, or } from "drizzle-orm";
 import type { Json } from "drizzle-orm/utils";
 import { DomainError } from "./errors";
 
-// Roles que ven la identidad completa del jugador (cédula, nacimiento).
-// Cualquier otro viewer — anónimo incluido — recibe la fila redactada:
-// la privacidad vive en el service, no en la vista (ADR 013).
-const IDENTITY_ROLES: Record<string, true> = {
+// Roles globales que ven la identidad de cualquier jugador. El organizer
+// ya no es global: lo es solo en su torneo (ADR 013 enmendado).
+const GLOBAL_IDENTITY_ROLES: Record<string, true> = {
 	admin: true,
 	super_admin: true,
-	organizer: true,
 };
+
+export type PlayerViewer = { id: string; role: string } | null | undefined;
+
+/** Identidad completa si el viewer es admin global u organizer del torneo. */
+export async function canSeePlayerIdentity(
+	viewer: PlayerViewer,
+	tournamentId: string,
+): Promise<boolean> {
+	if (!viewer) return false;
+	if (GLOBAL_IDENTITY_ROLES[viewer.role]) return true;
+	const [membership] = await db
+		.select({ role: tournamentMembers.role })
+		.from(tournamentMembers)
+		.where(
+			and(
+				eq(tournamentMembers.tournamentId, tournamentId),
+				eq(tournamentMembers.userId, viewer.id),
+			),
+		)
+		.limit(1);
+	return membership?.role === "organizer";
+}
 
 type PlayerRow = typeof players.$inferSelect;
 type RedactedPlayer = Omit<PlayerRow, "idCardNumber" | "birthDate">;
 
 export function redactIdentity(
 	player: PlayerRow,
-	viewerRole?: string,
+	showIdentity: boolean,
 ): PlayerRow | RedactedPlayer {
-	if (viewerRole && IDENTITY_ROLES[viewerRole]) return player;
+	if (showIdentity) return player;
 	const { idCardNumber: _card, birthDate: _birth, ...rest } = player;
 	return rest;
 }
 
 export async function listPlayers(
 	filter: PlayerSearchQuery,
-	viewerRole?: string,
+	tournamentId: string,
+	viewer?: PlayerViewer,
 ) {
+	const showIdentity = await canSeePlayerIdentity(viewer, tournamentId);
 	// La búsqueda pisa apellido o nombre (antes sólo apellido); el orden
 	// natural es apellido+nombre y el id desempata las páginas.
-	const where = filter.search
+	const search = filter.search
 		? or(
 				ilike(players.lastName, `%${filter.search}%`),
 				ilike(players.firstName, `%${filter.search}%`),
 			)
 		: undefined;
+	const where = and(eq(players.tournamentId, tournamentId), search);
 
 	let itemsQuery = db
 		.select()
@@ -67,12 +91,12 @@ export async function listPlayers(
 	]);
 
 	return {
-		items: items.map((player) => redactIdentity(player, viewerRole)),
+		items: items.map((player) => redactIdentity(player, showIdentity)),
 		total: totalRows[0]?.count ?? 0,
 	};
 }
 
-export async function findPlayerById(id: string, viewerRole?: string) {
+export async function findPlayerById(id: string, viewer?: PlayerViewer) {
 	const [player] = await db
 		.select()
 		.from(players)
@@ -80,7 +104,8 @@ export async function findPlayerById(id: string, viewerRole?: string) {
 		.limit(1);
 
 	if (!player) throw DomainError.notFound(`Player '${id}' not found`);
-	return redactIdentity(player, viewerRole);
+	const showIdentity = await canSeePlayerIdentity(viewer, player.tournamentId);
+	return redactIdentity(player, showIdentity);
 }
 
 /**

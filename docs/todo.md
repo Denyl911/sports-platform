@@ -8,13 +8,7 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ## P5
 
-**La API resuelve los catálogos desde el torneo y el RBAC desde la fila.** Hoy las columnas de tenencia ya existen y el alta exige torneo, pero los listados y las rutas siguen siendo globales. Faltan las rutas anidadas `/tournaments/:tournamentId/{clubs,teams,players,venues}`, guards que resuelven el torneo de la entidad (ADR 002) y exigen `organizer` de ese torneo, lecturas públicas filtradas por tenant, y retirar las rutas globales (deportes y usuarios quedan globales). ADR 013 se edita en sitio para la redacción por torneo.
-Needs: endpoints + tests de RBAC por rol y de aislamiento entre dos torneos; what would settle it is un organizador del torneo A recibiendo 403 sobre el catálogo del B y un anónimo sin listas mezcladas.
-
-**El cliente deja de ofrecer catálogos globales.** Hooks y query keys por torneo, el admin elige/hereda el torneo en cada pantalla de catálogo, y se eliminan las páginas públicas globales de equipos, jugadores, clubes y sedes.
-Needs: `@sports/api-client` + páginas admin; what would settle it is crear un equipo desde el torneo A y no poder seleccionarlo desde el B.
-
-**Cada torneo tiene su landing en `/t/:slug`.** Slug inmutable generado al crear, landing con ediciones, etapas, fixture, posiciones, equipos y sedes, enlaces a las fichas canónicas, meta/SEO y redirección desde la URL UUID.
+**Cada torneo tiene su landing en `/t/:slug`.** Slug inmutable generado al crear, landing con ediciones, etapas, fixture, posiciones, equipos y sedes, enlaces a las fichas canónicas, meta/SEO y redirección desde la URL UUID. Las listas públicas dejan su selector de torneo y pasan a ser secciones de esta landing.
 Needs: ruta pública + secciones + redirect; what would settle it is abrir `/t/:slug` y navegar todo el torneo sin ver IDs de otro tenant.
 
 **La inscripción es un ciclo con periodo y estados.** La edición define ventana de inscripción; `tournament_registrations` modela `draft → submitted → changes_requested → validated/rejected` con transiciones explícitas, token de edición por inscripción, bloqueo al validar o cerrar el periodo y materialización transaccional de la inscripción de etapa y el plantel al validar; las inscripciones existentes se backfillean como validadas.

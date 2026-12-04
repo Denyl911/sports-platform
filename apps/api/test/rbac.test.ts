@@ -76,10 +76,12 @@ beforeEach(async () => {
 	const reg = await seedRegistration(stage.id, teamA.id);
 
 	// Recurso roster entry (creado por el organizer miembro)
-	const player = await api.players.post(
-		{ firstName: "R", lastName: "Bac", tournamentId: tournament.id },
-		{ headers: await authHeaders(admin) },
-	);
+	const player = await api
+		.tournaments({ tournamentId: tournament.id })
+		.players.post(
+			{ firstName: "R", lastName: "Bac" },
+			{ headers: await authHeaders(admin) },
+		);
 	if (!player.data) throw new Error("no player");
 	const roster = await api
 		.editions({ editionId: edition.id })
@@ -144,18 +146,51 @@ describe("rbac - escritura global", () => {
 		expect((await api.sports.post(body)).status).toBe(401);
 	});
 
-	it("POST /clubs: admin u organizer global", async () => {
-		const body = {
-			tournamentId: fx.tournamentId,
-			name: `Club ${crypto.randomUUID().slice(0, 6)}`,
-		};
+	it("los catálogos no mezclan torneos y el organizer ajeno no escribe", async () => {
+		const otherTournament = await seedTournament();
+		const foreignTeam = await seedTeam(undefined, otherTournament.id);
+
+		const listA = await api
+			.tournaments({ tournamentId: fx.tournamentId })
+			.teams.get({ query: {} });
+		expect(listA.status).toBe(200);
+		if (!listA.data) throw new Error("no data");
+		expect(listA.data.items.some((t) => t.id === foreignTeam.id)).toBe(false);
+
+		const foreignWrite = await api
+			.tournaments({ tournamentId: otherTournament.id })
+			.teams.post({ name: "Ajeno" } as never, {
+				headers: await h(fx.memberOrganizer),
+			});
+		expect(foreignWrite.status).toBe(403);
+
+		const ownWrite = await api
+			.tournaments({ tournamentId: fx.tournamentId })
+			.teams.post(
+				{ name: `Propio ${crypto.randomUUID().slice(0, 6)}` } as never,
+				{
+					headers: await h(fx.memberOrganizer),
+				},
+			);
+		expect(ownWrite.status).toBe(200);
+	});
+
+	it("POST /clubs: admin escribe; organizer global sin membresía recibe 403", async () => {
+		const body = { name: `Club ${crypto.randomUUID().slice(0, 6)}` };
 		expect(
-			(await api.clubs.post(body, { headers: await h(fx.admin) })).status,
+			(
+				await api
+					.tournaments({ tournamentId: fx.tournamentId })
+					.clubs.post(body, { headers: await h(fx.admin) })
+			).status,
 		).toBe(200);
 		expect(
-			(await api.clubs.post(body, { headers: await h(fx.globalOrganizer) }))
-				.status,
-		).toBe(409);
+			(
+				await api
+					.tournaments({ tournamentId: fx.tournamentId })
+					.clubs.post(body, { headers: await h(fx.globalOrganizer) })
+			).status,
+		).toBe(403);
 	});
 });
 

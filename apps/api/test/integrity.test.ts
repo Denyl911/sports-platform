@@ -21,15 +21,16 @@ describe("integrity", () => {
 	it("todos los listados retornan el envelope {items, total}", async () => {
 		const admin = await seedUser({ role: "admin" });
 		const adminHeaders = await authHeaders(admin);
+		const tournament = await seedTournament();
 
 		const publicLists = [
 			api.matches.get({ query: {} }),
 			api.tournaments.get(),
 			api.sports.get(),
-			api.venues.get(),
-			api.clubs.get(),
-			api.teams.get({ query: {} }),
-			api.players.get(),
+			api.tournaments({ tournamentId: tournament.id }).venues.get(),
+			api.tournaments({ tournamentId: tournament.id }).clubs.get(),
+			api.tournaments({ tournamentId: tournament.id }).teams.get({ query: {} }),
+			api.tournaments({ tournamentId: tournament.id }).players.get(),
 		];
 
 		for (const promise of publicLists) {
@@ -65,10 +66,12 @@ describe("integrity", () => {
 		const stage = await seedStage(edition.id);
 		const match = await seedMatch(stage.id, { status: "in_progress" });
 
-		const player = await api.players.post(
-			{ firstName: "Test", lastName: "Player", tournamentId: tournament.id },
-			{ headers: await authHeaders(admin) },
-		);
+		const player = await api
+			.tournaments({ tournamentId: tournament.id })
+			.players.post(
+				{ firstName: "Test", lastName: "Player" },
+				{ headers: await authHeaders(admin) },
+			);
 		if (!player.data) throw new Error("no player");
 		const referee = await seedUser({ role: "referee" });
 		await seedMember(tournament.id, referee.id, "referee");
@@ -97,16 +100,16 @@ describe("integrity", () => {
 		const headers = await authHeaders(organizer);
 		const tournament = await seedTournament();
 
-		const first = await api.clubs.post(
-			{ name: "Club Único FC", tournamentId: tournament.id },
-			{ headers },
-		);
+		await seedMember(tournament.id, organizer.id, "organizer");
+
+		const first = await api
+			.tournaments({ tournamentId: tournament.id })
+			.clubs.post({ name: "Club Único FC" }, { headers });
 		expect(first.status).toBe(200);
 
-		const second = await api.clubs.post(
-			{ name: "Club Único FC", tournamentId: tournament.id },
-			{ headers },
-		);
+		const second = await api
+			.tournaments({ tournamentId: tournament.id })
+			.clubs.post({ name: "Club Único FC" }, { headers });
 		expect(second.status).toBe(409);
 	});
 

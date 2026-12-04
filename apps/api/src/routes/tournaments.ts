@@ -340,7 +340,7 @@ export const tournamentsRoutes = new Elysia({
 	.get(
 		"/editions/:editionId/rosters",
 		async ({ params, viewer }) =>
-			listRostersByEdition(params.editionId, viewer?.role),
+			listRostersByEdition(params.editionId, viewer),
 		{
 			viewer: true,
 			params: editionRefParamsSchema,

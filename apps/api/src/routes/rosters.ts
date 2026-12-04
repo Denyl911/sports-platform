@@ -35,7 +35,7 @@ export const rostersRoutes = new Elysia({
 	.get(
 		"/",
 		async ({ params, viewer }) =>
-			listRoster(params.editionId, params.teamId, viewer?.role),
+			listRoster(params.editionId, params.teamId, viewer),
 		{
 			viewer: true,
 			params: rosterCollectionParamsSchema,

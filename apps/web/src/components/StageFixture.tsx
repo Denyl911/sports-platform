@@ -167,7 +167,12 @@ export function StageFixture({
 	readOnly?: boolean;
 }) {
 	const { data, isPending, isError } = useStageFixture(api, stageId);
-	const { data: venuesData } = useVenues(api, { limit: 100 });
+	const { data: venuesData } = useVenues(
+		api,
+		tournamentId ?? "",
+		{ limit: 100 },
+		{ enabled: !!tournamentId },
+	);
 	const fixture = (data as StageFixtureResponse | undefined)?.items ?? [];
 	const venues =
 		(venuesData as { items: VenueOption[] } | undefined)?.items ?? [];

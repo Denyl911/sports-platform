@@ -65,6 +65,7 @@ describe("query budgets", () => {
 	beforeEach(resetDb);
 
 	it("the public list endpoints stay at their declared round trips", async () => {
+		const tenant = await seedTournament();
 		const rows: Row[] = [
 			{
 				label: "GET /matches (empty, no filters)",
@@ -96,14 +97,27 @@ describe("query budgets", () => {
 				call: () => api.tournaments.get(),
 			},
 			{ label: "GET /sports", budget: 2, call: () => api.sports.get() },
-			{ label: "GET /venues", budget: 2, call: () => api.venues.get() },
-			{ label: "GET /clubs", budget: 2, call: () => api.clubs.get() },
+			{
+				label: "GET /venues",
+				budget: 2,
+				call: () => api.tournaments({ tournamentId: tenant.id }).venues.get(),
+			},
+			{
+				label: "GET /clubs",
+				budget: 2,
+				call: () => api.tournaments({ tournamentId: tenant.id }).clubs.get(),
+			},
 			{
 				label: "GET /teams",
 				budget: 2,
-				call: () => api.teams.get({ query: {} }),
+				call: () =>
+					api.tournaments({ tournamentId: tenant.id }).teams.get({ query: {} }),
 			},
-			{ label: "GET /players", budget: 2, call: () => api.players.get() },
+			{
+				label: "GET /players",
+				budget: 2,
+				call: () => api.tournaments({ tournamentId: tenant.id }).players.get(),
+			},
 		];
 
 		for (const row of rows) {

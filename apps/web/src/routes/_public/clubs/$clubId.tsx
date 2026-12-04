@@ -7,7 +7,7 @@ import {
 	DECORATIVE,
 	Users,
 } from "@sports/ui";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { api } from "../../../lib/api";
 
@@ -21,11 +21,18 @@ export const Route = createFileRoute("/_public/clubs/$clubId")({
 			queryKey: queryKeys.clubs.detail(params.clubId),
 			queryFn: () => unwrap(api.clubs({ id: params.clubId }).get()),
 		});
+		const current = club as { tournamentId: string };
 		await qc.query({
 			staleTime: "static",
-			queryKey: queryKeys.teams.list({ clubId: params.clubId }),
+			queryKey: queryKeys.teams.list(current.tournamentId, {
+				clubId: params.clubId,
+			}),
 			queryFn: () =>
-				unwrap(api.teams.get({ query: { clubId: params.clubId } })),
+				unwrap(
+					api
+						.tournaments({ tournamentId: current.tournamentId })
+						.teams.get({ query: { clubId: params.clubId } }),
+				),
 		});
 		return club;
 	},
@@ -50,26 +57,35 @@ function ClubDetailPage() {
 		queryKey: queryKeys.clubs.detail(clubId),
 		queryFn: () => unwrap(api.clubs({ id: clubId }).get()),
 	});
-	const { data: teamsData } = useSuspenseQuery({
-		queryKey: queryKeys.teams.list({ clubId }),
-		queryFn: () => unwrap(api.teams.get({ query: { clubId } })),
-	});
-
 	const club = clubData as {
 		id: string;
 		name: string;
 		logoUrl?: string | null;
+		tournamentId: string;
 	};
-	const teams = (
-		teamsData as {
-			items: Array<{
-				id: string;
-				name: string;
-				category?: string | null;
-			}>;
-			total: number;
-		}
-	).items;
+	const { data: teamsData } = useQuery({
+		queryKey: queryKeys.teams.list(club.tournamentId, { clubId }),
+		queryFn: () =>
+			unwrap(
+				api
+					.tournaments({ tournamentId: club.tournamentId })
+					.teams.get({ query: { clubId } }),
+			),
+		enabled: !!club.tournamentId,
+	});
+	const teams =
+		(
+			teamsData as
+				| {
+						items: Array<{
+							id: string;
+							name: string;
+							category?: string | null;
+						}>;
+						total: number;
+				  }
+				| undefined
+		)?.items ?? [];
 
 	return (
 		<div className="demo-page space-y-6">

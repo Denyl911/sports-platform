@@ -192,25 +192,31 @@ describe("validation - P3 transversal (uuid, limit, bodies)", () => {
 			],
 			[
 				"GET /players?search='' (vacío)",
-				() => api.players.get({ query: { search: "" as never } as never }),
+				() =>
+					api
+						.tournaments({ tournamentId: crypto.randomUUID() })
+						.players.get({ query: { search: "" as never } as never }),
 			],
 			[
 				"GET /players?search 61 chars",
 				() =>
-					api.players.get({
+					api.tournaments({ tournamentId: crypto.randomUUID() }).players.get({
 						query: { search: "a".repeat(61) as never } as never,
 					}),
 			],
 			[
 				"GET /teams?category 51 chars",
 				() =>
-					api.teams.get({
+					api.tournaments({ tournamentId: crypto.randomUUID() }).teams.get({
 						query: { category: "a".repeat(51) as never } as never,
 					}),
 			],
 			[
 				"GET /teams?clubId=not-uuid",
-				() => api.teams.get({ query: { clubId: BAD_UUID as never } as never }),
+				() =>
+					api
+						.tournaments({ tournamentId: crypto.randomUUID() })
+						.teams.get({ query: { clubId: BAD_UUID as never } as never }),
 			],
 			[
 				"GET /tournaments?sportId 33 chars",
@@ -267,31 +273,43 @@ describe("validation - P3 transversal (uuid, limit, bodies)", () => {
 				"POST /teams {} vacío",
 				async () => {
 					const { headers } = await adminHeaders();
-					return api.teams.post({} as never, { headers });
+					return api
+						.tournaments({ tournamentId: crypto.randomUUID() })
+						.teams.post({} as never, { headers });
 				},
 			],
 			[
 				"POST /players {} vacío",
 				async () => {
 					const { headers } = await adminHeaders();
-					return api.players.post({} as never, { headers });
+					return api
+						.tournaments({ tournamentId: crypto.randomUUID() })
+						.players.post({} as never, { headers });
 				},
 			],
 			[
 				"POST /players birthDate formato inválido",
 				async () => {
 					const { headers } = await adminHeaders();
-					return api.players.post(
-						{ firstName: "A", lastName: "B", birthDate: "not-a-date" } as never,
-						{ headers },
-					);
+					return api
+						.tournaments({ tournamentId: crypto.randomUUID() })
+						.players.post(
+							{
+								firstName: "A",
+								lastName: "B",
+								birthDate: "not-a-date",
+							} as never,
+							{ headers },
+						);
 				},
 			],
 			[
 				"POST /venues {} sin name",
 				async () => {
 					const { headers } = await adminHeaders();
-					return api.venues.post({} as never, { headers });
+					return api
+						.tournaments({ tournamentId: crypto.randomUUID() })
+						.venues.post({} as never, { headers });
 				},
 			],
 			[

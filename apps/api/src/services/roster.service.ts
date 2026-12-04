@@ -11,15 +11,21 @@ import type {
 } from "@sports/schemas";
 import { and, asc, count, eq } from "drizzle-orm";
 import { DomainError } from "./errors";
-import { findPlayerById, redactIdentity } from "./player.service";
+import {
+	canSeePlayerIdentity,
+	findPlayerById,
+	type PlayerViewer,
+	redactIdentity,
+} from "./player.service";
 import { findTeamById } from "./team.service";
 
 export async function listRoster(
 	editionId: string,
 	teamId: string,
-	viewerRole?: string,
+	viewer?: PlayerViewer,
 ) {
-	await assertTeamExists(teamId);
+	const team = await assertTeamExists(teamId);
+	const showIdentity = await canSeePlayerIdentity(viewer, team.tournamentId);
 
 	const where = and(
 		eq(tournamentRosters.editionId, editionId),
@@ -43,7 +49,7 @@ export async function listRoster(
 	return {
 		items: items.map((item) => ({
 			...item,
-			player: redactIdentity(item.player, viewerRole),
+			player: redactIdentity(item.player, showIdentity),
 		})),
 		total: totalRows[0]?.count ?? 0,
 	};
@@ -56,9 +62,10 @@ export async function listRoster(
  */
 export async function listRostersByEdition(
 	editionId: string,
-	viewerRole?: string,
+	viewer?: PlayerViewer,
 ) {
-	await assertEditionExists(editionId);
+	const edition = await assertEditionExists(editionId);
+	const showIdentity = await canSeePlayerIdentity(viewer, edition.tournamentId);
 
 	const where = eq(tournamentRosters.editionId, editionId);
 	const orderBy = [
@@ -81,7 +88,7 @@ export async function listRostersByEdition(
 	return {
 		items: items.map((item) => ({
 			...item,
-			player: redactIdentity(item.player, viewerRole),
+			player: redactIdentity(item.player, showIdentity),
 		})),
 		total: totalRows[0]?.count ?? 0,
 	};
@@ -199,23 +206,28 @@ export async function removePlayerFromRoster(id: string) {
 
 async function assertEditionExists(editionId: string) {
 	const [edition] = await db
-		.select({ id: tournamentEditions.id })
+		.select({
+			id: tournamentEditions.id,
+			tournamentId: tournamentEditions.tournamentId,
+		})
 		.from(tournamentEditions)
 		.where(eq(tournamentEditions.id, editionId))
 		.limit(1);
 
 	if (!edition)
 		throw DomainError.badRequest(`Edition '${editionId}' not found`);
+	return edition;
 }
 
 async function assertTeamExists(teamId: string) {
 	const [team] = await db
-		.select({ id: teams.id })
+		.select({ id: teams.id, tournamentId: teams.tournamentId })
 		.from(teams)
 		.where(eq(teams.id, teamId))
 		.limit(1);
 
 	if (!team) throw DomainError.badRequest(`Team '${teamId}' not found`);
+	return team;
 }
 
 async function assertNoExistingCaptain(editionId: string, teamId: string) {

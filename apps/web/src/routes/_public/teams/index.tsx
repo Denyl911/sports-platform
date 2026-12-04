@@ -15,15 +15,22 @@ import {
 	Users,
 } from "@sports/ui";
 import type { QueryClient } from "@tanstack/react-query";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
+import { TournamentField } from "../../../components/TournamentField";
 import { api } from "../../../lib/api";
 import { normalizeFilterText } from "../../../lib/public-list";
+import {
+	loadPublicTournaments,
+	type PublicTournamentOption,
+	pickTournamentId,
+} from "../../../lib/public-tournament";
 
 export interface TeamsSearch {
 	clubId?: string;
 	category?: string;
+	tournamentId?: string;
 }
 
 /** Los search params se leen por cast y se sanitizan acá (idiom del repo,
@@ -32,6 +39,7 @@ function readSearch(raw: Record<string, unknown>): TeamsSearch {
 	return {
 		clubId: normalizeFilterText(raw.clubId),
 		category: normalizeFilterText(raw.category),
+		tournamentId: normalizeFilterText(raw.tournamentId),
 	};
 }
 
@@ -43,19 +51,31 @@ function queryFilters(search: TeamsSearch) {
 }
 
 export const Route = createFileRoute("/_public/teams/")({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { clubId?: string; category?: string; tournamentId?: string } => ({
+		clubId: normalizeFilterText(search.clubId),
+		category: normalizeFilterText(search.category),
+		tournamentId: normalizeFilterText(search.tournamentId),
+	}),
 	loaderDeps: ({ search }) => readSearch(search as Record<string, unknown>),
 	loader: async ({ context, deps }) => {
 		const qc = (context as { queryClient: QueryClient }).queryClient;
+		const tournaments = await loadPublicTournaments(qc);
+		const tournamentId = pickTournamentId(deps.tournamentId, tournaments);
+		if (!tournamentId) return;
 		const filters = queryFilters(deps);
 		await qc.query({
 			staleTime: "static",
-			queryKey: queryKeys.teams.list(filters),
-			queryFn: () => unwrap(api.teams.get({ query: filters })),
+			queryKey: queryKeys.teams.list(tournamentId, filters),
+			queryFn: () =>
+				unwrap(api.tournaments({ tournamentId }).teams.get({ query: filters })),
 		});
 		await qc.query({
 			staleTime: "static",
-			queryKey: queryKeys.clubs.lists(),
-			queryFn: () => unwrap(api.clubs.get()),
+			queryKey: queryKeys.clubs.list(tournamentId),
+			queryFn: () =>
+				unwrap(api.tournaments({ tournamentId }).clubs.get({ query: {} })),
 		});
 	},
 	head: () => ({
@@ -69,20 +89,33 @@ function TeamsPage() {
 	const search = readSearch(Route.useSearch() as Record<string, unknown>);
 	const filters = queryFilters(search);
 
-	const { data } = useSuspenseQuery({
-		queryKey: queryKeys.teams.list(filters),
-		queryFn: () => unwrap(api.teams.get({ query: filters })),
+	const { data: tournamentsData } = useSuspenseQuery({
+		queryKey: queryKeys.tournaments.list(),
+		queryFn: () => unwrap(api.tournaments.get({ query: {} })),
 	});
-	const { data: clubsData } = useSuspenseQuery({
-		queryKey: queryKeys.clubs.lists(),
-		queryFn: () => unwrap(api.clubs.get()),
+	const tournaments = (tournamentsData as { items: PublicTournamentOption[] })
+		.items;
+	const tournamentId = pickTournamentId(search.tournamentId, tournaments);
+	const { data } = useQuery({
+		queryKey: queryKeys.teams.list(tournamentId, filters),
+		queryFn: () =>
+			unwrap(api.tournaments({ tournamentId }).teams.get({ query: filters })),
+		enabled: !!tournamentId,
+	});
+	const { data: clubsData } = useQuery({
+		queryKey: queryKeys.clubs.list(tournamentId),
+		queryFn: () =>
+			unwrap(api.tournaments({ tournamentId }).clubs.get({ query: {} })),
+		enabled: !!tournamentId,
 	});
 	// Eden entrega unknown (unwrap sin genérico): la API ya validó la
 	// respuesta contra el contrato; acá se nombra con los tipos del esquema.
-	const teamsEnvelope = data as { items: Team[]; total: number };
-	const teams = teamsEnvelope.items;
-	const clubsEnvelope = clubsData as { items: Club[]; total: number };
-	const clubs = clubsEnvelope.items;
+	const teamsEnvelope = data as { items: Team[]; total: number } | undefined;
+	const teams = teamsEnvelope?.items ?? [];
+	const clubsEnvelope = clubsData as
+		| { items: Club[]; total: number }
+		| undefined;
+	const clubs = clubsEnvelope?.items ?? [];
 	const clubName = new Map(clubs.map((c) => [c.id, c.name]));
 
 	const setFilter = (patch: Partial<TeamsSearch>) => {
@@ -112,6 +145,18 @@ function TeamsPage() {
 				text="Equipos"
 				className="demo-title"
 				animateBy="words"
+			/>
+			<TournamentField
+				id="teams-tournament"
+				tournaments={tournaments}
+				value={tournamentId}
+				onChange={(value) =>
+					navigate({
+						to: "/teams",
+						search: { ...search, tournamentId: value },
+					})
+				}
+				className="w-64"
 			/>
 			<div className="flex flex-wrap items-center gap-3">
 				<GlideSelect
