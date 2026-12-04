@@ -193,7 +193,7 @@ function TournamentLandingPage() {
 		)?.name ?? "Deporte";
 	const teams = (
 		teamsData as {
-			items: Array<{ id: string; name: string; category?: string | null }>;
+			items: Array<{ id: string; name: string }>;
 		}
 	).items;
 	const venues = (
@@ -363,9 +363,6 @@ function TournamentLandingPage() {
 										<span className="min-w-0">
 											<span className="block truncate text-sm font-semibold text-foreground">
 												{team.name}
-											</span>
-											<span className="block text-xs text-muted-foreground">
-												{team.category ?? "Sin categoría"}
 											</span>
 										</span>
 										<ArrowRight

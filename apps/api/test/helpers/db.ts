@@ -202,7 +202,6 @@ export async function seedTeam(
 			tournamentId: tenant,
 			clubId: club.id,
 			name: name ?? `Team ${unique()}`,
-			category: "open",
 		})
 		.returning();
 	return team;

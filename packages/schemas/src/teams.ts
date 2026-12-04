@@ -68,7 +68,6 @@ export const playerIdParamsSchema = t.Object({
 // Query params para filtros: /teams?clubId=...&category=...
 export const teamFilterQuerySchema = t.Object({
 	clubId: t.Optional(t.String({ format: "uuid" })),
-	category: t.Optional(t.String({ minLength: 1, maxLength: 50 })),
 	order: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),
 	limit: t.Optional(t.Numeric({ minimum: 1, maximum: 100 })),
 	offset: t.Optional(t.Numeric({ minimum: 0 })),

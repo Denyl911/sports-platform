@@ -30,7 +30,6 @@ describe("teams - GET (pública, paginada y filtros)", () => {
 				tournamentId: teamA.tournamentId,
 				clubId: clubAId,
 				name: "Gamma",
-				category: "U18",
 			})
 			.returning();
 
@@ -52,26 +51,6 @@ describe("teams - GET (pública, paginada y filtros)", () => {
 		expect(byClub.status).toBe(200);
 		if (!byClub.data) throw new Error("no data");
 		expect(byClub.data.items.every((t) => t.clubId === clubAId)).toBe(true);
-
-		const byCategory = await api
-			.tournaments({ tournamentId: teamA.tournamentId })
-			.teams.get({
-				query: { category: "U18" } as never,
-			});
-		expect(byCategory.status).toBe(200);
-		if (!byCategory.data) throw new Error("no data");
-		expect(byCategory.data.items.length).toBe(1);
-		expect(byCategory.data.items[0]?.name).toBe("Gamma");
-
-		// ilike case-insensitive
-		const byCategoryUpper = await api
-			.tournaments({ tournamentId: teamA.tournamentId })
-			.teams.get({
-				query: { category: "u18" } as never,
-			});
-		expect(byCategoryUpper.status).toBe(200);
-		if (!byCategoryUpper.data) throw new Error("no data");
-		expect(byCategoryUpper.data.items.length).toBe(1);
 
 		void teamB;
 		void gamma;
@@ -109,17 +88,16 @@ describe("teams - POST (admin, organizer, super_admin)", () => {
 		await seedMember(tenant, organizer.id, "organizer");
 		const asAdmin = await api
 			.tournaments({ tournamentId: tenant })
-			.teams.post(
-				{ name: "TeamAdmin", category: "open", clubId: club } as never,
-				{ headers: await authHeaders(admin) },
-			);
+			.teams.post({ name: "TeamAdmin", clubId: club } as never, {
+				headers: await authHeaders(admin),
+			});
 		expect(asAdmin.status).toBe(200);
 		expect(asAdmin.data?.name).toBe("TeamAdmin");
 		expect(asAdmin.data?.clubId).toBe(club);
 
 		const asOrganizer = await api
 			.tournaments({ tournamentId: tenant })
-			.teams.post({ name: "TeamOrg", category: "U15" } as never, {
+			.teams.post({ name: "TeamOrg" } as never, {
 				headers: await authHeaders(organizer),
 			});
 		expect(asOrganizer.status).toBe(200);
@@ -127,7 +105,7 @@ describe("teams - POST (admin, organizer, super_admin)", () => {
 
 		const asSuper = await api
 			.tournaments({ tournamentId: tenant })
-			.teams.post({ name: "TeamSuper", category: "open" } as never, {
+			.teams.post({ name: "TeamSuper" } as never, {
 				headers: await authHeaders(superAdmin),
 			});
 		expect(asSuper.status).toBe(200);

@@ -2,6 +2,7 @@ import { getApiErrorMessage, queryKeys, unwrap } from "@sports/api-client";
 import {
 	useAddPlayerToRoster,
 	useAttachMedia,
+	useCreatePlayer,
 	useEntityMedia,
 	usePlayers,
 	useRemovePlayerFromRoster,
@@ -31,10 +32,9 @@ import {
 	useConfirm,
 } from "@sports/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
-import CategoryField from "../../../components/CategoryField";
 import { EntityImageUpload } from "../../../components/EntityImageUpload";
 import { api } from "../../../lib/api";
 
@@ -55,7 +55,6 @@ function AdminTeamDetailPage() {
 				id: string;
 				name: string;
 				clubId: string | null;
-				category?: string | null;
 				tournamentId: string;
 		  }
 		| undefined;
@@ -81,11 +80,9 @@ function AdminTeamDetailPage() {
 				| undefined
 		)?.items[0]?.media.publicUrl;
 	const [name, setName] = React.useState("");
-	const [category, setCategory] = React.useState("open");
 	React.useEffect(() => {
 		if (team) {
 			setName(team.name);
-			setCategory(team.category ?? "open");
 		}
 	}, [team]);
 	if (isPending) return <Skeleton className="h-64 rounded-xl" />;
@@ -102,7 +99,7 @@ function AdminTeamDetailPage() {
 		try {
 			await update.mutateAsync({
 				id: teamId,
-				body: { name, category },
+				body: { name },
 			});
 			toast.success("Equipo guardado");
 		} catch (err) {
@@ -148,14 +145,6 @@ function AdminTeamDetailPage() {
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							required
-						/>
-					</div>
-					<div>
-						<Label>Categoría</Label>
-						<CategoryField
-							id="team-category"
-							value={category}
-							onChange={setCategory}
 						/>
 					</div>
 					<Button type="submit" icon={Save} disabled={update.isPending}>
@@ -209,6 +198,7 @@ function RosterCard({
 				<RosterSection
 					editionId={editionId}
 					teamId={teamId}
+					tournamentId={tournamentId}
 					players={players}
 				/>
 			)}
@@ -219,17 +209,25 @@ function RosterCard({
 function RosterSection({
 	editionId,
 	teamId,
+	tournamentId,
 	players,
 }: {
 	editionId: string;
 	teamId: string;
+	tournamentId: string;
 	players: Array<{ id: string; firstName: string; lastName: string }>;
 }) {
 	const { data: rosterData, isPending } = useRoster(api, editionId, teamId);
 	const addPlayer = useAddPlayerToRoster(api);
+	const createPlayer = useCreatePlayer(api);
 	const removePlayer = useRemovePlayerFromRoster(api);
 	const confirm = useConfirm();
 	const [playerId, setPlayerId] = React.useState("");
+	const [newPlayer, setNewPlayer] = React.useState({
+		firstName: "",
+		lastName: "",
+		idCardNumber: "",
+	});
 
 	const roster =
 		(
@@ -276,6 +274,35 @@ function RosterSection({
 		}
 	};
 
+	const onCreateAndAdd = async (e: React.SyntheticEvent) => {
+		e.preventDefault();
+		const firstName = newPlayer.firstName.trim();
+		const lastName = newPlayer.lastName.trim();
+		if (!firstName || !lastName) {
+			toast.error("Nombre y apellido son obligatorios");
+			return;
+		}
+		try {
+			const created = (await createPlayer.mutateAsync({
+				tournamentId,
+				firstName,
+				lastName,
+				idCardNumber: newPlayer.idCardNumber.trim() || null,
+			})) as { id?: string } | undefined;
+			if (created?.id) {
+				await addPlayer.mutateAsync({
+					editionId,
+					teamId,
+					body: { playerId: created.id },
+				});
+			}
+			setNewPlayer({ firstName: "", lastName: "", idCardNumber: "" });
+			toast.success("Jugador creado y añadido");
+		} catch (err) {
+			toast.error("No se pudo crear el jugador", getApiErrorMessage(err));
+		}
+	};
+
 	const onRemovePlayer = async (rosterId: string, playerName: string) => {
 		const ok = await confirm({
 			title: "Quitar jugador",
@@ -297,17 +324,61 @@ function RosterSection({
 
 	return (
 		<div className="space-y-3">
-			{players.length === 0 ? (
-				<p className="text-sm text-muted-foreground">
-					No hay jugadores en el catálogo todavía. Créalos en{" "}
-					<Link to="/admin/players" className="font-semibold">
-						Jugadores
-					</Link>{" "}
-					para armar la plantilla.
+			<form
+				onSubmit={onCreateAndAdd}
+				className="rounded-xl border border-border bg-background/50 p-3"
+			>
+				<p className="m-0 text-sm font-semibold text-foreground">
+					Crear jugador y sumarlo al plantel
 				</p>
-			) : availablePlayers.length === 0 ? (
+				<div className="mt-2 flex flex-wrap items-end gap-2">
+					<Input
+						value={newPlayer.firstName}
+						onChange={(e) =>
+							setNewPlayer((p) => ({ ...p, firstName: e.target.value }))
+						}
+						placeholder="Nombre"
+						aria-label="Nombre del jugador nuevo"
+						className="w-36"
+					/>
+					<Input
+						value={newPlayer.lastName}
+						onChange={(e) =>
+							setNewPlayer((p) => ({ ...p, lastName: e.target.value }))
+						}
+						placeholder="Apellido"
+						aria-label="Apellido del jugador nuevo"
+						className="w-36"
+					/>
+					<Input
+						value={newPlayer.idCardNumber}
+						onChange={(e) =>
+							setNewPlayer((p) => ({ ...p, idCardNumber: e.target.value }))
+						}
+						placeholder="DNI (opcional)"
+						aria-label="DNI del jugador nuevo"
+						className="w-36"
+					/>
+					<Button
+						type="submit"
+						size="sm"
+						icon={Plus}
+						disabled={
+							createPlayer.isPending ||
+							addPlayer.isPending ||
+							!newPlayer.firstName.trim() ||
+							!newPlayer.lastName.trim()
+						}
+					>
+						Crear y añadir
+					</Button>
+				</div>
+			</form>
+			{availablePlayers.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
-					Todos los jugadores del catálogo ya están en esta plantilla.
+					{players.length === 0
+						? "El catálogo del torneo aún no tiene jugadores; creá el primero arriba."
+						: "Todos los jugadores del catálogo ya están en esta plantilla."}
 				</p>
 			) : (
 				<form onSubmit={onAdd} className="flex flex-wrap gap-3">

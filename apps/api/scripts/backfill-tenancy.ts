@@ -134,8 +134,8 @@ async function main() {
 			await tx`update teams set tournament_id = ${primary} where id = ${team.id}`;
 			for (const tenant of extras) {
 				const [copy] = await tx`
-					insert into teams (tournament_id, club_id, name, category)
-					select ${tenant}, club_id, name, category from teams where id = ${team.id}
+					insert into teams (tournament_id, club_id, name)
+					select ${tenant}, club_id, name from teams where id = ${team.id}
 					returning id
 				`;
 				teamCopies += 1;

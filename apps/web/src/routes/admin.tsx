@@ -1,7 +1,9 @@
 import { DECORATIVE, ExternalLink, Gauge, Trophy } from "@sports/ui";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { AdminAccountCard, AdminAccountMenu } from "../components/AdminAccount";
 import { AdminMobileNav, AdminSidebar } from "../components/admin-nav";
 import {
+	ActiveStageSelect,
 	ActiveTournamentSelect,
 	AdminTournamentProvider,
 } from "../components/admin-tournament";
@@ -44,8 +46,9 @@ function AdminLayout() {
 								</span>
 							</span>
 						</Link>
-						<div className="mb-3 px-1">
+						<div className="mb-3 space-y-2 px-1">
 							<ActiveTournamentSelect className="w-full" />
+							<ActiveStageSelect className="w-full" />
 						</div>
 						<div className="min-h-0 flex-1 overflow-y-auto pr-1">
 							<AdminSidebar />
@@ -58,6 +61,7 @@ function AdminLayout() {
 								<ExternalLink {...DECORATIVE} className="size-4" />
 								Ver sitio
 							</Link>
+							<AdminAccountCard />
 						</div>
 					</aside>
 
@@ -75,11 +79,15 @@ function AdminLayout() {
 									Panel
 								</span>
 							</Link>
-							<ActiveTournamentSelect className="max-w-44 lg:hidden" />
+							<ActiveTournamentSelect className="max-w-40 lg:hidden" />
+							<ActiveStageSelect className="max-w-40 lg:hidden" />
 							<p className="hidden text-sm font-semibold text-muted-foreground lg:block">
 								Administración
 							</p>
 							<div className="ml-auto flex items-center gap-1.5">
+								<div className="lg:hidden">
+									<AdminAccountMenu />
+								</div>
 								<Link
 									to="/"
 									className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"

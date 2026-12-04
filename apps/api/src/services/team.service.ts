@@ -9,18 +9,20 @@ import type {
 	UpdateClub,
 	UpdateTeam,
 } from "@sports/schemas";
-import { and, asc, count, desc, eq, ilike, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import { DomainError } from "./errors";
 
 // ==========================================
 // Clubes
 // ==========================================
 
-export async function listClubs(filter: ClubFilterQuery) {
+export async function listClubs(filter: ClubFilterQuery, tournamentId: string) {
+	const where = eq(clubs.tournamentId, tournamentId);
 	// El orden natural es el nombre; `order` lo invierte y el id desempata.
 	let itemsQuery = db
 		.select()
 		.from(clubs)
+		.where(where)
 		.$dynamic()
 		.orderBy(
 			filter.order === "desc" ? desc(clubs.name) : asc(clubs.name),
@@ -32,7 +34,7 @@ export async function listClubs(filter: ClubFilterQuery) {
 
 	const [items, totalRows] = await Promise.all([
 		itemsQuery,
-		db.select({ count: count() }).from(clubs),
+		db.select({ count: count() }).from(clubs).where(where),
 	]);
 
 	return { items, total: totalRows[0]?.count ?? 0 };
@@ -120,7 +122,6 @@ export async function deleteClub(id: string) {
 export async function listTeams(filter: TeamFilterQuery, tournamentId: string) {
 	const conditions = [eq(teams.tournamentId, tournamentId)];
 	if (filter.clubId) conditions.push(eq(teams.clubId, filter.clubId));
-	if (filter.category) conditions.push(ilike(teams.category, filter.category));
 	const where = and(...conditions);
 
 	// El orden natural es el nombre; `order` lo invierte y el id desempata.

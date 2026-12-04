@@ -15,7 +15,7 @@ import * as React from "react";
 // este módulo es seguro en SSR. MapLibre ordena [lng, lat]; el dominio guarda
 // lat/lng por separado.
 
-const DEFAULT_CENTER: [number, number] = [-58.3816, -34.6037]; // Buenos Aires
+const DEFAULT_CENTER: [number, number] = [-99.1332, 19.4326]; // Ciudad de México
 
 /** El clic en el mapa elige la ubicación. Vive en un hijo porque `useMap`
  * necesita el contexto que `Map` provee. */
@@ -81,7 +81,7 @@ export function VenueMap({
 		>
 			<MapView
 				center={center}
-				zoom={located ? 15 : 10}
+				zoom={located ? 15 : 5}
 				className="h-full w-full"
 			>
 				<MapControls />

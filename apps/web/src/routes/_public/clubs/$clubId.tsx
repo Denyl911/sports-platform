@@ -1,12 +1,5 @@
 import { queryKeys, unwrap } from "@sports/api-client";
-import {
-	Badge,
-	Card,
-	CardHeader,
-	CardTitle,
-	DECORATIVE,
-	Users,
-} from "@sports/ui";
+import { Card, CardHeader, CardTitle, DECORATIVE, Users } from "@sports/ui";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { api } from "../../../lib/api";
@@ -80,7 +73,6 @@ function ClubDetailPage() {
 						items: Array<{
 							id: string;
 							name: string;
-							category?: string | null;
 						}>;
 						total: number;
 				  }
@@ -118,11 +110,6 @@ function ClubDetailPage() {
 								<CardHeader className="p-0">
 									<CardTitle className="text-base">{t.name}</CardTitle>
 								</CardHeader>
-								{t.category && (
-									<div className="mt-2">
-										<Badge>{t.category}</Badge>
-									</div>
-								)}
 							</Card>
 						</Link>
 					))}

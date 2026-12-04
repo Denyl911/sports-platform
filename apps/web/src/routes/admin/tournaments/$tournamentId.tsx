@@ -75,7 +75,13 @@ function AdminTournamentDetailPage() {
 	const deleteEdition = useDeleteEdition(api);
 
 	const t = tournamentData as
-		| { id: string; name: string; sportId: string; description?: string | null }
+		| {
+				id: string;
+				slug: string;
+				name: string;
+				sportId: string;
+				description?: string | null;
+		  }
 		| undefined;
 	const editions =
 		(
@@ -206,6 +212,32 @@ function AdminTournamentDetailPage() {
 				]}
 			/>
 			<AdminFlowSteps current="edition" tournamentId={tournamentId} />
+			<div className="flex flex-wrap items-center gap-2">
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() =>
+						void navigator.clipboard
+							.writeText(`${window.location.origin}/t/${t.slug}`)
+							.then(() => toast.success("Link copiado", "Landing del torneo"))
+					}
+				>
+					Copiar landing
+				</Button>
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() =>
+						void navigator.clipboard
+							.writeText(
+								`${window.location.origin}/matches?tournamentId=${tournamentId}`,
+							)
+							.then(() => toast.success("Link copiado", "Fixture del torneo"))
+					}
+				>
+					Copiar fixture
+				</Button>
+			</div>
 			{editions.length === 0 ? (
 				<AdminNextStep
 					icon={CalendarDays}
@@ -295,24 +327,6 @@ function AdminTournamentDetailPage() {
 								value={eCategory}
 								onChange={setECategory}
 							/>
-						</Field>
-						<Field label="Estado" htmlFor="edition-status" className="w-44">
-							<Select
-								id="edition-status"
-								value={eStatus}
-								onChange={(e) => setEStatus(e.target.value as EditionStatus)}
-							>
-								{(
-									Object.entries(EDITION_STATUS) as [
-										EditionStatus,
-										(typeof EDITION_STATUS)[EditionStatus],
-									][]
-								).map(([value, { label }]) => (
-									<option key={value} value={value}>
-										{label}
-									</option>
-								))}
-							</Select>
 						</Field>
 					</div>
 					<div className="flex flex-wrap items-start gap-3">

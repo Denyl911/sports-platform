@@ -204,7 +204,6 @@ describe("catalog - clubs (CRUD, unique, RBAC)", () => {
 			tournamentId: club.tournamentId,
 			clubId: club.id,
 			name: `Team ${Date.now()}`,
-			category: "open",
 		});
 
 		const delOkWithTeam = await api

@@ -7,7 +7,6 @@ import {
 	useTeams,
 } from "@sports/api-client/hooks";
 import {
-	Badge,
 	Button,
 	Card,
 	CardHeader,
@@ -30,7 +29,6 @@ import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
 import { useActiveTournament } from "../../../components/admin-tournament";
 import { AdminPanel } from "../../../components/admin-ui";
-import CategoryField from "../../../components/CategoryField";
 import {
 	EntityImageUpload,
 	type UploadedImage,
@@ -40,7 +38,6 @@ import {
 	adminListFilters,
 } from "../../../lib/admin-list";
 import { api } from "../../../lib/api";
-import { CATEGORIES } from "../../../lib/categories";
 
 export const Route = createFileRoute("/admin/teams/")({
 	component: AdminTeamsPage,
@@ -81,7 +78,6 @@ function AdminTeamsPage() {
 					id: string;
 					name: string;
 					clubId: string | null;
-					category?: string | null;
 				}>;
 				total: number;
 		  }
@@ -103,7 +99,6 @@ function AdminTeamsPage() {
 		)?.items ?? [];
 	const [name, setName] = React.useState("");
 	const [clubId, setClubId] = React.useState("");
-	const [category, setCategory] = React.useState("open");
 	const [nameError, setNameError] = React.useState<string | null>(null);
 
 	const tenantClubs = clubs.filter(
@@ -121,7 +116,6 @@ function AdminTeamsPage() {
 				name,
 				tournamentId,
 				clubId: clubId || undefined,
-				category,
 			})) as { id?: string } | undefined;
 			if (created?.id && crest) {
 				await attach.mutateAsync({
@@ -199,19 +193,6 @@ function AdminTeamsPage() {
 							]}
 							placeholder="Buscar club…"
 							ariaLabel="Club"
-						/>
-					</div>
-					<div className="w-48">
-						<label
-							htmlFor="team-category"
-							className="block text-sm font-semibold leading-none text-foreground"
-						>
-							Categoría
-						</label>
-						<CategoryField
-							id="team-category"
-							value={category}
-							onChange={setCategory}
 						/>
 					</div>
 					<EntityImageUpload
@@ -300,10 +281,6 @@ function AdminTeamsPage() {
 										{t.name}
 									</CardTitle>
 								</CardHeader>
-								<Badge variant="outline">
-									{CATEGORIES[t.category as keyof typeof CATEGORIES]?.label ??
-										t.category}
-								</Badge>
 							</Link>
 							<Button
 								variant="destructive"

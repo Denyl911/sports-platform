@@ -19,14 +19,12 @@ export const teams = pgTable(
 			onDelete: "set null",
 		}),
 		name: varchar("name", { length: 100 }).notNull(),
-		category: varchar("category", { length: 50 }),
 	},
 	(t) => [
 		// Índices de consulta
 		index("teams_club_id_idx").on(t.clubId),
 		uniqueIndex("teams_tournament_name_unique").on(t.tournamentId, t.name),
 		uniqueIndex("teams_tournament_id_unique").on(t.tournamentId, t.id),
-		index("teams_category_idx").on(t.category),
 		check("team_name_not_empty", sql`length(trim(${t.name})) > 0`),
 	],
 );

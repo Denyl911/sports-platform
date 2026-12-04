@@ -15,7 +15,6 @@ import {
 	EditDialog,
 	Field,
 	Input,
-	JellyRadio,
 	Label,
 	Layers,
 	Plus,
@@ -34,44 +33,16 @@ import {
 import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
 import { AdminNextStep } from "../../../components/AdminNextStep";
 import { AdminPanel } from "../../../components/admin-ui";
+import { SortableStageList } from "../../../components/SortableStageList";
 import {
-	SortableStageList,
-	StageTypeLabels,
-} from "../../../components/SortableStageList";
+	type StageType,
+	StageTypePicker,
+} from "../../../components/StageTypePicker";
 import { api } from "../../../lib/api";
 
 export const Route = createFileRoute("/admin/editions/$editionId")({
 	component: AdminEditionDetailPage,
 });
-
-type StageType =
-	| "round_robin"
-	| "single_elimination"
-	| "double_elimination"
-	| "swiss"
-	| "manual";
-
-/** El enum de la API, con la palabra del dominio para elegirlo. */
-const STAGE_TYPES: Array<[StageType, string]> = [
-	["round_robin", "Liguilla (todos contra todos)"],
-	["single_elimination", "Eliminación directa"],
-	["double_elimination", "Doble eliminación"],
-	["swiss", "Suizo"],
-	["manual", "Manual"],
-];
-
-const STAGE_TYPE_DESCRIPTIONS: Record<StageType, string> = {
-	round_robin:
-		"Cada equipo juega contra todos los demás una o más veces. Clasificación por puntos.",
-	single_elimination:
-		"Un solo partido elimina al perdedor. El ganador avanza a la siguiente ronda.",
-	double_elimination:
-		"Un equipo necesita perder dos veces para ser eliminado. Más justo pero más largo.",
-	swiss:
-		"Los emparejanientos se hacen según resultados previos. Todos juegan todas las rondas.",
-	manual:
-		"El orden de los partidos lo define el organizador. Sin estructura automática.",
-};
 
 function AdminEditionDetailPage() {
 	const { editionId } = Route.useParams();
@@ -222,19 +193,7 @@ function AdminEditionDetailPage() {
 							required
 						/>
 					</Field>
-					<Field label="Tipo" htmlFor="stage-type" className="w-full sm:w-auto">
-						<JellyRadio
-							id="stage-type"
-							items={STAGE_TYPES.map(([value, label]) => ({
-								value,
-								label,
-							}))}
-							value={stageType}
-							onChange={(value) => setStageType(value as StageType)}
-							size="sm"
-							ariaLabel="Tipo de etapa"
-						/>
-					</Field>
+					<StageTypePicker value={stageType} onChange={setStageType} />
 					<Button
 						type="submit"
 						icon={Plus}
@@ -244,25 +203,6 @@ function AdminEditionDetailPage() {
 						{createStage.isPending ? "Creando…" : "Crear etapa"}
 					</Button>
 				</form>
-				<div className="mt-4 rounded-xl border border-border bg-accent p-3">
-					<h4 className="text-sm font-bold text-foreground">Tipos de fase</h4>
-					<div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{(
-							Object.entries(StageTypeLabels) as Array<
-								[keyof typeof StageTypeLabels, string]
-							>
-						).map(([key, label]) => (
-							<div key={key} className="rounded-lg bg-card p-2.5">
-								<span className="text-xs font-bold text-foreground">
-									{label}
-								</span>
-								<p className="mt-0.5 text-xs text-muted-foreground">
-									{STAGE_TYPE_DESCRIPTIONS[key]}
-								</p>
-							</div>
-						))}
-					</div>
-				</div>
 				{stagesPending ? (
 					<div className="mt-4">
 						<Skeleton className="h-24 rounded-xl" />
@@ -363,21 +303,7 @@ function StageEditDialog({
 					/>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
-					<div>
-						<span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
-							Tipo
-						</span>
-						<JellyRadio
-							items={STAGE_TYPES.map(([value, label]) => ({
-								value,
-								label,
-							}))}
-							value={stageType}
-							onChange={(value) => setStageType(value as StageType)}
-							size="sm"
-							ariaLabel="Tipo de etapa"
-						/>
-					</div>
+					<StageTypePicker value={stageType} onChange={setStageType} />
 				</div>
 			</form>
 		</EditDialog>

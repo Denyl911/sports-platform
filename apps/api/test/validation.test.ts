@@ -205,13 +205,6 @@ describe("validation - P3 transversal (uuid, limit, bodies)", () => {
 					}),
 			],
 			[
-				"GET /teams?category 51 chars",
-				() =>
-					api.tournaments({ tournamentId: crypto.randomUUID() }).teams.get({
-						query: { category: "a".repeat(51) as never } as never,
-					}),
-			],
-			[
 				"GET /teams?clubId=not-uuid",
 				() =>
 					api

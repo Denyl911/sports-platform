@@ -225,7 +225,6 @@ function TeamDetailPage() {
 						<Building2 {...DECORATIVE} className="size-3.5" />
 						{team.clubId ? (club?.name ?? "Club") : "Sin club"}
 					</Badge>
-					{team.category && <Badge>{team.category}</Badge>}
 				</div>
 			</div>
 

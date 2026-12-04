@@ -1,7 +1,6 @@
 import type * as React from "react";
 import { cn } from "../../lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Badge } from "../ui/badge";
 import { Building2, DECORATIVE } from "../ui/icon";
 
 export interface TeamBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -10,16 +9,13 @@ export interface TeamBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 		name: string;
 		logo?: string | null;
 		clubName?: string | null;
-		category?: string | null;
 	};
 	size?: "sm" | "md" | "lg";
-	showCategory?: boolean;
 }
 
 export function TeamBadge({
 	team,
 	size = "md",
-	showCategory,
 	className,
 	...props
 }: TeamBadgeProps) {
@@ -39,18 +35,13 @@ export function TeamBadge({
 				<div className="truncate text-sm font-bold leading-none text-foreground">
 					{team.name}
 				</div>
-				{(team.clubName || showCategory) && (
+				{team.clubName && (
 					<div className="flex items-center gap-1 text-xs text-muted-foreground">
 						{team.clubName && (
 							<>
 								<Building2 {...DECORATIVE} className="size-3.5 shrink-0" />
 								<span className="truncate">{team.clubName}</span>
 							</>
-						)}
-						{team.category && showCategory && (
-							<Badge variant="outline" className="h-4 px-1 py-0 text-[10px]">
-								{team.category}
-							</Badge>
 						)}
 					</div>
 				)}

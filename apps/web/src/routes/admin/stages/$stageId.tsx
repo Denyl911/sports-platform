@@ -31,13 +31,14 @@ import {
 	Label,
 	Layers,
 	Plus,
-	RubberSegment,
 	Save,
 	Select,
 	Skeleton,
 	Sparkles,
+	Swords,
 	Table2,
 	Trash2,
+	Trophy,
 	toast,
 	Users,
 	useConfirm,
@@ -77,6 +78,62 @@ const STAGE_TABS = [
 ] as const;
 
 type StageTab = (typeof STAGE_TABS)[number]["id"];
+
+const TAB_ICONS: Record<StageTab, typeof Users> = {
+	invite: Plus,
+	teams: Users,
+	groups: Table2,
+	advance: Trophy,
+	fixture: Swords,
+};
+
+function StageSectionTabs({
+	tabs,
+	value,
+	onChange,
+	counts,
+}: {
+	tabs: ReadonlyArray<{ id: StageTab; label: string }>;
+	value: StageTab;
+	onChange: (tab: StageTab) => void;
+	counts: Partial<Record<StageTab, number>>;
+}) {
+	return (
+		<div
+			role="tablist"
+			aria-label="Secciones de la etapa"
+			className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+		>
+			{tabs.map((tab) => {
+				const Icon = TAB_ICONS[tab.id];
+				const active = tab.id === value;
+				const count = counts[tab.id];
+				return (
+					<button
+						key={tab.id}
+						type="button"
+						role="tab"
+						aria-selected={active}
+						onClick={() => onChange(tab.id)}
+						className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
+							active
+								? "border-primary/40 bg-primary/10 text-foreground"
+								: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
+						}`}
+					>
+						<Icon className="size-4" aria-hidden />
+						{tab.label}
+						{count != null && (
+							<span className="rounded-full bg-background/70 px-1.5 text-[11px] font-bold tabular-nums">
+								{count}
+							</span>
+						)}
+					</button>
+				);
+			})}
+		</div>
+	);
+}
 
 /** Un tab inválido en la URL se ignora, no rompe (idiom cast + normalizador). */
 function readStageTab(raw: unknown): StageTab | undefined {
@@ -169,7 +226,7 @@ function AdminStageDetailPage() {
 				: "match";
 	// Sin ?tab=, la página abre en la sección que el estado pide.
 	const defaultTab: StageTab =
-		registrations.length === 0
+		registrations.length < 2
 			? "teams"
 			: groups.length === 0
 				? "groups"
@@ -494,20 +551,14 @@ function AdminStageDetailPage() {
 						desde la ficha del partido.
 					</p>
 				)}
-				<RubberSegment
-					items={visibleTabs.map((tab) => ({
-						value: tab.id,
-						label: tab.label,
-					}))}
+				<StageSectionTabs
+					tabs={visibleTabs}
 					value={effectiveTab}
-					onChange={(value) => setTab(value as StageTab)}
-					size="sm"
-					trackColor="var(--muted)"
-					thumbColor="var(--card)"
-					textColor="var(--muted-foreground)"
-					activeTextColor="var(--foreground)"
-					aria-label="Secciones de la etapa"
-					className="w-max min-w-full"
+					onChange={setTab}
+					counts={{
+						teams: registrations.length,
+						groups: groups.length,
+					}}
 				/>
 			</div>
 			{effectiveTab === "invite" && (
