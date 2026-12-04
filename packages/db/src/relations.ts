@@ -26,6 +26,7 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		editions: r.many.tournamentEditions(),
 		members: r.many.tournamentMembers(),
+		registrations: r.many.tournamentRegistrations(),
 	},
 
 	tournamentEditions: {
@@ -35,6 +36,7 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		stages: r.many.tournamentStages(),
 		rosters: r.many.tournamentRosters(),
+		registrations: r.many.tournamentRegistrations(),
 	},
 
 	tournamentStages: {
@@ -45,6 +47,7 @@ export const relations = defineRelations(schema, (r) => ({
 		groups: r.many.stageGroups(),
 		registrations: r.many.stageTeamRegistrations(),
 		matches: r.many.matches(),
+		tournamentRegistrations: r.many.tournamentRegistrations(),
 	},
 
 	stageGroups: {
@@ -67,6 +70,7 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.clubs.id,
 		}),
 		registrations: r.many.stageTeamRegistrations(),
+		tournamentRegistrations: r.many.tournamentRegistrations(),
 		rosters: r.many.tournamentRosters(),
 		standings: r.many.stageStandings(),
 		homeMatches: r.many.matches({
@@ -111,6 +115,25 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		team: r.one.teams({
 			from: r.stageTeamRegistrations.teamId,
+			to: r.teams.id,
+		}),
+	},
+
+	tournamentRegistrations: {
+		tournament: r.one.tournaments({
+			from: r.tournamentRegistrations.tournamentId,
+			to: r.tournaments.id,
+		}),
+		edition: r.one.tournamentEditions({
+			from: r.tournamentRegistrations.editionId,
+			to: r.tournamentEditions.id,
+		}),
+		stage: r.one.tournamentStages({
+			from: r.tournamentRegistrations.stageId,
+			to: r.tournamentStages.id,
+		}),
+		team: r.one.teams({
+			from: r.tournamentRegistrations.teamId,
 			to: r.teams.id,
 		}),
 	},

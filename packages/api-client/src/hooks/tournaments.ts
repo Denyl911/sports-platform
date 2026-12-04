@@ -117,13 +117,13 @@ export function useGroupsByStage(
 export function useCreateTournament(
 	client: ApiClient,
 	options?: Omit<
-		UseMutationOptions<unknown, Error, InsertTournament>,
+		UseMutationOptions<unknown, Error, Omit<InsertTournament, "slug">>,
 		"mutationFn"
 	>,
 ) {
 	const qc = useQueryClient();
 	return useMutation({
-		mutationFn: (body: InsertTournament) =>
+		mutationFn: (body: Omit<InsertTournament, "slug">) =>
 			unwrap(client.tournaments.post(body)),
 		...((options as unknown as object) ?? ({} as object)),
 		onSuccess: (data, variables, onMutateResult, context) => {

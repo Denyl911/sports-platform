@@ -138,7 +138,7 @@ export const playersRoutes = new Elysia({
 	.patch("/:id", async ({ params, body }) => updatePlayer(params.id, body), {
 		auth: true,
 		params: playerIdParamsSchema,
-		body: updatePlayerSchema,
+		body: t.Omit(updatePlayerSchema, ["tournamentId"]),
 		response: {
 			200: selectPlayerSchema,
 			400: errorMessageSchema,

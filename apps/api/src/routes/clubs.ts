@@ -68,7 +68,7 @@ export const clubsRoutes = new Elysia({ prefix: "/clubs", tags: ["Clubs"] })
 	.patch("/:id", async ({ params, body }) => updateClub(params.id, body), {
 		auth: true,
 		params: clubIdParamsSchema,
-		body: updateClubSchema,
+		body: t.Omit(updateClubSchema, ["tournamentId"]),
 		response: {
 			200: selectClubSchema,
 			400: errorMessageSchema,

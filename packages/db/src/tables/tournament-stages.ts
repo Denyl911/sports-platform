@@ -34,6 +34,7 @@ export const tournamentStages = pgTable(
 		advancementRules: jsonb("advancement_rules").default({}).notNull(),
 	},
 	(t) => [
+		uniqueIndex("tournament_stages_edition_id_unique").on(t.editionId, t.id),
 		// Una etapa no puede repetir sequence_order dentro de la misma edición
 		uniqueIndex("stage_sequence_unique").on(t.editionId, t.sequenceOrder),
 		check("sequence_order_positive", sql`${t.sequenceOrder} > 0`),

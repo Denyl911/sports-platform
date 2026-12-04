@@ -62,7 +62,7 @@ export const venuesRoutes = new Elysia({ prefix: "/venues", tags: ["Venues"] })
 	.patch("/:id", async ({ params, body }) => updateVenue(params.id, body), {
 		auth: true,
 		params: venueIdParamsSchema,
-		body: updateVenueSchema,
+		body: t.Omit(updateVenueSchema, ["tournamentId"]),
 		response: {
 			200: selectVenueSchema,
 			400: errorMessageSchema,

@@ -136,7 +136,10 @@ describe("query budgets", () => {
 		const venue = await seedVenue();
 		const [club] = await db
 			.insert(clubs)
-			.values({ name: `Budget ${Date.now()}` })
+			.values({
+				tournamentId: tournament.id,
+				name: `Budget ${Date.now()}`,
+			})
 			.returning();
 
 		// Medido en el commit que agregó las filas (queryLedger con la fila

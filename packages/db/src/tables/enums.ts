@@ -44,3 +44,11 @@ export const userRoleEnum = pgEnum("user_role", [
 	"statistician",
 	"viewer_staff",
 ]);
+
+export const registrationStatusEnum = pgEnum("registration_status", [
+	"draft",
+	"submitted",
+	"changes_requested",
+	"validated",
+	"rejected",
+]);

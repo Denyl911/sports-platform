@@ -11,6 +11,7 @@ import {
 	teams,
 	tournamentEditions,
 	tournamentMembers,
+	tournamentRegistrations,
 	tournamentRosters,
 	tournamentStages,
 	tournaments,
@@ -38,8 +39,12 @@ export async function resetDb() {
 		tournamentRosters,
 		matches,
 		stageStandings,
+		tournamentRegistrations,
 	});
+	currentTournamentId = null;
 }
+
+let currentTournamentId: string | null = null;
 
 let counter = 0;
 const unique = () => `${Date.now().toString(36)}-${++counter}`;
@@ -93,9 +98,19 @@ export async function seedTournament(sportId?: string) {
 		.values({
 			sportId: sport,
 			name: `Tournament ${unique()}`,
+			slug: `tournament-${unique()}`,
 		})
 		.returning();
+	currentTournamentId = tournament.id;
 	return tournament;
+}
+
+/** Tenant implícito de los helpers de catálogo: el último torneo sembrado. */
+async function resolveTenant(tournamentId?: string): Promise<string> {
+	if (tournamentId) return tournamentId;
+	if (currentTournamentId) return currentTournamentId;
+	const tournament = await seedTournament();
+	return tournament.id;
 }
 
 export async function seedEdition(
@@ -163,14 +178,19 @@ export async function seedGroup(stageId: string) {
 	return group;
 }
 
-export async function seedTeam(name?: string): Promise<TeamRow> {
+export async function seedTeam(
+	name?: string,
+	tournamentId?: string,
+): Promise<TeamRow> {
+	const tenant = await resolveTenant(tournamentId);
 	const [club] = await db
 		.insert(clubs)
-		.values({ name: `Club ${unique()}` })
+		.values({ tournamentId: tenant, name: `Club ${unique()}` })
 		.returning();
 	const [team] = await db
 		.insert(teams)
 		.values({
+			tournamentId: tenant,
 			clubId: club.id,
 			name: name ?? `Team ${unique()}`,
 			category: "open",
@@ -248,11 +268,14 @@ export async function seedPlayer(
 		lastName: string;
 		birthDate: string | null;
 		idCardNumber: string | null;
+		tournamentId: string;
 	}> = {},
 ) {
+	const tenant = await resolveTenant(overrides.tournamentId);
 	const [player] = await db
 		.insert(players)
 		.values({
+			tournamentId: tenant,
 			firstName: overrides.firstName ?? `First${unique()}`,
 			lastName: overrides.lastName ?? `Last${unique()}`,
 			birthDate: overrides.birthDate ?? null,
@@ -267,11 +290,14 @@ export async function seedVenue(
 		name: string;
 		address: string;
 		fieldCount: number;
+		tournamentId: string;
 	}> = {},
 ) {
+	const tenant = await resolveTenant(overrides.tournamentId);
 	const [venue] = await db
 		.insert(venues)
 		.values({
+			tournamentId: tenant,
 			name: overrides.name ?? `Venue ${unique()}`,
 			address: overrides.address ?? null,
 			fieldCount: overrides.fieldCount ?? 1,

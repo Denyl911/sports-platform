@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { app } from "../src/app";
 import { authHeaders } from "./helpers/auth";
-import { resetDb, seedUser } from "./helpers/db";
+import { resetDb, seedTournament, seedUser } from "./helpers/db";
 
 /**
  * The error contract, walked through the real app (the dynamic half of
@@ -49,6 +49,7 @@ describe("error contract", () => {
 		const plainUser = await seedUser({ role: "viewer_staff" });
 		const plainHeaders = await authHeaders(plainUser);
 		await seedUser({ role: "admin" });
+		const tournament = await seedTournament();
 
 		const rows: Row[] = [
 			{
@@ -59,7 +60,10 @@ describe("error contract", () => {
 						new Request("http://localhost/clubs", {
 							method: "POST",
 							headers: { "content-type": "application/json" },
-							body: JSON.stringify({ name: "Club X" }),
+							body: JSON.stringify({
+								name: "Club X",
+								tournamentId: tournament.id,
+							}),
 						}),
 					),
 			},
@@ -71,7 +75,10 @@ describe("error contract", () => {
 						new Request("http://localhost/clubs", {
 							method: "POST",
 							headers: { ...headers, "content-type": "application/json" },
-							body: JSON.stringify({ name: "Club X" }),
+							body: JSON.stringify({
+								name: "Club X",
+								tournamentId: tournament.id,
+							}),
 						}),
 					),
 			},
@@ -113,14 +120,16 @@ describe("error contract", () => {
 	it("duplicate club names arrive as the declared 409", async () => {
 		const admin = await seedUser({ role: "admin" });
 		const headers = await authHeaders(admin);
+		const tournament = await seedTournament();
 		// one name, two posts: the same ms cannot be trusted to repeat
 		const name = `Club ${Date.now()}`;
+		const body = JSON.stringify({ name, tournamentId: tournament.id });
 
 		const first = await app.handle(
 			new Request("http://localhost/clubs", {
 				method: "POST",
 				headers: { ...headers, "content-type": "application/json" },
-				body: JSON.stringify({ name }),
+				body,
 			}),
 		);
 		expect(first.status).toBe(200);
@@ -129,7 +138,7 @@ describe("error contract", () => {
 			new Request("http://localhost/clubs", {
 				method: "POST",
 				headers: { ...headers, "content-type": "application/json" },
-				body: JSON.stringify({ name }),
+				body,
 			}),
 		);
 		await expectRow(

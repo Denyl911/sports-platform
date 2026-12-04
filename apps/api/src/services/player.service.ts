@@ -6,6 +6,7 @@ import {
 	teams,
 	tournamentEditions,
 	tournamentRosters,
+	tournaments,
 } from "@sports/db/tables";
 import type {
 	InsertPlayer,
@@ -197,12 +198,27 @@ export async function listPlayerMatches(
 	};
 }
 
+async function assertTournamentExists(tournamentId: string) {
+	const [tournament] = await db
+		.select({ id: tournaments.id })
+		.from(tournaments)
+		.where(eq(tournaments.id, tournamentId))
+		.limit(1);
+	if (!tournament) throw DomainError.notFound("Tournament not found");
+}
+
 export async function createPlayer(data: InsertPlayer) {
+	await assertTournamentExists(data.tournamentId);
 	if (data.idCardNumber) {
 		const [existing] = await db
 			.select({ id: players.id })
 			.from(players)
-			.where(eq(players.idCardNumber, data.idCardNumber))
+			.where(
+				and(
+					eq(players.tournamentId, data.tournamentId),
+					eq(players.idCardNumber, data.idCardNumber),
+				),
+			)
 			.limit(1);
 
 		if (existing)
@@ -216,14 +232,18 @@ export async function createPlayer(data: InsertPlayer) {
 }
 
 export async function updatePlayer(id: string, data: UpdatePlayer) {
-	await findPlayerById(id);
+	const player = await findPlayerById(id);
 
 	if (data.idCardNumber) {
 		const [duplicate] = await db
 			.select({ id: players.id })
 			.from(players)
 			.where(
-				and(eq(players.idCardNumber, data.idCardNumber), ne(players.id, id)),
+				and(
+					eq(players.tournamentId, player.tournamentId),
+					eq(players.idCardNumber, data.idCardNumber),
+					ne(players.id, id),
+				),
 			)
 			.limit(1);
 

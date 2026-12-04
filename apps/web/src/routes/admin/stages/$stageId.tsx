@@ -407,8 +407,13 @@ function AdminStageDetailPage() {
 
 	const onCreateTeam = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
+		if (!tournamentId) {
+			toast.error("Falta el torneo en la URL");
+			return;
+		}
 		try {
 			const team = (await createTeam.mutateAsync({
+				tournamentId,
 				name: newTeamName,
 				clubId: newTeamClubId || undefined,
 			})) as { id: string };
@@ -850,9 +855,17 @@ function AdminStageDetailPage() {
 			)}
 			{showCreateTeam && (
 				<CreateTeamDialog
+					tournamentId={tournamentId ?? ""}
 					clubs={
-						(clubsData as { items: Array<{ id: string; name: string }> })
-							?.items ?? []
+						(
+							clubsData as {
+								items: Array<{
+									id: string;
+									name: string;
+									tournamentId: string;
+								}>;
+							}
+						)?.items.filter((club) => club.tournamentId === tournamentId) ?? []
 					}
 					newTeamName={newTeamName}
 					setNewTeamName={setNewTeamName}
@@ -931,6 +944,7 @@ function GroupEditDialog({
 }
 
 function CreateTeamDialog({
+	tournamentId,
 	clubs,
 	newTeamName,
 	setNewTeamName,
@@ -940,6 +954,7 @@ function CreateTeamDialog({
 	onSubmit,
 	isPending,
 }: {
+	tournamentId: string;
 	clubs: Array<{ id: string; name: string }>;
 	newTeamName: string;
 	setNewTeamName: (v: string) => void;
@@ -954,9 +969,10 @@ function CreateTeamDialog({
 	const createClubHook = useCreateClub(api);
 
 	const onCreateClub = async () => {
-		if (!newClubName.trim()) return;
+		if (!newClubName.trim() || !tournamentId) return;
 		try {
 			const club = (await createClubHook.mutateAsync({
+				tournamentId,
 				name: newClubName.trim(),
 			})) as {
 				id: string;

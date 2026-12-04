@@ -22,11 +22,15 @@ const api = treaty(app);
  * que dos páginas nunca compartan una fila.
  */
 async function seedClubs(count: number) {
+	const tournament = await seedTournament();
 	const rows = [];
 	for (let i = 0; i < count; i++) {
 		const [row] = await db
 			.insert(clubs)
-			.values({ name: `Club ${String.fromCharCode(90 - i)}` })
+			.values({
+				tournamentId: tournament.id,
+				name: `Club ${String.fromCharCode(90 - i)}`,
+			})
 			.returning();
 		rows.push(row);
 	}

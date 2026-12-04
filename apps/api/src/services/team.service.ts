@@ -1,5 +1,5 @@
 import { db } from "@sports/db";
-import { clubs, teams } from "@sports/db/tables";
+import { clubs, teams, tournaments } from "@sports/db/tables";
 import type {
 	Club,
 	ClubFilterQuery,
@@ -9,7 +9,7 @@ import type {
 	UpdateClub,
 	UpdateTeam,
 } from "@sports/schemas";
-import { and, asc, count, desc, eq, ilike } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, ne } from "drizzle-orm";
 import { DomainError } from "./errors";
 
 // ==========================================
@@ -45,11 +45,32 @@ export async function findClubById(id: string): Promise<Club> {
 	return club;
 }
 
+async function assertTournamentExists(tournamentId: string) {
+	const [tournament] = await db
+		.select({ id: tournaments.id })
+		.from(tournaments)
+		.where(eq(tournaments.id, tournamentId))
+		.limit(1);
+	if (!tournament) throw DomainError.notFound("Tournament not found");
+}
+
+async function assertClubInTournament(clubId: string, tournamentId: string) {
+	const [club] = await db
+		.select({ id: clubs.id })
+		.from(clubs)
+		.where(and(eq(clubs.id, clubId), eq(clubs.tournamentId, tournamentId)))
+		.limit(1);
+	if (!club) throw DomainError.badRequest("Club does not belong to tournament");
+}
+
 export async function createClub(data: InsertClub) {
+	await assertTournamentExists(data.tournamentId);
 	const [existing] = await db
 		.select({ id: clubs.id })
 		.from(clubs)
-		.where(eq(clubs.name, data.name))
+		.where(
+			and(eq(clubs.tournamentId, data.tournamentId), eq(clubs.name, data.name)),
+		)
 		.limit(1);
 
 	if (existing)
@@ -60,7 +81,23 @@ export async function createClub(data: InsertClub) {
 }
 
 export async function updateClub(id: string, data: UpdateClub) {
-	await findClubById(id);
+	const club = await findClubById(id);
+
+	if (data.name) {
+		const [duplicate] = await db
+			.select({ id: clubs.id })
+			.from(clubs)
+			.where(
+				and(
+					eq(clubs.tournamentId, club.tournamentId),
+					eq(clubs.name, data.name),
+					ne(clubs.id, id),
+				),
+			)
+			.limit(1);
+		if (duplicate)
+			throw DomainError.conflict(`Club '${data.name}' already exists`);
+	}
 
 	const [updated] = await db
 		.update(clubs)
@@ -116,16 +153,21 @@ export async function findTeamById(id: string) {
 }
 
 export async function createTeam(data: InsertTeam) {
-	if (data.clubId) await findClubById(data.clubId);
+	await assertTournamentExists(data.tournamentId);
+	if (data.clubId) {
+		await assertClubInTournament(data.clubId, data.tournamentId);
+	}
 
 	const [created] = await db.insert(teams).values(data).returning();
 	return created;
 }
 
 export async function updateTeam(id: string, data: UpdateTeam) {
-	await findTeamById(id);
+	const team = await findTeamById(id);
 
-	if (data.clubId !== null && data.clubId) await findClubById(data.clubId);
+	if (data.clubId !== null && data.clubId) {
+		await assertClubInTournament(data.clubId, team.tournamentId);
+	}
 
 	const [updated] = await db
 		.update(teams)

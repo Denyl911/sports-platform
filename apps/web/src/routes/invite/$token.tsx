@@ -45,9 +45,17 @@ function InvitePage() {
 	const [newTeamClubId, setNewTeamClubId] = React.useState("");
 
 	const teams =
-		(teamsData as { items: Array<{ id: string; name: string }> })?.items ?? [];
+		(
+			teamsData as {
+				items: Array<{ id: string; name: string; tournamentId: string }>;
+			}
+		)?.items.filter((team) => team.tournamentId === info?.tournamentId) ?? [];
 	const clubs =
-		(clubsData as { items: Array<{ id: string; name: string }> })?.items ?? [];
+		(
+			clubsData as {
+				items: Array<{ id: string; name: string; tournamentId: string }>;
+			}
+		)?.items.filter((club) => club.tournamentId === info?.tournamentId) ?? [];
 
 	React.useEffect(() => {
 		if (teams.length && !selectedTeamId) setSelectedTeamId(teams[0]!.id);

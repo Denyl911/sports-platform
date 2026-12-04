@@ -11,6 +11,7 @@ export const tournaments = pgTable(
 			.references(() => sports.id)
 			.notNull(),
 		name: varchar("name", { length: 100 }).notNull(),
+		slug: varchar("slug", { length: 120 }).notNull().unique(),
 		description: text("description"),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()

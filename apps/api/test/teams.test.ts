@@ -4,7 +4,7 @@ import { db } from "@sports/db";
 import { clubs } from "@sports/db/tables";
 import { app } from "../src/app";
 import { authHeaders } from "./helpers/auth";
-import { resetDb, seedTeam, seedUser } from "./helpers/db";
+import { resetDb, seedTeam, seedTournament, seedUser } from "./helpers/db";
 
 const api = treaty(app);
 
@@ -20,7 +20,12 @@ describe("teams - GET (pública, paginada y filtros)", () => {
 		const clubAId = teamA.clubId!;
 		const [gamma] = await db
 			.insert((await import("@sports/db/tables")).teams)
-			.values({ clubId: clubAId, name: "Gamma", category: "U18" })
+			.values({
+				tournamentId: teamA.tournamentId,
+				clubId: clubAId,
+				name: "Gamma",
+				category: "U18",
+			})
 			.returning();
 
 		const all = await api.teams.get({ query: {} });
@@ -83,10 +88,17 @@ describe("teams - POST (admin, organizer, super_admin)", () => {
 		const admin = await seedUser({ role: "admin" });
 		const organizer = await seedUser({ role: "organizer" });
 		const superAdmin = await seedUser({ role: "super_admin" });
-		const club = (await seedTeam()).clubId!;
+		const seeded = await seedTeam();
+		const club = seeded.clubId!;
+		const tenant = seeded.tournamentId;
 
 		const asAdmin = await api.teams.post(
-			{ name: "TeamAdmin", category: "open", clubId: club } as never,
+			{
+				tournamentId: tenant,
+				name: "TeamAdmin",
+				category: "open",
+				clubId: club,
+			} as never,
 			{ headers: await authHeaders(admin) },
 		);
 		expect(asAdmin.status).toBe(200);
@@ -94,17 +106,59 @@ describe("teams - POST (admin, organizer, super_admin)", () => {
 		expect(asAdmin.data?.clubId).toBe(club);
 
 		const asOrganizer = await api.teams.post(
-			{ name: "TeamOrg", category: "U15" } as never,
+			{ tournamentId: tenant, name: "TeamOrg", category: "U15" } as never,
 			{ headers: await authHeaders(organizer) },
 		);
 		expect(asOrganizer.status).toBe(200);
 		expect(asOrganizer.data?.clubId).toBeNull();
 
 		const asSuper = await api.teams.post(
-			{ name: "TeamSuper", category: "open" } as never,
+			{ tournamentId: tenant, name: "TeamSuper", category: "open" } as never,
 			{ headers: await authHeaders(superAdmin) },
 		);
 		expect(asSuper.status).toBe(200);
+	});
+});
+
+describe("teams - tenencia", () => {
+	beforeEach(async () => {
+		await resetDb();
+	});
+
+	it("rechaza un club de otro torneo y respeta el nombre único por torneo", async () => {
+		const admin = await seedUser({ role: "admin" });
+		const headers = await authHeaders(admin);
+		const home = await seedTournament();
+		const other = await seedTournament();
+		const seeded = await seedTeam(undefined, home.id);
+
+		const foreignClub = await api.teams.post(
+			{
+				tournamentId: other.id,
+				name: "Foráneo",
+				clubId: seeded.clubId,
+			} as never,
+			{ headers },
+		);
+		expect(foreignClub.status).toBe(400);
+
+		const ok = await api.teams.post(
+			{ tournamentId: home.id, name: "Único" } as never,
+			{ headers },
+		);
+		expect(ok.status).toBe(200);
+
+		const duplicate = await api.teams.post(
+			{ tournamentId: home.id, name: "Único" } as never,
+			{ headers },
+		);
+		expect(duplicate.status).toBe(409);
+
+		const otherTenant = await api.teams.post(
+			{ tournamentId: other.id, name: "Único" } as never,
+			{ headers },
+		);
+		expect(otherTenant.status).toBe(200);
 	});
 });
 
@@ -119,7 +173,10 @@ describe("teams - PATCH (admin, organizer)", () => {
 		const newClub = (
 			await db
 				.insert(clubs)
-				.values({ name: `Club-${Date.now()}` })
+				.values({
+					tournamentId: team.tournamentId,
+					name: `Club-${Date.now()}`,
+				})
 				.returning()
 		)[0]!;
 

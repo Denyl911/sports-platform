@@ -66,7 +66,7 @@ describe("integrity", () => {
 		const match = await seedMatch(stage.id, { status: "in_progress" });
 
 		const player = await api.players.post(
-			{ firstName: "Test", lastName: "Player" },
+			{ firstName: "Test", lastName: "Player", tournamentId: tournament.id },
 			{ headers: await authHeaders(admin) },
 		);
 		if (!player.data) throw new Error("no player");
@@ -95,11 +95,18 @@ describe("integrity", () => {
 	it("duplicate key (23505): club duplicado → 409", async () => {
 		const organizer = await seedUser({ role: "organizer" });
 		const headers = await authHeaders(organizer);
+		const tournament = await seedTournament();
 
-		const first = await api.clubs.post({ name: "Club Único FC" }, { headers });
+		const first = await api.clubs.post(
+			{ name: "Club Único FC", tournamentId: tournament.id },
+			{ headers },
+		);
 		expect(first.status).toBe(200);
 
-		const second = await api.clubs.post({ name: "Club Único FC" }, { headers });
+		const second = await api.clubs.post(
+			{ name: "Club Único FC", tournamentId: tournament.id },
+			{ headers },
+		);
 		expect(second.status).toBe(409);
 	});
 

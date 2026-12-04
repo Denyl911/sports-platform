@@ -23,6 +23,10 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
+import {
+	TournamentField,
+	useAdminTournaments,
+} from "../../../components/TournamentField";
 import { VenueMap } from "../../../components/VenueMap";
 import {
 	type AdminListSearch,
@@ -69,6 +73,14 @@ function AdminVenuesPage() {
 	const [latitude, setLatitude] = React.useState<number | null>(null);
 	const [longitude, setLongitude] = React.useState<number | null>(null);
 	const [errors, setErrors] = React.useState<Record<string, string | null>>({});
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
+
+	React.useEffect(() => {
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -78,6 +90,7 @@ function AdminVenuesPage() {
 		}
 		try {
 			await create.mutateAsync({
+				tournamentId,
 				name,
 				address: address || null,
 				fieldCount,
@@ -102,6 +115,13 @@ function AdminVenuesPage() {
 			<Card className="p-4">
 				<h3 className="font-bold">Crear sede</h3>
 				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-2">
+					<TournamentField
+						id="venue-tournament"
+						tournaments={tournaments}
+						value={tournamentId}
+						onChange={setTournamentId}
+						className="w-56"
+					/>
 					<Field
 						label="Nombre"
 						htmlFor="venue-name"

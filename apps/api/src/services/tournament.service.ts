@@ -63,9 +63,39 @@ async function assertSportExists(sportId: string) {
 	if (!sport) throw DomainError.badRequest(`Sport '${sportId}' not found`);
 }
 
-export async function createTournament(data: InsertTournament) {
+function slugify(name: string): string {
+	const base = name
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "");
+	return base || "torneo";
+}
+
+async function uniqueSlug(name: string): Promise<string> {
+	const base = slugify(name);
+	let candidate = base;
+	let suffix = 2;
+	for (;;) {
+		const [existing] = await db
+			.select({ id: tournaments.id })
+			.from(tournaments)
+			.where(eq(tournaments.slug, candidate))
+			.limit(1);
+		if (!existing) return candidate;
+		candidate = `${base}-${suffix}`;
+		suffix += 1;
+	}
+}
+
+export async function createTournament(data: Omit<InsertTournament, "slug">) {
 	await assertSportExists(data.sportId);
-	const [created] = await db.insert(tournaments).values(data).returning();
+	const slug = await uniqueSlug(data.name);
+	const [created] = await db
+		.insert(tournaments)
+		.values({ ...data, slug })
+		.returning();
 	return created;
 }
 

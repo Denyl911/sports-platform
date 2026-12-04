@@ -144,7 +144,7 @@ export const tournamentsRoutes = new Elysia({
 	)
 	.post("/", async ({ body }) => createTournament(body), {
 		auth: true,
-		body: insertTournamentSchema,
+		body: t.Omit(insertTournamentSchema, ["slug"]),
 		response: {
 			200: selectTournamentSchema,
 			400: errorMessageSchema,
@@ -165,7 +165,7 @@ export const tournamentsRoutes = new Elysia({
 		{
 			auth: true,
 			params: tournamentRefParamsSchema,
-			body: updateTournamentSchema,
+			body: t.Omit(updateTournamentSchema, ["slug"]),
 			response: {
 				200: selectTournamentSchema,
 				400: errorMessageSchema,

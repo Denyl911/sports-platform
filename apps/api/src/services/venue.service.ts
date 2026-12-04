@@ -1,5 +1,5 @@
 import { db } from "@sports/db";
-import { venues } from "@sports/db/tables";
+import { tournaments, venues } from "@sports/db/tables";
 import type {
 	InsertVenue,
 	UpdateVenue,
@@ -46,7 +46,17 @@ export async function findVenueById(id: string) {
 	return venue;
 }
 
+async function assertTournamentExists(tournamentId: string) {
+	const [tournament] = await db
+		.select({ id: tournaments.id })
+		.from(tournaments)
+		.where(eq(tournaments.id, tournamentId))
+		.limit(1);
+	if (!tournament) throw DomainError.notFound("Tournament not found");
+}
+
 export async function createVenue(data: InsertVenue) {
+	await assertTournamentExists(data.tournamentId);
 	const [created] = await db.insert(venues).values(data).returning();
 	return created;
 }

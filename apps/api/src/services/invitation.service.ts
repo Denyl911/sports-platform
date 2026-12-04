@@ -137,6 +137,20 @@ export async function registerTeamWithInvitation(
 	if (invitation.maxUses !== null && invitation.usesCount >= invitation.maxUses)
 		throw DomainError.forbidden("Invitation has reached its usage limit");
 
+	// La etapa resuelve el torneo del tenant (edición → torneo).
+	const [chain] = await db
+		.select({ tournamentId: tournaments.id })
+		.from(tournamentStages)
+		.innerJoin(
+			tournamentEditions,
+			eq(tournamentStages.editionId, tournamentEditions.id),
+		)
+		.innerJoin(tournaments, eq(tournamentEditions.tournamentId, tournaments.id))
+		.where(eq(tournamentStages.id, invitation.stageId))
+		.limit(1);
+	if (!chain) throw DomainError.notFound("Stage not found");
+	const tournamentId = chain.tournamentId;
+
 	// Resolver o crear equipo
 	let teamId = data.teamId;
 
@@ -145,13 +159,22 @@ export async function registerTeamWithInvitation(
 			? await db
 					.select({ id: clubs.id })
 					.from(clubs)
-					.where(eq(clubs.id, data.newTeam.clubId))
+					.where(
+						and(
+							eq(clubs.id, data.newTeam.clubId),
+							eq(clubs.tournamentId, tournamentId),
+						),
+					)
 					.limit(1)
 			: [{ id: null }];
+
+		if (data.newTeam.clubId && !club)
+			throw DomainError.badRequest("Club does not belong to tournament");
 
 		const [newTeam] = await db
 			.insert(teams)
 			.values({
+				tournamentId,
 				name: data.newTeam.name,
 				clubId: club?.id ?? null,
 			})
@@ -166,10 +189,10 @@ export async function registerTeamWithInvitation(
 	const [team] = await db
 		.select({ id: teams.id })
 		.from(teams)
-		.where(eq(teams.id, teamId))
+		.where(and(eq(teams.id, teamId), eq(teams.tournamentId, tournamentId)))
 		.limit(1);
 
-	if (!team) throw DomainError.notFound(`Team '${teamId}' not found`);
+	if (!team) throw DomainError.badRequest("Team does not belong to tournament");
 
 	// Verificar que no esté ya inscrito
 	const [existingReg] = await db

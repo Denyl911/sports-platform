@@ -67,6 +67,32 @@ describe("tournaments - CRUD y validaciones base", () => {
 		expect(bad.status).toBe(400);
 	});
 
+	it("POST genera un slug único y el PATCH no lo cambia", async () => {
+		const admin = await seedUser({ role: "admin" });
+		const sport = await seedSport();
+		const headers = await authHeaders(admin);
+
+		const first = await api.tournaments.post(
+			{ sportId: sport.id, name: "Copa Única" } as never,
+			{ headers },
+		);
+		expect(first.status).toBe(200);
+		expect(first.data?.slug).toBe("copa-unica");
+
+		const second = await api.tournaments.post(
+			{ sportId: sport.id, name: "Copa Única" } as never,
+			{ headers },
+		);
+		expect(second.status).toBe(200);
+		expect(second.data?.slug).toBe("copa-unica-2");
+
+		const renamed = await api
+			.tournaments({ tournamentId: first.data!.id })
+			.patch({ name: "Otro nombre" } as never, { headers });
+		expect(renamed.status).toBe(200);
+		expect(renamed.data?.slug).toBe("copa-unica");
+	});
+
 	it("POST /tournaments solo admin (403 para organizer, 401 sin token)", async () => {
 		const admin = await seedUser({ role: "admin" });
 		const organizer = await seedUser({ role: "organizer" });

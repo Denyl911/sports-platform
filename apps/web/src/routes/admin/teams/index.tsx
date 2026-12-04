@@ -28,6 +28,10 @@ import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
 import CategoryField from "../../../components/CategoryField";
 import {
+	TournamentField,
+	useAdminTournaments,
+} from "../../../components/TournamentField";
+import {
 	type AdminListSearch,
 	adminListFilters,
 } from "../../../lib/admin-list";
@@ -77,17 +81,39 @@ function AdminTeamsPage() {
 	const clubs =
 		(
 			clubsData as
-				| { items: Array<{ id: string; name: string }>; total: number }
+				| {
+						items: Array<{
+							id: string;
+							name: string;
+							tournamentId: string;
+						}>;
+						total: number;
+				  }
 				| undefined
 		)?.items ?? [];
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
 	const [name, setName] = React.useState("");
 	const [clubId, setClubId] = React.useState("");
 	const [category, setCategory] = React.useState("open");
 	const [nameError, setNameError] = React.useState<string | null>(null);
 
 	React.useEffect(() => {
-		if (clubs.length && !clubId) setClubId(clubs[0]!.id);
-	}, [clubs, clubId]);
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
+
+	const tenantClubs = clubs.filter(
+		(club) => club.tournamentId === tournamentId,
+	);
+	const previousTenant = React.useRef(tournamentId);
+
+	React.useEffect(() => {
+		if (previousTenant.current === tournamentId) return;
+		previousTenant.current = tournamentId;
+		setClubId("");
+	}, [tournamentId]);
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -96,7 +122,12 @@ function AdminTeamsPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({ name, clubId, category });
+			await create.mutateAsync({
+				name,
+				tournamentId,
+				clubId: clubId || undefined,
+				category,
+			});
 			setName("");
 			setNameError(null);
 			toast.success("Equipo creado");
@@ -117,6 +148,13 @@ function AdminTeamsPage() {
 			<Card className="p-4">
 				<h3 className="font-bold">Crear equipo</h3>
 				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-2">
+					<TournamentField
+						id="team-tournament"
+						tournaments={tournaments}
+						value={tournamentId}
+						onChange={setTournamentId}
+						className="w-56"
+					/>
 					<Field
 						label="Nombre"
 						htmlFor="team-name"
@@ -143,7 +181,8 @@ function AdminTeamsPage() {
 							value={clubId}
 							onChange={(e) => setClubId(e.target.value)}
 						>
-							{clubs.map((c) => (
+							<option value="">Sin club</option>
+							{tenantClubs.map((c) => (
 								<option key={c.id} value={c.id}>
 									{c.name}
 								</option>

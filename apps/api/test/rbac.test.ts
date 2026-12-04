@@ -77,7 +77,7 @@ beforeEach(async () => {
 
 	// Recurso roster entry (creado por el organizer miembro)
 	const player = await api.players.post(
-		{ firstName: "R", lastName: "Bac" },
+		{ firstName: "R", lastName: "Bac", tournamentId: tournament.id },
 		{ headers: await authHeaders(admin) },
 	);
 	if (!player.data) throw new Error("no player");
@@ -145,7 +145,10 @@ describe("rbac - escritura global", () => {
 	});
 
 	it("POST /clubs: admin u organizer global", async () => {
-		const body = { name: `Club ${crypto.randomUUID().slice(0, 6)}` };
+		const body = {
+			tournamentId: fx.tournamentId,
+			name: `Club ${crypto.randomUUID().slice(0, 6)}`,
+		};
 		expect(
 			(await api.clubs.post(body, { headers: await h(fx.admin) })).status,
 		).toBe(200);

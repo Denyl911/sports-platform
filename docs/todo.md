@@ -8,10 +8,7 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ## P5
 
-**El esquema estrena tenencia por torneo.** `tournaments.slug` único; `clubs`, `teams`, `players` y `venues` ganan `tournamentId` obligatorio con uniques y FKs compuestas (club opcional del mismo torneo, dorsal/DNI único por torneo, sede única por torneo); `sports` queda global. La misma migración crea `tournament_registrations`, la ventana de inscripción de la edición y el hash del token de edición.
-Needs: schema en `packages/db` + backfill que copie por torneo (equipos vía inscripciones/planteles, jugadores vía planteles/eventos, sedes vía partidos, clubes vía equipos) y falle ante filas sin cadena; what would settle it is `db:push` sobre una base vacía y sobre el seed actual, con las esquemas derivadas compilando.
-
-**La API resuelve los catálogos desde el torneo y el RBAC desde la fila.** Rutas anidadas `/tournaments/:tournamentId/{clubs,teams,players,venues}`, guards que resuelven el torneo de la entidad (ADR 002) y exigen `organizer` de ese torneo; lecturas públicas filtradas por tenant; se retiran las rutas globales de catálogo (deportes y usuarios quedan globales). ADR 013 se edita en sitio para la redacción por torneo.
+**La API resuelve los catálogos desde el torneo y el RBAC desde la fila.** Hoy las columnas de tenencia ya existen y el alta exige torneo, pero los listados y las rutas siguen siendo globales. Faltan las rutas anidadas `/tournaments/:tournamentId/{clubs,teams,players,venues}`, guards que resuelven el torneo de la entidad (ADR 002) y exigen `organizer` de ese torneo, lecturas públicas filtradas por tenant, y retirar las rutas globales (deportes y usuarios quedan globales). ADR 013 se edita en sitio para la redacción por torneo.
 Needs: endpoints + tests de RBAC por rol y de aislamiento entre dos torneos; what would settle it is un organizador del torneo A recibiendo 403 sobre el catálogo del B y un anónimo sin listas mezcladas.
 
 **El cliente deja de ofrecer catálogos globales.** Hooks y query keys por torneo, el admin elige/hereda el torneo en cada pantalla de catálogo, y se eliminan las páginas públicas globales de equipos, jugadores, clubes y sedes.

@@ -24,6 +24,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
 import {
+	TournamentField,
+	useAdminTournaments,
+} from "../../../components/TournamentField";
+import {
 	type AdminListSearch,
 	adminListFilters,
 } from "../../../lib/admin-list";
@@ -66,6 +70,14 @@ function AdminPlayersPage() {
 	const [lastName, setLastName] = React.useState("");
 	const [idCardNumber, setIdCardNumber] = React.useState("");
 	const [errors, setErrors] = React.useState<Record<string, string | null>>({});
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
+
+	React.useEffect(() => {
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -78,6 +90,7 @@ function AdminPlayersPage() {
 		}
 		try {
 			await create.mutateAsync({
+				tournamentId,
 				firstName,
 				lastName,
 				idCardNumber: idCardNumber || null,
@@ -114,6 +127,13 @@ function AdminPlayersPage() {
 			<Card className="p-4">
 				<h3 className="font-bold">Crear jugador</h3>
 				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-2">
+					<TournamentField
+						id="player-tournament"
+						tournaments={tournaments}
+						value={tournamentId}
+						onChange={setTournamentId}
+						className="w-56"
+					/>
 					<Field
 						label="Nombre"
 						htmlFor="player-first-name"

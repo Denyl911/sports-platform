@@ -42,7 +42,9 @@ async function setupStage(stageType: StageType = "round_robin") {
 async function registerTeams(stageId: string, count: number, groupId?: string) {
 	const teams = [];
 	for (let index = 0; index < count; index++) {
-		const team = await seedTeam(`Equipo ${index + 1}`);
+		const team = await seedTeam(
+			`Equipo ${index + 1} ${crypto.randomUUID().slice(0, 6)}`,
+		);
 		await seedRegistration(stageId, team.id, groupId);
 		teams.push(team);
 	}

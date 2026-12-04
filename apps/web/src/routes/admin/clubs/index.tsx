@@ -24,6 +24,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
 import {
+	TournamentField,
+	useAdminTournaments,
+} from "../../../components/TournamentField";
+import {
 	type AdminListSearch,
 	adminListFilters,
 } from "../../../lib/admin-list";
@@ -56,6 +60,14 @@ function AdminClubsPage() {
 	const total = envelope?.total ?? 0;
 	const [name, setName] = React.useState("");
 	const [nameError, setNameError] = React.useState<string | null>(null);
+	const tournaments = useAdminTournaments();
+	const [tournamentId, setTournamentId] = React.useState("");
+
+	React.useEffect(() => {
+		if (tournaments.length && !tournamentId) {
+			setTournamentId(tournaments[0]!.id);
+		}
+	}, [tournaments, tournamentId]);
 
 	const onCreate = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -64,7 +76,7 @@ function AdminClubsPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({ name });
+			await create.mutateAsync({ name, tournamentId });
 			setName("");
 			setNameError(null);
 			toast.success("Club creado", `«${name.trim()}» está listo en la lista.`);
@@ -98,7 +110,14 @@ function AdminClubsPage() {
 			</p>
 			<Card className="p-4">
 				<h3 className="font-bold">Crear club</h3>
-				<form onSubmit={onCreate} className="mt-2 flex gap-2">
+				<form onSubmit={onCreate} className="mt-2 flex flex-wrap gap-2">
+					<TournamentField
+						id="club-tournament"
+						tournaments={tournaments}
+						value={tournamentId}
+						onChange={setTournamentId}
+						className="w-56"
+					/>
 					<Field
 						label="Nombre"
 						htmlFor="club-name"
