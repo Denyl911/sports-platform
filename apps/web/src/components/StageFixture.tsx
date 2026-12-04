@@ -40,6 +40,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
+	TimePicker,
 	Trash2,
 	toast,
 	WarmTooltip,
@@ -815,13 +816,12 @@ function GenerateFixtureDialog({
 								htmlFor={`fixture-time-${slot.id}`}
 								className="flex-1"
 							>
-								<Input
+								<TimePicker
 									id={`fixture-time-${slot.id}`}
-									type="time"
-									step={300}
 									value={slot.value}
-									onChange={(event) => setTimeAt(index, event.target.value)}
-									required
+									onChange={(value) => setTimeAt(index, value)}
+									ariaLabel={`Hora ${index + 1}`}
+									className="w-full justify-between"
 								/>
 							</Field>
 							<WarmTooltip content={`Quitar hora ${index + 1}`}>

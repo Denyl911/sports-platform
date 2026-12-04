@@ -26,5 +26,6 @@ export * from "./components/ui/separator";
 export * from "./components/ui/sheet";
 export * from "./components/ui/skeleton";
 export * from "./components/ui/table";
+export * from "./components/ui/time-picker";
 export * from "./components/ui/toast";
 export * from "./lib/utils";

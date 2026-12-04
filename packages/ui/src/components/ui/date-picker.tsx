@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Calendar } from "./calendar";
 import { CalendarDays, DECORATIVE, X } from "./icon";
+import { TimePicker } from "./time-picker";
 
 function parseDate(value: string | undefined): Date | undefined {
 	if (!value) return undefined;
@@ -203,19 +204,15 @@ export function DateTimePicker({
 							}}
 						/>
 						<div className="flex items-center gap-2 border-t border-border p-3">
-							<label
-								htmlFor={id ? `${id}-time` : undefined}
-								className="text-xs font-semibold text-muted-foreground"
-							>
+							<span className="text-xs font-semibold text-muted-foreground">
 								Hora
-							</label>
-							<input
+							</span>
+							<TimePicker
 								id={id ? `${id}-time` : undefined}
-								type="time"
 								value={parsed.time || "00:00"}
-								onChange={(event) => updateTime(event.target.value)}
+								onChange={updateTime}
 								disabled={!parsed.date}
-								className="h-8 w-28 rounded-lg border border-border bg-card px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+								ariaLabel="Hora del evento"
 							/>
 							<div className="ml-auto flex gap-1.5">
 								<Button
