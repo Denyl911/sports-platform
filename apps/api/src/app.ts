@@ -20,6 +20,7 @@ import { rosterItemRoutes, rostersRoutes } from "./routes/rosters";
 import { sportsRoutes } from "./routes/sports";
 import { standingItemRoutes, standingsRoutes } from "./routes/standings";
 import { teamsRoutes } from "./routes/teams";
+import { tournamentRegistrationsRoutes } from "./routes/tournament-registrations";
 import { tournamentsRoutes } from "./routes/tournaments";
 import { membershipItemRoutes, usersRoutes } from "./routes/users";
 import { venuesRoutes } from "./routes/venues";
@@ -72,6 +73,7 @@ export const app = new Elysia({
 	.use(fixtureRoutes)
 	.use(stageRegistrationsRoutes)
 	.use(registrationItemRoutes)
+	.use(tournamentRegistrationsRoutes)
 	.use(rostersRoutes)
 	.use(rosterItemRoutes)
 	.use(standingsRoutes)

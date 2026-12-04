@@ -6,6 +6,7 @@ import {
 	sportEventTypes,
 	sports,
 	stageGroups,
+	stageInvitationTokens,
 	stageStandings,
 	stageTeamRegistrations,
 	teams,
@@ -121,6 +122,8 @@ export async function seedEdition(
 		endDate: string | null;
 		name: string;
 		category: string;
+		registrationOpensAt: Date | null;
+		registrationClosesAt: Date | null;
 	}> = {},
 ) {
 	const [edition] = await db
@@ -135,6 +138,12 @@ export async function seedEdition(
 				: {}),
 			...(overrides.endDate !== undefined
 				? { endDate: overrides.endDate }
+				: {}),
+			...(overrides.registrationOpensAt !== undefined
+				? { registrationOpensAt: overrides.registrationOpensAt }
+				: {}),
+			...(overrides.registrationClosesAt !== undefined
+				? { registrationClosesAt: overrides.registrationClosesAt }
 				: {}),
 		})
 		.returning();
@@ -386,4 +395,29 @@ export async function seedMatch(
 		})
 		.returning();
 	return match;
+}
+
+/** Token de invitación de una etapa con usos/vencimiento explícitos. */
+export async function seedInvitation(
+	stageId: string,
+	overrides: Partial<{
+		createdBy: string;
+		expiresAt: Date;
+		maxUses: number | null;
+	}> = {},
+) {
+	const createdBy =
+		overrides.createdBy ?? (await seedUser({ role: "admin" })).id;
+	const [invitation] = await db
+		.insert(stageInvitationTokens)
+		.values({
+			stageId,
+			token: `invite-${unique()}`,
+			createdBy,
+			expiresAt:
+				overrides.expiresAt ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+			maxUses: overrides.maxUses ?? 1,
+		})
+		.returning();
+	return invitation;
 }

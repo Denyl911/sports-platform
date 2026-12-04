@@ -4,6 +4,7 @@ import {
 	invitationResponseSchema,
 	invitationTokenParamsSchema,
 	registerWithInvitationSchema,
+	registrationCreatedSchema,
 } from "@sports/schemas";
 import { Elysia, t } from "elysia";
 import { errorMessageSchema, successSchema } from "../lib/openapi-helpers";
@@ -16,6 +17,7 @@ import {
 	listInvitationsByStage,
 	registerTeamWithInvitation,
 } from "../services/invitation.service";
+import { createRegistrationWithInvitation } from "../services/tournament-registration.service";
 
 export const invitationRoutes = new Elysia({
 	prefix: "/invitations",
@@ -36,6 +38,28 @@ export const invitationRoutes = new Elysia({
 			tags: ["Invitations"],
 		},
 	})
+	.post(
+		"/:token/tournament-registrations",
+		async ({ params, body }) =>
+			createRegistrationWithInvitation(params.token, body),
+		{
+			params: invitationTokenParamsSchema,
+			body: registerWithInvitationSchema,
+			response: {
+				200: registrationCreatedSchema,
+				400: errorMessageSchema,
+				403: errorMessageSchema,
+				404: errorMessageSchema,
+				409: errorMessageSchema,
+			},
+			detail: {
+				summary: "Crear inscripción desde la invitación",
+				description:
+					"Crea el borrador con su token de edición; la inscripción de etapa se materializa al validar (ADR 018).",
+				tags: ["Registrations"],
+			},
+		},
+	)
 	.post(
 		"/:token/register",
 		async ({ params, body }) => registerTeamWithInvitation(params.token, body),

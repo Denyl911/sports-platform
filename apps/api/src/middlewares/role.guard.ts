@@ -11,6 +11,7 @@ import {
 	getStageTournamentId,
 	getStandingRowTournamentId,
 	getTeamTournamentId,
+	getTournamentRegistrationTournamentId,
 	getVenueTournamentId,
 } from "../services/scoped-ids.service";
 import { findTournamentMembership } from "../services/user.service";
@@ -133,6 +134,14 @@ export const requirePlayerRole = (...roles: TournamentScopedRole[]) =>
 
 export const requireVenueRole = (...roles: TournamentScopedRole[]) =>
 	tournamentScoped(fromParam("id", getVenueTournamentId), roles);
+
+export const requireTournamentRegistrationRole = (
+	...roles: TournamentScopedRole[]
+) =>
+	tournamentScoped(
+		fromParam("id", getTournamentRegistrationTournamentId),
+		roles,
+	);
 
 // Resuelve el torneo desde :id de una inscripción
 export const requireRegistrationRole = (...roles: TournamentScopedRole[]) =>

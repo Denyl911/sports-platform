@@ -9,6 +9,7 @@ import {
 	teams,
 	tournamentEditions,
 	tournamentMembers,
+	tournamentRegistrations,
 	tournamentStages,
 	tournaments,
 	venues,
@@ -91,6 +92,23 @@ export async function getRegistrationTournamentId(
 	if (!row)
 		throw DomainError.notFound(`Registration '${registrationId}' not found`);
 	return getStageTournamentId(row.stageId);
+}
+
+// Resuelve el torneo desde una inscripción con ciclo de revisión (ADR 018)
+export async function getTournamentRegistrationTournamentId(
+	registrationId: string,
+): Promise<string> {
+	const [row] = await db
+		.select({ tournamentId: tournamentRegistrations.tournamentId })
+		.from(tournamentRegistrations)
+		.where(eq(tournamentRegistrations.id, registrationId))
+		.limit(1);
+
+	if (!row)
+		throw DomainError.notFound(
+			`Tournament registration '${registrationId}' not found`,
+		);
+	return row.tournamentId;
 }
 
 // Resuelve el torneo desde una membresía (tournament_members)

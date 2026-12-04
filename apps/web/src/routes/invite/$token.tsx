@@ -85,7 +85,7 @@ function InvitePage() {
 					},
 				});
 			}
-			toast.success("Equipo inscrito exitosamente");
+			toast.success("Inscripción enviada", "El organizador la revisará.");
 		} catch (err) {
 			toast.error("No se pudo inscribir el equipo", getApiErrorMessage(err));
 		}

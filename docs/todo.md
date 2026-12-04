@@ -8,9 +8,6 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ## P5
 
-**La inscripción es un ciclo con periodo y estados.** La edición define ventana de inscripción; `tournament_registrations` modela `draft → submitted → changes_requested → validated/rejected` con transiciones explícitas, token de edición por inscripción, bloqueo al validar o cerrar el periodo y materialización transaccional de la inscripción de etapa y el plantel al validar; las inscripciones existentes se backfillean como validadas.
-Needs: endpoints de crear/editar/enviar/revisar con token y tests de transiciones; what would settle it is un capitán bloqueado tras validar y una validación creando la inscripción de etapa y el plantel en una transacción.
-
 **La inscripción completa carga equipo, jugadores y fotos, y el organizador la revisa.** Formulario del capitán desde el link (equipo, jugadores, dorsales, fotos) con subida prefirmada autorizada por el token de edición; cola de revisión por edición con validar/rechazar/pedir correcciones y nota; la página del link muestra el estado.
 Needs: formulario, endpoint prefirmado con token, UI de revisión y publicación solo al validar; what would settle it is inscribir un equipo con dos jugadores y una foto, pedir corrección, corregir, validar y verlo publicado en la etapa.
 

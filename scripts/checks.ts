@@ -387,6 +387,12 @@ const PUBLIC_MUTATIONS: Record<string, string> = {
 		"register, login, refresh and change-password run before there is a member; the token is born here",
 	"invitations.ts POST /:token/register":
 		"el token de invitación es la autorización: inscribe un equipo en la etapa antes de que exista un miembro, y la página pública de invitación lo usa",
+	"invitations.ts POST /:token/tournament-registrations":
+		"el token de invitación es la autorización para crear el borrador de la inscripción; el torneo y la etapa se resuelven del token (ADR 018)",
+	"tournament-registrations.ts PATCH /:id":
+		"el token de edición por cabecera (x-registration-token) autoriza al capitán; el estado y el periodo los valida el service",
+	"tournament-registrations.ts POST /:id/submit":
+		"el token de edición por cabecera autoriza al capitán a enviar a revisión; el estado y el periodo los valida el service",
 	"media.ts POST /presigned-url":
 		"cualquier usuario autenticado acuña una URL de subida bajo su propio prefijo; adjuntarla a una entidad exige el rol de la entidad (POST /attach)",
 };

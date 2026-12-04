@@ -11,6 +11,7 @@ import {
 	selectTeamSchema,
 	selectTournamentEditionSchema,
 	selectTournamentMemberSchema,
+	selectTournamentRegistrationSchema,
 	selectTournamentRosterSchema,
 	selectTournamentSchema,
 	selectTournamentStageSchema,
@@ -62,6 +63,7 @@ import {
 	listTournaments,
 	updateTournament,
 } from "../services/tournament.service";
+import { listRegistrationsByEdition } from "../services/tournament-registration.service";
 import {
 	findTournamentMembership,
 	listTournamentMembers,
@@ -334,6 +336,35 @@ export const tournamentsRoutes = new Elysia({
 				description:
 					"Lectura pública. Ordenadas por `sequenceOrder`. Retorna `{ items, total }`.",
 				tags: ["Tournaments"],
+			},
+		},
+	)
+	.get(
+		"/editions/:editionId/tournament-registrations",
+		async ({ params }) => listRegistrationsByEdition(params.editionId),
+		{
+			auth: true,
+			params: editionRefParamsSchema,
+			beforeHandle: requireEditionRole("organizer"),
+			response: {
+				200: t.Object({
+					items: t.Array(
+						t.Object({
+							registration: selectTournamentRegistrationSchema,
+							team: t.Pick(selectTeamSchema, ["id", "name", "clubId"]),
+						}),
+					),
+					total: t.Integer(),
+				}),
+				400: errorMessageSchema,
+				401: errorMessageSchema,
+				403: errorMessageSchema,
+			},
+			detail: {
+				summary: "Cola de inscripciones de una edición",
+				description:
+					"Requiere `organizer` del torneo de la edición. Para la revisión (ADR 018).",
+				tags: ["Registrations"],
 			},
 		},
 	)

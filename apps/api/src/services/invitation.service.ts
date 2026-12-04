@@ -1,9 +1,6 @@
 import { db } from "@sports/db";
 import {
-	clubs,
 	stageInvitationTokens,
-	stageTeamRegistrations,
-	teams,
 	tournamentEditions,
 	tournamentStages,
 	tournaments,
@@ -14,8 +11,12 @@ import type {
 	InvitationResponse,
 	RegisterWithInvitation,
 } from "@sports/schemas";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { DomainError } from "./errors";
+import {
+	createRegistrationWithInvitation,
+	submitRegistration,
+} from "./tournament-registration.service";
 
 // ==========================================
 // Invitaciones de inscripción
@@ -127,100 +128,8 @@ export async function registerTeamWithInvitation(
 	token: string,
 	data: RegisterWithInvitation,
 ): Promise<{ success: true }> {
-	const invitation = await findInvitationByToken(token);
-
-	if (!invitation) throw DomainError.notFound("Invalid invitation token");
-	if (!invitation.isActive)
-		throw DomainError.forbidden("Invitation is no longer active");
-	if (new Date() > new Date(invitation.expiresAt))
-		throw DomainError.forbidden("Invitation has expired");
-	if (invitation.maxUses !== null && invitation.usesCount >= invitation.maxUses)
-		throw DomainError.forbidden("Invitation has reached its usage limit");
-
-	// La etapa resuelve el torneo del tenant (edición → torneo).
-	const [chain] = await db
-		.select({ tournamentId: tournaments.id })
-		.from(tournamentStages)
-		.innerJoin(
-			tournamentEditions,
-			eq(tournamentStages.editionId, tournamentEditions.id),
-		)
-		.innerJoin(tournaments, eq(tournamentEditions.tournamentId, tournaments.id))
-		.where(eq(tournamentStages.id, invitation.stageId))
-		.limit(1);
-	if (!chain) throw DomainError.notFound("Stage not found");
-	const tournamentId = chain.tournamentId;
-
-	// Resolver o crear equipo
-	let teamId = data.teamId;
-
-	if (data.newTeam) {
-		const [club] = data.newTeam.clubId
-			? await db
-					.select({ id: clubs.id })
-					.from(clubs)
-					.where(
-						and(
-							eq(clubs.id, data.newTeam.clubId),
-							eq(clubs.tournamentId, tournamentId),
-						),
-					)
-					.limit(1)
-			: [{ id: null }];
-
-		if (data.newTeam.clubId && !club)
-			throw DomainError.badRequest("Club does not belong to tournament");
-
-		const [newTeam] = await db
-			.insert(teams)
-			.values({
-				tournamentId,
-				name: data.newTeam.name,
-				clubId: club?.id ?? null,
-			})
-			.returning({ id: teams.id });
-
-		teamId = newTeam.id;
-	} else if (!teamId) {
-		throw DomainError.badRequest("Either teamId or newTeam is required");
-	}
-
-	// Verificar que el equipo existe
-	const [team] = await db
-		.select({ id: teams.id })
-		.from(teams)
-		.where(and(eq(teams.id, teamId), eq(teams.tournamentId, tournamentId)))
-		.limit(1);
-
-	if (!team) throw DomainError.badRequest("Team does not belong to tournament");
-
-	// Verificar que no esté ya inscrito
-	const [existingReg] = await db
-		.select({ id: stageTeamRegistrations.id })
-		.from(stageTeamRegistrations)
-		.where(
-			and(
-				eq(stageTeamRegistrations.stageId, invitation.stageId),
-				eq(stageTeamRegistrations.teamId, teamId),
-			),
-		)
-		.limit(1);
-
-	if (existingReg)
-		throw DomainError.conflict("Team is already registered in this stage");
-
-	// Inscribir equipo
-	await db.insert(stageTeamRegistrations).values({
-		stageId: invitation.stageId,
-		teamId,
-	});
-
-	// Incrementar contador de usos
-	await db
-		.update(stageInvitationTokens)
-		.set({ usesCount: sql`${stageInvitationTokens.usesCount} + 1` })
-		.where(eq(stageInvitationTokens.id, invitation.id));
-
+	const created = await createRegistrationWithInvitation(token, data);
+	await submitRegistration(created.registration.id, created.editToken);
 	return { success: true };
 }
 
