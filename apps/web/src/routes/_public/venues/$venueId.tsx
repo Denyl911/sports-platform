@@ -82,34 +82,40 @@ function VenueDetailPage() {
 		<div className="demo-page space-y-4">
 			<h1 className="demo-title">{v.name}</h1>
 			<VenuePill name={v.name} address={v.address} />
-			{located && (
-				<VenueMap
-					latitude={v.latitude}
-					longitude={v.longitude}
-					name={v.name}
-					height="280px"
-				/>
-			)}
-			<Card className="space-y-1 p-4 text-sm">
-				<div className="flex items-center gap-1.5">
-					<MapPin {...DECORATIVE} className="size-3.5 shrink-0" />
-					Dirección: {v.address ?? "—"}
+			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+				<div className="min-w-0 space-y-4">
+					{located && (
+						<VenueMap
+							latitude={v.latitude}
+							longitude={v.longitude}
+							name={v.name}
+							height="280px"
+						/>
+					)}
+					<Card className="space-y-1 p-4 text-sm">
+						<div className="flex items-center gap-1.5">
+							<MapPin {...DECORATIVE} className="size-3.5 shrink-0" />
+							Dirección: {v.address ?? "—"}
+						</div>
+						<div>Canchas: {v.fieldCount ?? "—"}</div>
+						{directionsUrl && (
+							<a
+								href={directionsUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="inline-flex items-center gap-1.5 pt-1 font-bold text-(--lagoon-deep) underline-offset-4 hover:underline"
+							>
+								<Car {...DECORATIVE} className="size-3.5 shrink-0" />
+								Cómo llegar
+								<ExternalLink {...DECORATIVE} className="size-3 shrink-0" />
+							</a>
+						)}
+					</Card>
 				</div>
-				<div>Canchas: {v.fieldCount ?? "—"}</div>
-				{directionsUrl && (
-					<a
-						href={directionsUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="inline-flex items-center gap-1.5 pt-1 font-bold text-(--lagoon-deep) underline-offset-4 hover:underline"
-					>
-						<Car {...DECORATIVE} className="size-3.5 shrink-0" />
-						Cómo llegar
-						<ExternalLink {...DECORATIVE} className="size-3 shrink-0" />
-					</a>
-				)}
-			</Card>
-			<VenueMatches venueId={venueId} />
+				<aside className="lg:sticky lg:top-24">
+					<VenueMatches venueId={venueId} />
+				</aside>
+			</div>
 		</div>
 	);
 }

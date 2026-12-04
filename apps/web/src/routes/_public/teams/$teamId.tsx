@@ -229,76 +229,81 @@ function TeamDetailPage() {
 				</div>
 			</div>
 
-			<div>
-				<h2 className="demo-section-title mb-3">Próximos partidos</h2>
-				{upcoming.length === 0 ? (
-					<EmptyState
-						icon={Swords}
-						title="Sin partidos programados"
-						description="El equipo no tiene partidos pendientes en este momento."
-					/>
-				) : (
-					<div className="grid gap-3 sm:grid-cols-2">
-						{upcoming.map((m) => (
-							<TeamMatchLink key={m.id} match={m} />
-						))}
+			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+				<div className="min-w-0 space-y-6">
+					<div>
+						<h2 className="demo-section-title mb-3">Próximos partidos</h2>
+						{upcoming.length === 0 ? (
+							<EmptyState
+								icon={Swords}
+								title="Sin partidos programados"
+								description="El equipo no tiene partidos pendientes en este momento."
+							/>
+						) : (
+							<div className="grid gap-3 sm:grid-cols-2">
+								{upcoming.map((m) => (
+									<TeamMatchLink key={m.id} match={m} />
+								))}
+							</div>
+						)}
 					</div>
-				)}
-			</div>
 
-			<div>
-				<h2 className="demo-section-title mb-3">Resultados</h2>
-				{results.length === 0 ? (
-					<EmptyState
-						icon={Swords}
-						title="Sin resultados todavía"
-						description="Los partidos finalizados del equipo aparecen aquí."
-					/>
-				) : (
-					<div className="grid gap-3 sm:grid-cols-2">
-						{results.map((m) => (
-							<TeamMatchLink key={m.id} match={m} />
-						))}
-					</div>
-				)}
-			</div>
-
-			{editionId && (
-				<TeamRosterSection
-					editionId={editionId}
-					teamId={teamId}
-					editionName={edition?.name}
-				/>
-			)}
-
-			{standingGroups.length > 0 && (
-				<div>
-					<h2 className="demo-section-title mb-2">Tablas donde aparece</h2>
-					<div className="flex flex-wrap gap-2">
-						{standingGroups.map((groupId) => {
-							const group = groupById.get(groupId);
-							return (
-								<Link
-									key={groupId}
-									to="/standings/$groupId"
-									params={{ groupId }}
-									search={{
-										stageId: group?.stageId,
-										editionId,
-										tournamentId,
-									}}
-									className="no-underline"
-								>
-									<Badge variant="secondary" className="gap-1.5 px-3 py-1">
-										<Table2 {...DECORATIVE} className="size-3.5" />
-										{group?.name ?? "Tabla del grupo"}
-									</Badge>
-								</Link>
-							);
-						})}
+					<div>
+						<h2 className="demo-section-title mb-3">Resultados</h2>
+						{results.length === 0 ? (
+							<EmptyState
+								icon={Swords}
+								title="Sin resultados todavía"
+								description="Los partidos finalizados del equipo aparecen aquí."
+							/>
+						) : (
+							<div className="grid gap-3 sm:grid-cols-2">
+								{results.map((m) => (
+									<TeamMatchLink key={m.id} match={m} />
+								))}
+							</div>
+						)}
 					</div>
 				</div>
-			)}
+				<aside className="space-y-6 lg:sticky lg:top-24">
+					{editionId && (
+						<TeamRosterSection
+							editionId={editionId}
+							teamId={teamId}
+							editionName={edition?.name}
+						/>
+					)}
+
+					{standingGroups.length > 0 && (
+						<div>
+							<h2 className="demo-section-title mb-2">Tablas donde aparece</h2>
+							<div className="flex flex-wrap gap-2">
+								{standingGroups.map((groupId) => {
+									const group = groupById.get(groupId);
+									return (
+										<Link
+											key={groupId}
+											to="/standings/$groupId"
+											params={{ groupId }}
+											search={{
+												stageId: group?.stageId,
+												editionId,
+												tournamentId,
+											}}
+											className="no-underline"
+										>
+											<Badge variant="secondary" className="gap-1.5 px-3 py-1">
+												<Table2 {...DECORATIVE} className="size-3.5" />
+												{group?.name ?? "Tabla del grupo"}
+											</Badge>
+										</Link>
+									);
+								})}
+							</div>
+						</div>
+					)}
+				</aside>
+			</div>
 		</div>
 	);
 }

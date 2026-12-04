@@ -6,11 +6,6 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ---
 
-## P1
-
-**Tournament, team and venue details still stack everything.** Match detail now puts the timeline beside its standings rail at `lg`, but the tournament, team and venue pages keep one column: on a 1920px monitor the metadata and the secondary blocks sit below the fold instead of beside the content.
-Needs: the same content + metadata rail shape in those three pages; what would settle it is a 1920×1080 screenshot of each with the rail beside the main column and no unused side space.
-
 ## P2
 
 **The migration ledger is empty.** `packages/db/drizzle/` has no generated migrations — `db:generate` has never been run — and every schema build today comes from `db:push` (tests, CI's service container). That is fine while nothing is deployed; the moment an environment exists that runs `db:migrate`, it has nothing to apply.
