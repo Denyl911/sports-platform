@@ -29,6 +29,7 @@ import { useFavorite } from "../../lib/favorites";
 
 type TournamentItem = {
 	id: string;
+	slug: string;
 	name: string;
 	sportId: string;
 	description?: string | null;

@@ -128,6 +128,7 @@ function TournamentsPage() {
 		| {
 				items: Array<{
 					id: string;
+					slug: string;
 					name: string;
 					sportId: string;
 					description?: string | null;
@@ -199,8 +200,8 @@ function TournamentsPage() {
 				{tournaments.map((t) => (
 					<Link
 						key={t.id}
-						to="/tournaments/$tournamentId"
-						params={{ tournamentId: t.id }}
+						to="/t/$slug"
+						params={{ slug: t.slug }}
 						className="no-underline"
 					>
 						<SpotlightCard

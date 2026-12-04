@@ -8,9 +8,6 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ## P5
 
-**Cada torneo tiene su landing en `/t/:slug`.** Slug inmutable generado al crear, landing con ediciones, etapas, fixture, posiciones, equipos y sedes, enlaces a las fichas canónicas, meta/SEO y redirección desde la URL UUID. Las listas públicas dejan su selector de torneo y pasan a ser secciones de esta landing.
-Needs: ruta pública + secciones + redirect; what would settle it is abrir `/t/:slug` y navegar todo el torneo sin ver IDs de otro tenant.
-
 **La inscripción es un ciclo con periodo y estados.** La edición define ventana de inscripción; `tournament_registrations` modela `draft → submitted → changes_requested → validated/rejected` con transiciones explícitas, token de edición por inscripción, bloqueo al validar o cerrar el periodo y materialización transaccional de la inscripción de etapa y el plantel al validar; las inscripciones existentes se backfillean como validadas.
 Needs: endpoints de crear/editar/enviar/revisar con token y tests de transiciones; what would settle it is un capitán bloqueado tras validar y una validación creando la inscripción de etapa y el plantel en una transacción.
 

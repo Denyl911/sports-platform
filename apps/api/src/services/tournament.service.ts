@@ -10,6 +10,7 @@ import { DomainError } from "./errors";
 
 export async function listTournaments(filter: TournamentFilterQuery) {
 	const conditions = [];
+	if (filter.slug) conditions.push(eq(tournaments.slug, filter.slug));
 	if (filter.sportId) conditions.push(eq(tournaments.sportId, filter.sportId));
 	const where = conditions.length ? and(...conditions) : undefined;
 

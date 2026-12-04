@@ -115,6 +115,7 @@ export const groupRefParamsSchema = t.Object({
 
 // Query params para filtros: /tournaments?sportId=...
 export const tournamentFilterQuerySchema = t.Object({
+	slug: t.Optional(t.String({ minLength: 1, maxLength: 120 })),
 	sportId: t.Optional(t.String({ minLength: 1, maxLength: 32 })),
 	sort: t.Optional(t.Union([t.Literal("name"), t.Literal("createdAt")])),
 	order: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),

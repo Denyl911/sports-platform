@@ -1,5 +1,4 @@
 import {
-	Building2,
 	ChevronDown,
 	CircleUserRound,
 	cn,
@@ -18,14 +17,11 @@ import {
 	LogIn,
 	LogOut,
 	type LucideIcon,
-	MapPin,
 	Menu,
 	Sheet,
 	Swords,
 	Trophy,
 	UserPlus,
-	UserRound,
-	Users,
 } from "@sports/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -49,14 +45,10 @@ const ADMIN_ROLES: AdminRole[] = ["admin", "organizer", "super_admin"];
 const PRIMARY_NAV: NavItem[] = [
 	{ to: "/tournaments", label: "Torneos", icon: Trophy },
 	{ to: "/matches", label: "Partidos", icon: Swords },
-	{ to: "/teams", label: "Equipos", icon: Users },
 ];
 
 /** El catálogo restante y About viven debajo de “Más” y en el menú móvil. */
 const SECONDARY_NAV: NavItem[] = [
-	{ to: "/clubs", label: "Clubes", icon: Building2 },
-	{ to: "/players", label: "Jugadores", icon: UserRound },
-	{ to: "/venues", label: "Sedes", icon: MapPin },
 	{ to: "/sports", label: "Deportes", icon: Dumbbell },
 	{ to: "/about", label: "Acerca de", icon: Info },
 ];

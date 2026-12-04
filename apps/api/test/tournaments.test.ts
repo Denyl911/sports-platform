@@ -67,6 +67,24 @@ describe("tournaments - CRUD y validaciones base", () => {
 		expect(bad.status).toBe(400);
 	});
 
+	it("GET /tournaments?slug= devuelve el torneo de la landing", async () => {
+		const tournament = await seedTournament();
+		const found = await api.tournaments.get({
+			query: { slug: tournament.slug } as never,
+		});
+		expect(found.status).toBe(200);
+		if (!found.data) throw new Error("no data");
+		expect(found.data.total).toBe(1);
+		expect(found.data.items[0]?.slug).toBe(tournament.slug);
+
+		const missing = await api.tournaments.get({
+			query: { slug: `ghost-${crypto.randomUUID()}` } as never,
+		});
+		expect(missing.status).toBe(200);
+		if (!missing.data) throw new Error("no data");
+		expect(missing.data.total).toBe(0);
+	});
+
 	it("POST genera un slug único y el PATCH no lo cambia", async () => {
 		const admin = await seedUser({ role: "admin" });
 		const sport = await seedSport();

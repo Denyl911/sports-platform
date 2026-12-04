@@ -1,4 +1,4 @@
-import { Building2, DECORATIVE, Swords, Trophy } from "@sports/ui";
+import { DECORATIVE, Dumbbell, Swords, Trophy } from "@sports/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_public/about")({
@@ -44,10 +44,10 @@ function About() {
 						desc: "Fixture, resultados y eventos en tiempo real.",
 					},
 					{
-						to: "/clubs",
-						title: "Clubes y equipos",
-						icon: Building2,
-						desc: "Clubes, equipos, jugadores y planteles por edición.",
+						to: "/sports",
+						title: "Deportes",
+						icon: Dumbbell,
+						desc: "El catálogo global que define reglas y tipos de evento.",
 					},
 				].map((c) => (
 					<Link key={c.to} to={c.to} className="demo-card no-underline">

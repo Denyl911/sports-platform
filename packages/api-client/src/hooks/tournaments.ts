@@ -61,6 +61,22 @@ export function useTournament(
 	});
 }
 
+export function useTournamentBySlug(
+	client: ApiClient,
+	slug: string,
+	options?: Omit<
+		UseQueryOptions<unknown, Error, unknown, readonly unknown[]>,
+		"queryKey" | "queryFn"
+	>,
+) {
+	return useQuery({
+		queryKey: queryKeys.tournaments.bySlug(slug),
+		queryFn: () => unwrap(client.tournaments.get({ query: { slug } })),
+		enabled: !!slug && options?.enabled !== false,
+		...((options as unknown as object) ?? ({} as object)),
+	});
+}
+
 export function useTournamentEditions(
 	client: ApiClient,
 	tournamentId: string,

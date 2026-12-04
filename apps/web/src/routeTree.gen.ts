@@ -18,22 +18,19 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
-import { Route as PublicClubsIndexRouteImport } from './routes/_public/clubs/index'
 import { Route as PublicClubsClubIdRouteImport } from './routes/_public/clubs/$clubId'
 import { Route as PublicEditionsEditionIdRouteImport } from './routes/_public/editions/$editionId'
 import { Route as PublicMatchesIndexRouteImport } from './routes/_public/matches/index'
 import { Route as PublicMatchesMatchIdRouteImport } from './routes/_public/matches/$matchId'
-import { Route as PublicPlayersIndexRouteImport } from './routes/_public/players/index'
 import { Route as PublicPlayersPlayerIdRouteImport } from './routes/_public/players/$playerId'
 import { Route as PublicSportsIndexRouteImport } from './routes/_public/sports/index'
 import { Route as PublicSportsSportIdRouteImport } from './routes/_public/sports/$sportId'
 import { Route as PublicStagesStageIdRouteImport } from './routes/_public/stages/$stageId'
 import { Route as PublicStandingsGroupIdRouteImport } from './routes/_public/standings/$groupId'
-import { Route as PublicTeamsIndexRouteImport } from './routes/_public/teams/index'
+import { Route as PublicTSlugRouteImport } from './routes/_public/t/$slug'
 import { Route as PublicTeamsTeamIdRouteImport } from './routes/_public/teams/$teamId'
 import { Route as PublicTournamentsIndexRouteImport } from './routes/_public/tournaments/index'
 import { Route as PublicTournamentsTournamentIdRouteImport } from './routes/_public/tournaments/$tournamentId'
-import { Route as PublicVenuesIndexRouteImport } from './routes/_public/venues/index'
 import { Route as PublicVenuesVenueIdRouteImport } from './routes/_public/venues/$venueId'
 import { Route as AdminClubsIndexRouteImport } from './routes/admin/clubs/index'
 import { Route as AdminClubsClubIdRouteImport } from './routes/admin/clubs/$clubId'
@@ -98,11 +95,6 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PublicClubsIndexRoute = PublicClubsIndexRouteImport.update({
-  id: '/clubs/',
-  path: '/clubs/',
-  getParentRoute: () => PublicRouteRoute,
-} as any)
 const PublicClubsClubIdRoute = PublicClubsClubIdRouteImport.update({
   id: '/clubs/$clubId',
   path: '/clubs/$clubId',
@@ -121,11 +113,6 @@ const PublicMatchesIndexRoute = PublicMatchesIndexRouteImport.update({
 const PublicMatchesMatchIdRoute = PublicMatchesMatchIdRouteImport.update({
   id: '/matches/$matchId',
   path: '/matches/$matchId',
-  getParentRoute: () => PublicRouteRoute,
-} as any)
-const PublicPlayersIndexRoute = PublicPlayersIndexRouteImport.update({
-  id: '/players/',
-  path: '/players/',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicPlayersPlayerIdRoute = PublicPlayersPlayerIdRouteImport.update({
@@ -153,9 +140,9 @@ const PublicStandingsGroupIdRoute = PublicStandingsGroupIdRouteImport.update({
   path: '/standings/$groupId',
   getParentRoute: () => PublicRouteRoute,
 } as any)
-const PublicTeamsIndexRoute = PublicTeamsIndexRouteImport.update({
-  id: '/teams/',
-  path: '/teams/',
+const PublicTSlugRoute = PublicTSlugRouteImport.update({
+  id: '/t/$slug',
+  path: '/t/$slug',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicTeamsTeamIdRoute = PublicTeamsTeamIdRouteImport.update({
@@ -174,11 +161,6 @@ const PublicTournamentsTournamentIdRoute =
     path: '/tournaments/$tournamentId',
     getParentRoute: () => PublicRouteRoute,
   } as any)
-const PublicVenuesIndexRoute = PublicVenuesIndexRouteImport.update({
-  id: '/venues/',
-  path: '/venues/',
-  getParentRoute: () => PublicRouteRoute,
-} as any)
 const PublicVenuesVenueIdRoute = PublicVenuesVenueIdRouteImport.update({
   id: '/venues/$venueId',
   path: '/venues/$venueId',
@@ -292,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/sports/$sportId': typeof PublicSportsSportIdRoute
   '/stages/$stageId': typeof PublicStagesStageIdRoute
   '/standings/$groupId': typeof PublicStandingsGroupIdRoute
+  '/t/$slug': typeof PublicTSlugRoute
   '/teams/$teamId': typeof PublicTeamsTeamIdRoute
   '/tournaments/$tournamentId': typeof PublicTournamentsTournamentIdRoute
   '/venues/$venueId': typeof PublicVenuesVenueIdRoute
@@ -306,13 +289,9 @@ export interface FileRoutesByFullPath {
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
-  '/clubs/': typeof PublicClubsIndexRoute
   '/matches/': typeof PublicMatchesIndexRoute
-  '/players/': typeof PublicPlayersIndexRoute
   '/sports/': typeof PublicSportsIndexRoute
-  '/teams/': typeof PublicTeamsIndexRoute
   '/tournaments/': typeof PublicTournamentsIndexRoute
-  '/venues/': typeof PublicVenuesIndexRoute
   '/admin/clubs/': typeof AdminClubsIndexRoute
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/sports/': typeof AdminSportsIndexRoute
@@ -336,6 +315,7 @@ export interface FileRoutesByTo {
   '/sports/$sportId': typeof PublicSportsSportIdRoute
   '/stages/$stageId': typeof PublicStagesStageIdRoute
   '/standings/$groupId': typeof PublicStandingsGroupIdRoute
+  '/t/$slug': typeof PublicTSlugRoute
   '/teams/$teamId': typeof PublicTeamsTeamIdRoute
   '/tournaments/$tournamentId': typeof PublicTournamentsTournamentIdRoute
   '/venues/$venueId': typeof PublicVenuesVenueIdRoute
@@ -350,13 +330,9 @@ export interface FileRoutesByTo {
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
-  '/clubs': typeof PublicClubsIndexRoute
   '/matches': typeof PublicMatchesIndexRoute
-  '/players': typeof PublicPlayersIndexRoute
   '/sports': typeof PublicSportsIndexRoute
-  '/teams': typeof PublicTeamsIndexRoute
   '/tournaments': typeof PublicTournamentsIndexRoute
-  '/venues': typeof PublicVenuesIndexRoute
   '/admin/clubs': typeof AdminClubsIndexRoute
   '/admin/players': typeof AdminPlayersIndexRoute
   '/admin/sports': typeof AdminSportsIndexRoute
@@ -383,6 +359,7 @@ export interface FileRoutesById {
   '/_public/sports/$sportId': typeof PublicSportsSportIdRoute
   '/_public/stages/$stageId': typeof PublicStagesStageIdRoute
   '/_public/standings/$groupId': typeof PublicStandingsGroupIdRoute
+  '/_public/t/$slug': typeof PublicTSlugRoute
   '/_public/teams/$teamId': typeof PublicTeamsTeamIdRoute
   '/_public/tournaments/$tournamentId': typeof PublicTournamentsTournamentIdRoute
   '/_public/venues/$venueId': typeof PublicVenuesVenueIdRoute
@@ -397,13 +374,9 @@ export interface FileRoutesById {
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
-  '/_public/clubs/': typeof PublicClubsIndexRoute
   '/_public/matches/': typeof PublicMatchesIndexRoute
-  '/_public/players/': typeof PublicPlayersIndexRoute
   '/_public/sports/': typeof PublicSportsIndexRoute
-  '/_public/teams/': typeof PublicTeamsIndexRoute
   '/_public/tournaments/': typeof PublicTournamentsIndexRoute
-  '/_public/venues/': typeof PublicVenuesIndexRoute
   '/admin/clubs/': typeof AdminClubsIndexRoute
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/sports/': typeof AdminSportsIndexRoute
@@ -430,6 +403,7 @@ export interface FileRouteTypes {
     | '/sports/$sportId'
     | '/stages/$stageId'
     | '/standings/$groupId'
+    | '/t/$slug'
     | '/teams/$teamId'
     | '/tournaments/$tournamentId'
     | '/venues/$venueId'
@@ -444,13 +418,9 @@ export interface FileRouteTypes {
     | '/admin/tournaments/$tournamentId'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
-    | '/clubs/'
     | '/matches/'
-    | '/players/'
     | '/sports/'
-    | '/teams/'
     | '/tournaments/'
-    | '/venues/'
     | '/admin/clubs/'
     | '/admin/players/'
     | '/admin/sports/'
@@ -474,6 +444,7 @@ export interface FileRouteTypes {
     | '/sports/$sportId'
     | '/stages/$stageId'
     | '/standings/$groupId'
+    | '/t/$slug'
     | '/teams/$teamId'
     | '/tournaments/$tournamentId'
     | '/venues/$venueId'
@@ -488,13 +459,9 @@ export interface FileRouteTypes {
     | '/admin/tournaments/$tournamentId'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
-    | '/clubs'
     | '/matches'
-    | '/players'
     | '/sports'
-    | '/teams'
     | '/tournaments'
-    | '/venues'
     | '/admin/clubs'
     | '/admin/players'
     | '/admin/sports'
@@ -520,6 +487,7 @@ export interface FileRouteTypes {
     | '/_public/sports/$sportId'
     | '/_public/stages/$stageId'
     | '/_public/standings/$groupId'
+    | '/_public/t/$slug'
     | '/_public/teams/$teamId'
     | '/_public/tournaments/$tournamentId'
     | '/_public/venues/$venueId'
@@ -534,13 +502,9 @@ export interface FileRouteTypes {
     | '/admin/tournaments/$tournamentId'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
-    | '/_public/clubs/'
     | '/_public/matches/'
-    | '/_public/players/'
     | '/_public/sports/'
-    | '/_public/teams/'
     | '/_public/tournaments/'
-    | '/_public/venues/'
     | '/admin/clubs/'
     | '/admin/players/'
     | '/admin/sports/'
@@ -623,13 +587,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_public/clubs/': {
-      id: '/_public/clubs/'
-      path: '/clubs'
-      fullPath: '/clubs/'
-      preLoaderRoute: typeof PublicClubsIndexRouteImport
-      parentRoute: typeof PublicRouteRoute
-    }
     '/_public/clubs/$clubId': {
       id: '/_public/clubs/$clubId'
       path: '/clubs/$clubId'
@@ -656,13 +613,6 @@ declare module '@tanstack/react-router' {
       path: '/matches/$matchId'
       fullPath: '/matches/$matchId'
       preLoaderRoute: typeof PublicMatchesMatchIdRouteImport
-      parentRoute: typeof PublicRouteRoute
-    }
-    '/_public/players/': {
-      id: '/_public/players/'
-      path: '/players'
-      fullPath: '/players/'
-      preLoaderRoute: typeof PublicPlayersIndexRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/players/$playerId': {
@@ -700,11 +650,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicStandingsGroupIdRouteImport
       parentRoute: typeof PublicRouteRoute
     }
-    '/_public/teams/': {
-      id: '/_public/teams/'
-      path: '/teams'
-      fullPath: '/teams/'
-      preLoaderRoute: typeof PublicTeamsIndexRouteImport
+    '/_public/t/$slug': {
+      id: '/_public/t/$slug'
+      path: '/t/$slug'
+      fullPath: '/t/$slug'
+      preLoaderRoute: typeof PublicTSlugRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/teams/$teamId': {
@@ -726,13 +676,6 @@ declare module '@tanstack/react-router' {
       path: '/tournaments/$tournamentId'
       fullPath: '/tournaments/$tournamentId'
       preLoaderRoute: typeof PublicTournamentsTournamentIdRouteImport
-      parentRoute: typeof PublicRouteRoute
-    }
-    '/_public/venues/': {
-      id: '/_public/venues/'
-      path: '/venues'
-      fullPath: '/venues/'
-      preLoaderRoute: typeof PublicVenuesIndexRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/venues/$venueId': {
@@ -882,16 +825,13 @@ interface PublicRouteRouteChildren {
   PublicSportsSportIdRoute: typeof PublicSportsSportIdRoute
   PublicStagesStageIdRoute: typeof PublicStagesStageIdRoute
   PublicStandingsGroupIdRoute: typeof PublicStandingsGroupIdRoute
+  PublicTSlugRoute: typeof PublicTSlugRoute
   PublicTeamsTeamIdRoute: typeof PublicTeamsTeamIdRoute
   PublicTournamentsTournamentIdRoute: typeof PublicTournamentsTournamentIdRoute
   PublicVenuesVenueIdRoute: typeof PublicVenuesVenueIdRoute
-  PublicClubsIndexRoute: typeof PublicClubsIndexRoute
   PublicMatchesIndexRoute: typeof PublicMatchesIndexRoute
-  PublicPlayersIndexRoute: typeof PublicPlayersIndexRoute
   PublicSportsIndexRoute: typeof PublicSportsIndexRoute
-  PublicTeamsIndexRoute: typeof PublicTeamsIndexRoute
   PublicTournamentsIndexRoute: typeof PublicTournamentsIndexRoute
-  PublicVenuesIndexRoute: typeof PublicVenuesIndexRoute
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
@@ -905,16 +845,13 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicSportsSportIdRoute: PublicSportsSportIdRoute,
   PublicStagesStageIdRoute: PublicStagesStageIdRoute,
   PublicStandingsGroupIdRoute: PublicStandingsGroupIdRoute,
+  PublicTSlugRoute: PublicTSlugRoute,
   PublicTeamsTeamIdRoute: PublicTeamsTeamIdRoute,
   PublicTournamentsTournamentIdRoute: PublicTournamentsTournamentIdRoute,
   PublicVenuesVenueIdRoute: PublicVenuesVenueIdRoute,
-  PublicClubsIndexRoute: PublicClubsIndexRoute,
   PublicMatchesIndexRoute: PublicMatchesIndexRoute,
-  PublicPlayersIndexRoute: PublicPlayersIndexRoute,
   PublicSportsIndexRoute: PublicSportsIndexRoute,
-  PublicTeamsIndexRoute: PublicTeamsIndexRoute,
   PublicTournamentsIndexRoute: PublicTournamentsIndexRoute,
-  PublicVenuesIndexRoute: PublicVenuesIndexRoute,
 }
 
 const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(

@@ -12,6 +12,7 @@ export const tournamentKeys = {
 	list: (filters?: Record<string, unknown>) =>
 		[...tournamentKeys.lists(), filters ?? {}] as const,
 	detail: (id: string) => [...tournamentKeys.all(), "detail", id] as const,
+	bySlug: (slug: string) => [...tournamentKeys.all(), "slug", slug] as const,
 	editions: (tournamentId: string) =>
 		[...tournamentKeys.all(), tournamentId, "editions"] as const,
 } as const;
