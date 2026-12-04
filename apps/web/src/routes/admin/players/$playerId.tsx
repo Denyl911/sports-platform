@@ -1,5 +1,9 @@
 import { getApiErrorMessage, queryKeys, unwrap } from "@sports/api-client";
-import { useUpdatePlayer } from "@sports/api-client/hooks";
+import {
+	useAttachMedia,
+	useEntityMedia,
+	useUpdatePlayer,
+} from "@sports/api-client/hooks";
 import {
 	Button,
 	Card,
@@ -11,10 +15,11 @@ import {
 	Skeleton,
 	toast,
 } from "@sports/ui";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
+import { EntityImageUpload } from "../../../components/EntityImageUpload";
 import { api } from "../../../lib/api";
 
 export const Route = createFileRoute("/admin/players/$playerId")({
@@ -37,6 +42,26 @@ function AdminPlayerDetailPage() {
 		  }
 		| undefined;
 	const update = useUpdatePlayer(api);
+	const attach = useAttachMedia(api);
+	const mediaQc = useQueryClient();
+	const { data: mediaData } = useEntityMedia(api, "player", playerId);
+	const [photoPreview, setPhotoPreview] = React.useState<string | null>(null);
+	const featuredPhoto =
+		(
+			mediaData as
+				| {
+						items: Array<{
+							isFeatured: boolean;
+							media: { publicUrl: string };
+						}>;
+				  }
+				| undefined
+		)?.items.find((item) => item.isFeatured)?.media.publicUrl ??
+		(
+			mediaData as
+				| { items: Array<{ media: { publicUrl: string } }> }
+				| undefined
+		)?.items[0]?.media.publicUrl;
 	const [firstName, setFirstName] = React.useState("");
 	const [lastName, setLastName] = React.useState("");
 	const [idCardNumber, setIdCardNumber] = React.useState("");
@@ -83,6 +108,25 @@ function AdminPlayerDetailPage() {
 				<CardHeader className="p-0 pb-2">
 					<CardTitle>Editar jugador</CardTitle>
 				</CardHeader>
+				<div className="mb-4">
+					<EntityImageUpload
+						label="Foto"
+						value={photoPreview ?? featuredPhoto}
+						alt={`Foto de ${player.firstName} ${player.lastName}`}
+						onChange={async (image) => {
+							await attach.mutateAsync({
+								entityType: "player",
+								entityId: playerId,
+								mediaId: image.mediaId,
+								isFeatured: true,
+							});
+							setPhotoPreview(image.previewUrl);
+							void mediaQc.invalidateQueries({
+								queryKey: ["entity-media", "player", playerId],
+							});
+						}}
+					/>
+				</div>
 				<form onSubmit={onUpdate} className="space-y-3">
 					<div>
 						<Label>Nombre</Label>

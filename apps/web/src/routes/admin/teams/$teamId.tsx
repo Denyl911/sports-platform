@@ -1,6 +1,8 @@
 import { getApiErrorMessage, queryKeys, unwrap } from "@sports/api-client";
 import {
 	useAddPlayerToRoster,
+	useAttachMedia,
+	useEntityMedia,
 	usePlayers,
 	useRemovePlayerFromRoster,
 	useRoster,
@@ -28,11 +30,12 @@ import {
 	Users,
 	useConfirm,
 } from "@sports/ui";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
 import CategoryField from "../../../components/CategoryField";
+import { EntityImageUpload } from "../../../components/EntityImageUpload";
 import { api } from "../../../lib/api";
 
 export const Route = createFileRoute("/admin/teams/$teamId")({
@@ -57,6 +60,26 @@ function AdminTeamDetailPage() {
 		  }
 		| undefined;
 	const update = useUpdateTeam(api);
+	const attach = useAttachMedia(api);
+	const mediaQc = useQueryClient();
+	const { data: mediaData } = useEntityMedia(api, "team", teamId);
+	const [crestPreview, setCrestPreview] = React.useState<string | null>(null);
+	const featuredCrest =
+		(
+			mediaData as
+				| {
+						items: Array<{
+							isFeatured: boolean;
+							media: { publicUrl: string };
+						}>;
+				  }
+				| undefined
+		)?.items.find((item) => item.isFeatured)?.media.publicUrl ??
+		(
+			mediaData as
+				| { items: Array<{ media: { publicUrl: string } }> }
+				| undefined
+		)?.items[0]?.media.publicUrl;
 	const [name, setName] = React.useState("");
 	const [category, setCategory] = React.useState("open");
 	React.useEffect(() => {
@@ -99,6 +122,25 @@ function AdminTeamDetailPage() {
 				<CardHeader className="p-0 pb-2">
 					<CardTitle>Editar equipo</CardTitle>
 				</CardHeader>
+				<div className="mb-4">
+					<EntityImageUpload
+						label="Escudo"
+						value={crestPreview ?? featuredCrest}
+						alt={`Escudo de ${team.name}`}
+						onChange={async (image) => {
+							await attach.mutateAsync({
+								entityType: "team",
+								entityId: teamId,
+								mediaId: image.mediaId,
+								isFeatured: true,
+							});
+							setCrestPreview(image.previewUrl);
+							void mediaQc.invalidateQueries({
+								queryKey: ["entity-media", "team", teamId],
+							});
+						}}
+					/>
+				</div>
 				<form onSubmit={onUpdate} className="space-y-3">
 					<div>
 						<Label>Nombre</Label>

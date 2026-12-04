@@ -1,4 +1,5 @@
 import { useTournaments } from "@sports/api-client/hooks";
+import { SearchableSelect } from "@sports/ui";
 import { useRouterState } from "@tanstack/react-router";
 import * as React from "react";
 import { api } from "../lib/api";
@@ -108,21 +109,17 @@ export function ActiveTournamentSelect({ className }: { className?: string }) {
 		useActiveTournament();
 
 	return (
-		<select
-			aria-label="Torneo activo"
+		<SearchableSelect
+			ariaLabel="Torneo activo"
 			value={activeTournamentId}
-			onChange={(event) => setActiveTournamentId(event.target.value)}
-			className={`h-9 min-w-0 cursor-pointer rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring ${className ?? ""}`}
-		>
-			{tournaments.length === 0 ? (
-				<option value="">Sin torneos</option>
-			) : (
-				tournaments.map((tournament) => (
-					<option key={tournament.id} value={tournament.id}>
-						{tournament.name}
-					</option>
-				))
-			)}
-		</select>
+			onChange={setActiveTournamentId}
+			options={tournaments.map((tournament) => ({
+				value: tournament.id,
+				label: tournament.name,
+			}))}
+			placeholder={tournaments.length === 0 ? "Sin torneos" : "Buscar torneo…"}
+			emptyText="No hay torneos"
+			className={className}
+		/>
 	);
 }

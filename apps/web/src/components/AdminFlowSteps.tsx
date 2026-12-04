@@ -50,6 +50,7 @@ type FlowContext = {
 };
 
 type StepTarget =
+	| { kind: "disabled" }
 	| { kind: "tournaments" }
 	| { kind: "tournament"; tournamentId: string }
 	| { kind: "edition"; editionId: string; tournamentId?: string }
@@ -72,30 +73,30 @@ function targetFor(step: AdminFlowStep, ctx: FlowContext): StepTarget {
 		: { kind: "tournaments" };
 	if (step === "tournament") return tournament;
 
-	const edition: StepTarget = ctx.editionId
-		? {
-				kind: "edition",
-				editionId: ctx.editionId,
-				tournamentId: ctx.tournamentId ?? undefined,
-			}
-		: tournament;
-	if (step === "edition") return edition;
+	// Sin el id del nivel, el paso no se puede resolver: se muestra
+	// deshabilitado en vez de mandar al usuario a la misma página.
+	if (step === "edition") {
+		return ctx.editionId
+			? {
+					kind: "edition",
+					editionId: ctx.editionId,
+					tournamentId: ctx.tournamentId ?? undefined,
+				}
+			: { kind: "disabled" };
+	}
 
-	const stage: StepTarget = ctx.stageId
-		? {
-				kind: "stage",
-				stageId: ctx.stageId,
-				editionId: ctx.editionId ?? undefined,
-				tournamentId: ctx.tournamentId ?? undefined,
-			}
-		: edition;
+	if (!ctx.stageId) return { kind: "disabled" };
+	const stage: StepTarget = {
+		kind: "stage",
+		stageId: ctx.stageId,
+		editionId: ctx.editionId ?? undefined,
+		tournamentId: ctx.tournamentId ?? undefined,
+	};
 	if (step === "stage") return stage;
 
 	const tab =
 		step === "registration" ? "teams" : step === "group" ? "groups" : "fixture";
-	return ctx.stageId
-		? { ...(stage as { kind: "stage"; stageId: string }), tab }
-		: edition;
+	return { ...(stage as { kind: "stage"; stageId: string }), tab };
 }
 
 function StepLink({
@@ -113,6 +114,16 @@ function StepLink({
 }) {
 	const common = { title, "aria-current": ariaCurrent, className };
 	switch (target.kind) {
+		case "disabled":
+			return (
+				<span
+					title="Primero completá el paso anterior"
+					aria-disabled="true"
+					className={`${className ?? ""} cursor-not-allowed opacity-50`}
+				>
+					{children}
+				</span>
+			);
 		case "tournaments":
 			return (
 				<Link to="/admin/tournaments" {...common}>

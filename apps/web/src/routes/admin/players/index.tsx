@@ -1,5 +1,6 @@
 import { getApiErrorMessage } from "@sports/api-client";
 import {
+	useAttachMedia,
 	useCreatePlayer,
 	useDeletePlayer,
 	usePlayers,
@@ -25,6 +26,10 @@ import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
 import { useActiveTournament } from "../../../components/admin-tournament";
 import { AdminPanel } from "../../../components/admin-ui";
+import {
+	EntityImageUpload,
+	type UploadedImage,
+} from "../../../components/EntityImageUpload";
 import {
 	type AdminListSearch,
 	adminListFilters,
@@ -53,6 +58,8 @@ function AdminPlayersPage() {
 		{ enabled: !!tournamentId },
 	);
 	const create = useCreatePlayer(api);
+	const attach = useAttachMedia(api);
+	const [photo, setPhoto] = React.useState<UploadedImage | null>(null);
 	const del = useDeletePlayer(api);
 	const confirm = useConfirm();
 	const envelope = playersData as
@@ -83,15 +90,24 @@ function AdminPlayersPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({
+			const created = (await create.mutateAsync({
 				tournamentId,
 				firstName,
 				lastName,
 				idCardNumber: idCardNumber || null,
-			});
+			})) as { id?: string } | undefined;
+			if (created?.id && photo) {
+				await attach.mutateAsync({
+					entityType: "player",
+					entityId: created.id,
+					mediaId: photo.mediaId,
+					isFeatured: true,
+				});
+			}
 			setFirstName("");
 			setLastName("");
 			setIdCardNumber("");
+			setPhoto(null);
 			setErrors({});
 			toast.success("Jugador creado");
 		} catch (err) {
@@ -172,6 +188,12 @@ function AdminPlayersPage() {
 							placeholder="71234567"
 						/>
 					</Field>
+					<EntityImageUpload
+						label="Foto"
+						value={photo?.previewUrl}
+						onChange={setPhoto}
+						alt="Foto del jugador"
+					/>
 					<Button
 						type="submit"
 						icon={Plus}

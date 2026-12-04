@@ -19,7 +19,7 @@ import {
 	Field,
 	Input,
 	Plus,
-	Select,
+	SearchableSelect,
 	Skeleton,
 	Trash2,
 	toast,
@@ -213,7 +213,7 @@ function RegistrationCreate({
 	const { data: clubsData } = useClubs(api, tenantId, undefined, {
 		enabled: !!tenantId,
 	});
-	const [mode, setMode] = React.useState<"existing" | "new">("existing");
+	const [mode, setMode] = React.useState<"existing" | "new">("new");
 	const [teamId, setTeamId] = React.useState("");
 	const [name, setName] = React.useState("");
 	const [clubId, setClubId] = React.useState("");
@@ -272,18 +272,17 @@ function RegistrationCreate({
 
 				{mode === "existing" ? (
 					<Field label="Equipo" htmlFor="registration-team">
-						<Select
+						<SearchableSelect
 							id="registration-team"
 							value={teamId}
-							onChange={(event) => setTeamId(event.target.value)}
-							required
-						>
-							{teams.map((team) => (
-								<option key={team.id} value={team.id}>
-									{team.name}
-								</option>
-							))}
-						</Select>
+							onChange={setTeamId}
+							options={teams.map((team) => ({
+								value: team.id,
+								label: team.name,
+							}))}
+							placeholder="Buscar equipo…"
+							ariaLabel="Equipo"
+						/>
 					</Field>
 				) : (
 					<div className="grid gap-3 sm:grid-cols-2">
@@ -296,18 +295,20 @@ function RegistrationCreate({
 							/>
 						</Field>
 						<Field label="Club (opcional)" htmlFor="registration-club">
-							<Select
+							<SearchableSelect
 								id="registration-club"
 								value={clubId}
-								onChange={(event) => setClubId(event.target.value)}
-							>
-								<option value="">Sin club</option>
-								{clubs.map((club) => (
-									<option key={club.id} value={club.id}>
-										{club.name}
-									</option>
-								))}
-							</Select>
+								onChange={setClubId}
+								options={[
+									{ value: "", label: "Sin club" },
+									...clubs.map((club) => ({
+										value: club.id,
+										label: club.name,
+									})),
+								]}
+								placeholder="Buscar club…"
+								ariaLabel="Club (opcional)"
+							/>
 						</Field>
 					</div>
 				)}
@@ -481,19 +482,20 @@ function RegistrationWizard({
 						/>
 					</Field>
 					<Field label="Club" htmlFor="wizard-club">
-						<Select
+						<SearchableSelect
 							id="wizard-club"
 							value={clubId}
-							onChange={(event) => setClubId(event.target.value)}
-							disabled={!editable}
-						>
-							<option value="">Sin club</option>
-							{clubs.map((club) => (
-								<option key={club.id} value={club.id}>
-									{club.name}
-								</option>
-							))}
-						</Select>
+							onChange={setClubId}
+							options={[
+								{ value: "", label: "Sin club" },
+								...clubs.map((club) => ({
+									value: club.id,
+									label: club.name,
+								})),
+							]}
+							placeholder="Buscar club…"
+							ariaLabel="Club"
+						/>
 					</Field>
 				</div>
 				{editable && (

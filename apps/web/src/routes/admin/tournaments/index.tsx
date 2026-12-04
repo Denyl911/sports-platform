@@ -15,6 +15,7 @@ import {
 	Field,
 	Input,
 	Plus,
+	SearchableSelect,
 	Select,
 	Skeleton,
 	Trash2,
@@ -155,17 +156,17 @@ function AdminTournamentsPage() {
 							/>
 						</Field>
 						<Field label="Deporte" htmlFor="t-sport" className="w-56">
-							<Select
+							<SearchableSelect
 								id="t-sport"
 								value={sportId}
-								onChange={(e) => setSportId(e.target.value)}
-							>
-								{sports.map((s) => (
-									<option key={s.id} value={s.id}>
-										{s.name}
-									</option>
-								))}
-							</Select>
+								onChange={setSportId}
+								options={sports.map((s) => ({
+									value: s.id,
+									label: s.name,
+								}))}
+								placeholder="Buscar deporte…"
+								ariaLabel="Deporte"
+							/>
 						</Field>
 						<Button
 							type="submit"

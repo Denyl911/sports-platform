@@ -1,5 +1,6 @@
 import { getApiErrorMessage } from "@sports/api-client";
 import {
+	useAttachMedia,
 	useClubs,
 	useCreateTeam,
 	useDeleteTeam,
@@ -16,6 +17,7 @@ import {
 	Field,
 	Input,
 	Plus,
+	SearchableSelect,
 	Select,
 	Skeleton,
 	Trash2,
@@ -29,6 +31,10 @@ import { AdminListPager } from "../../../components/AdminListPager";
 import { useActiveTournament } from "../../../components/admin-tournament";
 import { AdminPanel } from "../../../components/admin-ui";
 import CategoryField from "../../../components/CategoryField";
+import {
+	EntityImageUpload,
+	type UploadedImage,
+} from "../../../components/EntityImageUpload";
 import {
 	type AdminListSearch,
 	adminListFilters,
@@ -65,6 +71,8 @@ function AdminTeamsPage() {
 	);
 	const { data: clubsData } = useClubs(api, tournamentId);
 	const create = useCreateTeam(api);
+	const attach = useAttachMedia(api);
+	const [crest, setCrest] = React.useState<UploadedImage | null>(null);
 	const del = useDeleteTeam(api);
 	const confirm = useConfirm();
 	const envelope = teamsData as
@@ -109,14 +117,23 @@ function AdminTeamsPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({
+			const created = (await create.mutateAsync({
 				name,
 				tournamentId,
 				clubId: clubId || undefined,
 				category,
-			});
+			})) as { id?: string } | undefined;
+			if (created?.id && crest) {
+				await attach.mutateAsync({
+					entityType: "team",
+					entityId: created.id,
+					mediaId: crest.mediaId,
+					isFeatured: true,
+				});
+			}
 			setName("");
 			setNameError(null);
+			setCrest(null);
 			toast.success("Equipo creado");
 		} catch (err) {
 			setNameError(getApiErrorMessage(err));
@@ -169,18 +186,20 @@ function AdminTeamsPage() {
 						>
 							Club
 						</label>
-						<Select
+						<SearchableSelect
 							id="team-club"
 							value={clubId}
-							onChange={(e) => setClubId(e.target.value)}
-						>
-							<option value="">Sin club</option>
-							{tenantClubs.map((c) => (
-								<option key={c.id} value={c.id}>
-									{c.name}
-								</option>
-							))}
-						</Select>
+							onChange={setClubId}
+							options={[
+								{ value: "", label: "Sin club" },
+								...tenantClubs.map((c) => ({
+									value: c.id,
+									label: c.name,
+								})),
+							]}
+							placeholder="Buscar club…"
+							ariaLabel="Club"
+						/>
 					</div>
 					<div className="w-48">
 						<label
@@ -195,6 +214,12 @@ function AdminTeamsPage() {
 							onChange={setCategory}
 						/>
 					</div>
+					<EntityImageUpload
+						label="Escudo"
+						value={crest?.previewUrl}
+						onChange={setCrest}
+						alt="Escudo del equipo"
+					/>
 					<Button
 						type="submit"
 						icon={Plus}
