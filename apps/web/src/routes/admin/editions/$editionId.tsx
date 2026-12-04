@@ -12,7 +12,6 @@ import {
 import {
 	Badge,
 	Button,
-	Card,
 	EditDialog,
 	Field,
 	Input,
@@ -25,7 +24,7 @@ import {
 	Swords,
 	toast,
 } from "@sports/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import {
 	AdminBreadcrumbs,
@@ -34,6 +33,7 @@ import {
 } from "../../../components/AdminBreadcrumbs";
 import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
 import { AdminNextStep } from "../../../components/AdminNextStep";
+import { AdminPanel } from "../../../components/admin-ui";
 import {
 	SortableStageList,
 	StageTypeLabels,
@@ -82,6 +82,7 @@ function AdminEditionDetailPage() {
 		editionId,
 	);
 	const createStage = useCreateStage(api);
+	const navigate = useNavigate();
 	const deleteStage = useDeleteStage(api);
 	const reorderStages = useReorderStages(api, editionId);
 	const stages =
@@ -100,6 +101,7 @@ function AdminEditionDetailPage() {
 		)?.items ?? [];
 
 	const [name, setName] = React.useState("");
+	const [nameError, setNameError] = React.useState<string | null>(null);
 	const [stageType, setStageType] = React.useState<StageType>("round_robin");
 	const [editingStage, setEditingStage] = React.useState<
 		(typeof stages)[number] | null
@@ -109,16 +111,35 @@ function AdminEditionDetailPage() {
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
+		if (!name.trim()) {
+			setNameError("Poné un nombre para la etapa.");
+			return;
+		}
+		setNameError(null);
 		try {
 			const nextOrder =
 				stages.reduce((max, stage) => Math.max(max, stage.sequenceOrder), 0) +
 				1;
-			await createStage.mutateAsync({
+			const created = (await createStage.mutateAsync({
 				editionId,
 				body: { name, stageType, sequenceOrder: nextOrder },
-			});
+			})) as { id?: string } | undefined;
 			setName("");
-			toast.success("Etapa creada");
+			toast.success("Etapa creada", undefined, {
+				label: "Abrir etapa",
+				onClick: () => {
+					if (created?.id) {
+						navigate({
+							to: "/admin/stages/$stageId",
+							params: { stageId: created.id },
+							search: {
+								editionId,
+								tournamentId: tournamentId ?? undefined,
+							},
+						});
+					}
+				},
+			});
 		} catch (err) {
 			toast.error("No se pudo crear la etapa", getApiErrorMessage(err));
 		}
@@ -182,17 +203,15 @@ function AdminEditionDetailPage() {
 					}
 				/>
 			)}
-			<Card className="p-4">
-				<h3 className="font-bold">Etapas de la edición {editionName}</h3>
-				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-					Una <strong>etapa</strong> agrupa los partidos de una forma de juego:
-					liga, cuadro o fase de grupos. Crea la primera aquí y, dentro, sus
-					grupos y equipos.
-				</p>
-				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-3">
+			<AdminPanel
+				title={`Etapas de la edición ${editionName}`}
+				description="Una etapa agrupa los partidos de una forma de juego: liga, cuadro o fase de grupos."
+			>
+				<form onSubmit={onCreate} className="flex flex-wrap items-start gap-3">
 					<Field
 						label="Nombre"
 						htmlFor="stage-name"
+						error={nameError}
 						className="min-w-48 flex-1"
 					>
 						<Input
@@ -219,8 +238,8 @@ function AdminEditionDetailPage() {
 					<Button
 						type="submit"
 						icon={Plus}
-						className="self-end"
-						disabled={createStage.isPending}
+						className="sm:mt-6"
+						disabled={createStage.isPending || !name.trim()}
 					>
 						{createStage.isPending ? "Creando…" : "Crear etapa"}
 					</Button>
@@ -268,7 +287,7 @@ function AdminEditionDetailPage() {
 						tournamentId={tournamentId ?? undefined}
 					/>
 				)}
-			</Card>
+			</AdminPanel>
 			<RegistrationsReview editionId={editionId} />
 			{editingStage && (
 				<StageEditDialog
@@ -387,14 +406,22 @@ function RegistrationsReview({ editionId }: { editionId: string }) {
 	const [selected, setSelected] = React.useState<string | null>(null);
 	const items = (data as { items: ReviewQueueItem[] } | undefined)?.items ?? [];
 
+	const pending = items.filter(
+		(item) =>
+			item.registration.status === "submitted" ||
+			item.registration.status === "changes_requested",
+	).length;
+
 	return (
-		<Card className="p-4">
-			<h3 className="font-bold">Inscripciones de la edición</h3>
-			<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-				El capitán completa el equipo y el plantel desde el link; acá se valida,
-				se rechaza o se piden correcciones. Validar inscribe al equipo en la
-				etapa.
-			</p>
+		<AdminPanel
+			title="Inscripciones de la edición"
+			description="El capitán completa el equipo y el plantel desde el link; acá se valida, se rechaza o se piden correcciones."
+			action={
+				pending > 0 ? (
+					<Badge variant="secondary">{pending} pendientes</Badge>
+				) : undefined
+			}
+		>
 			{isPending ? (
 				<Skeleton className="mt-3 h-20 rounded-xl" />
 			) : items.length === 0 ? (
@@ -449,7 +476,7 @@ function RegistrationsReview({ editionId }: { editionId: string }) {
 					onClose={() => setSelected(null)}
 				/>
 			)}
-		</Card>
+		</AdminPanel>
 	);
 }
 

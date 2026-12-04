@@ -25,6 +25,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
 import { useActiveTournament } from "../../../components/admin-tournament";
+import { AdminPanel } from "../../../components/admin-ui";
 import { FirstTournamentGuide } from "../../../components/FirstTournamentGuide";
 import {
 	type AdminListSearch,
@@ -132,13 +133,10 @@ function AdminTournamentsPage() {
 			<h1 className="demo-title">Torneos</h1>
 
 			{canAdmin && (
-				<Card className="p-4">
-					<h3 className="font-bold">Crear torneo</h3>
-					<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-						Un torneo es la competición. Al crearlo llegarás a su ficha para
-						crearle la <strong>edición</strong> (la temporada) y, dentro, las
-						etapas y los partidos.
-					</p>
+				<AdminPanel
+					title="Crear torneo"
+					description="Un torneo es la competición. Al crearlo se abre su ficha para crear la edición y, dentro, las etapas y los partidos."
+				>
 					<form
 						onSubmit={onCreate}
 						className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end"
@@ -172,12 +170,12 @@ function AdminTournamentsPage() {
 						<Button
 							type="submit"
 							icon={Plus}
-							disabled={create.isPending || !sportId}
+							disabled={create.isPending || !sportId || !name.trim()}
 						>
 							{create.isPending ? "Creando…" : "Crear"}
 						</Button>
 					</form>
-				</Card>
+				</AdminPanel>
 			)}
 
 			<AdminListPager

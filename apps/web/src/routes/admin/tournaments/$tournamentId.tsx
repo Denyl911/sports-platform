@@ -17,9 +17,6 @@ import {
 	Button,
 	CalendarDays,
 	Card,
-	CardContent,
-	CardHeader,
-	CardTitle,
 	DECORATIVE,
 	EditDialog,
 	EmptyState,
@@ -38,11 +35,12 @@ import {
 	useConfirm,
 } from "@sports/ui";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
 import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
 import { AdminNextStep } from "../../../components/AdminNextStep";
+import { AdminPanel } from "../../../components/admin-ui";
 import CategoryField from "../../../components/CategoryField";
 import { api } from "../../../lib/api";
 import {
@@ -71,6 +69,7 @@ function AdminTournamentDetailPage() {
 		useTournamentEditions(api, tournamentId);
 	const update = useUpdateTournament(api);
 	const createEdition = useCreateEdition(api);
+	const navigate = useNavigate();
 	const deleteEdition = useDeleteEdition(api);
 
 	const t = tournamentData as
@@ -154,7 +153,7 @@ function AdminTournamentDetailPage() {
 			return;
 		}
 		try {
-			await createEdition.mutateAsync({
+			const created = (await createEdition.mutateAsync({
 				tournamentId,
 				body: {
 					name: trimmed,
@@ -165,14 +164,25 @@ function AdminTournamentDetailPage() {
 					registrationOpensAt: eRegOpens ? new Date(eRegOpens) : null,
 					registrationClosesAt: eRegCloses ? new Date(eRegCloses) : null,
 				},
-			});
+			})) as { id?: string } | undefined;
 			setEName("");
 			setEStatus("draft");
 			setEStartDate("");
 			setEEndDate("");
 			setERegOpens("");
 			setERegCloses("");
-			toast.success("Edición creada", `«${trimmed}» está lista.`);
+			toast.success("Edición creada", `«${trimmed}» está lista.`, {
+				label: "Abrir edición",
+				onClick: () => {
+					if (created?.id) {
+						navigate({
+							to: "/admin/editions/$editionId",
+							params: { editionId: created.id },
+							search: { tournamentId },
+						});
+					}
+				},
+			});
 		} catch (err) {
 			const message = getApiErrorMessage(err);
 			if (/nombre|existe|duplic/i.test(message)) {
@@ -231,43 +241,33 @@ function AdminTournamentDetailPage() {
 					}
 				/>
 			)}
-			<Card className="p-4">
-				<CardHeader className="p-0 pb-2">
-					<CardTitle>{t.name}</CardTitle>
-				</CardHeader>
-				<CardContent className="p-0">
-					<form onSubmit={onUpdate} className="flex flex-wrap gap-3">
-						<Field
-							label="Nombre del torneo"
-							htmlFor="tournament-name"
-							className="min-w-56 flex-1"
-						>
-							<Input
-								id="tournament-name"
-								value={name}
-								onChange={(e) => setName(e.target.value)}
-							/>
-						</Field>
-						<Button
-							type="submit"
-							icon={Save}
-							className="self-end"
-							disabled={update.isPending}
-						>
-							Guardar
-						</Button>
-					</form>
-				</CardContent>
-			</Card>
+			<AdminPanel
+				title="Datos del torneo"
+				description="El nombre y la descripción que ven los participantes."
+			>
+				<form onSubmit={onUpdate} className="flex flex-wrap items-end gap-3">
+					<Field
+						label="Nombre del torneo"
+						htmlFor="tournament-name"
+						className="min-w-56 flex-1"
+					>
+						<Input
+							id="tournament-name"
+							value={name}
+							onChange={(e) => setName(e.target.value)}
+						/>
+					</Field>
+					<Button type="submit" icon={Save} disabled={update.isPending}>
+						Guardar
+					</Button>
+				</form>
+			</AdminPanel>
 
-			<Card className="p-4">
-				<h3 className="font-bold">Ediciones</h3>
-				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-					La <strong>edición</strong> es la temporada concreta del torneo (2026,
-					u18…). Sin edición no hay etapas ni partidos, así que este es el paso
-					2: créala aquí y sigue con sus etapas.
-				</p>
-				<form onSubmit={onCreateEdition} className="mt-3 space-y-3">
+			<AdminPanel
+				title="Ediciones"
+				description="La edición es la temporada concreta del torneo: fechas, categoría y ventana de inscripción. Sin edición no hay etapas ni partidos."
+			>
+				<form onSubmit={onCreateEdition} className="space-y-4">
 					<div className="flex flex-wrap items-start gap-3">
 						<Field
 							label="Nombre"
@@ -339,7 +339,7 @@ function AdminTournamentDetailPage() {
 							type="submit"
 							icon={Plus}
 							className="sm:mt-6"
-							disabled={createEdition.isPending}
+							disabled={createEdition.isPending || !eName.trim()}
 						>
 							{createEdition.isPending ? "Creando…" : "Crear edición"}
 						</Button>
@@ -396,7 +396,7 @@ function AdminTournamentDetailPage() {
 						{editions.map((ed) => (
 							<Card
 								key={ed.id}
-								className="group flex flex-col justify-between p-3"
+								className="group flex flex-col justify-between gap-3 p-4"
 							>
 								<div className="flex items-start justify-between gap-2">
 									<div className="min-w-0">
@@ -476,7 +476,7 @@ function AdminTournamentDetailPage() {
 									to="/admin/editions/$editionId"
 									params={{ editionId: ed.id }}
 									search={{ tournamentId }}
-									className="mt-3 inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
+									className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
 								>
 									Etapas
 									<ArrowRight
@@ -488,7 +488,7 @@ function AdminTournamentDetailPage() {
 						))}
 					</div>
 				)}
-			</Card>
+			</AdminPanel>
 			{editingEdition && (
 				<EditionEditDialog
 					edition={editingEdition}

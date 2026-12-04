@@ -17,11 +17,17 @@ import {
 
 type ToastVariant = "success" | "error" | "info";
 
+interface ToastAction {
+	label: string;
+	onClick: () => void;
+}
+
 interface ToastItem {
 	id: string;
 	variant: ToastVariant;
 	title: string;
 	description?: string;
+	action?: ToastAction;
 }
 
 type Listener = (toast: ToastItem) => void;
@@ -30,20 +36,25 @@ const listeners = new Set<Listener>();
 const DURATION_MS = 4000;
 const MAX_STACK = 4;
 
-function emit(variant: ToastVariant, title: string, description?: string) {
+function emit(
+	variant: ToastVariant,
+	title: string,
+	description?: string,
+	action?: ToastAction,
+) {
 	const id = `${Date.now()}-${Math.random()}`;
 	listeners.forEach((listener) =>
-		listener({ id, variant, title, description }),
+		listener({ id, variant, title, description, action }),
 	);
 }
 
 export const toast = {
-	success: (title: string, description?: string) =>
-		emit("success", title, description),
-	error: (title: string, description?: string) =>
-		emit("error", title, description),
-	info: (title: string, description?: string) =>
-		emit("info", title, description),
+	success: (title: string, description?: string, action?: ToastAction) =>
+		emit("success", title, description, action),
+	error: (title: string, description?: string, action?: ToastAction) =>
+		emit("error", title, description, action),
+	info: (title: string, description?: string, action?: ToastAction) =>
+		emit("info", title, description, action),
 } as const;
 
 const variantClasses: Record<ToastVariant, string> = {
@@ -124,6 +135,18 @@ export function Toaster({ className }: ToasterProps) {
 								<p className="text-xs text-muted-foreground">
 									{item.description}
 								</p>
+							)}
+							{item.action && (
+								<button
+									type="button"
+									onClick={() => {
+										item.action?.onClick();
+										setItems((prev) => prev.filter((t) => t.id !== item.id));
+									}}
+									className="mt-1 text-xs font-bold text-primary underline underline-offset-2"
+								>
+									{item.action.label}
+								</button>
 							)}
 						</div>
 						<button

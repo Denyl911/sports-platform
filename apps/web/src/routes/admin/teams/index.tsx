@@ -27,6 +27,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
 import { useActiveTournament } from "../../../components/admin-tournament";
+import { AdminPanel } from "../../../components/admin-ui";
 import CategoryField from "../../../components/CategoryField";
 import {
 	type AdminListSearch,
@@ -145,8 +146,7 @@ function AdminTeamsPage() {
 					catálogo.
 				</p>
 			)}
-			<Card className="p-4">
-				<h3 className="font-bold">Crear equipo</h3>
+			<AdminPanel title="Crear equipo">
 				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-2">
 					<Field
 						label="Nombre"
@@ -199,12 +199,12 @@ function AdminTeamsPage() {
 						type="submit"
 						icon={Plus}
 						className="self-end"
-						disabled={create.isPending || !tournamentId}
+						disabled={create.isPending || !tournamentId || !name.trim()}
 					>
 						Crear
 					</Button>
 				</form>
-			</Card>
+			</AdminPanel>
 			<div className="flex flex-wrap items-end gap-2">
 				<label
 					htmlFor="teams-club-filter"
