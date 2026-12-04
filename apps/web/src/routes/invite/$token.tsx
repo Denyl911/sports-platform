@@ -95,16 +95,16 @@ function InvitePage() {
 		return (
 			<main className="page-wrap flex min-h-screen items-center justify-center px-4">
 				<Card className="w-full max-w-md p-6 text-center">
-					<h1 className="text-xl font-bold text-(--sea-ink)">
+					<h1 className="text-xl font-bold text-foreground">
 						Link inválido o expirado
 					</h1>
-					<p className="mt-2 text-sm text-(--sea-ink-soft)">
+					<p className="mt-2 text-sm text-muted-foreground">
 						Este link de inscripción no es válido o ha expirado. Contacta al
 						organizador del torneo para obtener un nuevo link.
 					</p>
 					<Link
 						to="/"
-						className="mt-4 inline-block text-sm font-semibold text-(--sea-ink) no-underline hover:underline"
+						className="mt-4 inline-block text-sm font-semibold text-foreground no-underline hover:underline"
 					>
 						Ir al inicio
 					</Link>
@@ -118,10 +118,10 @@ function InvitePage() {
 			<div className="w-full max-w-lg space-y-6">
 				<div className="text-center">
 					<p className="island-kicker mb-2">Inscripción de equipo</p>
-					<h1 className="display-title text-3xl font-bold text-(--sea-ink)">
+					<h1 className="display-title text-3xl font-bold text-foreground">
 						{info.tournamentName}
 					</h1>
-					<p className="mt-1 text-sm text-(--sea-ink-soft)">
+					<p className="mt-1 text-sm text-muted-foreground">
 						{info.editionName} — {info.stageName}
 					</p>
 				</div>
@@ -202,7 +202,7 @@ function InvitePage() {
 					</form>
 				</Card>
 
-				<p className="text-center text-xs text-(--sea-ink-soft)">
+				<p className="text-center text-xs text-muted-foreground">
 					Al inscribir tu equipo, aceptas las reglas del torneo. El organizador
 					revisará tu inscripción.
 				</p>

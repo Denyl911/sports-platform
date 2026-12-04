@@ -50,6 +50,30 @@ export const usersRoutes = new Elysia({ prefix: "/users", tags: ["Users"] })
 			tags: ["Users"],
 		},
 	})
+	.get("/me/memberships", async ({ userId }) => listMembershipsByUser(userId), {
+		auth: true,
+		response: {
+			200: t.Object({
+				items: t.Array(
+					t.Object({
+						membership: selectTournamentMemberSchema,
+						tournament: t.Object({
+							id: t.String({ format: "uuid" }),
+							name: t.String(),
+						}),
+					}),
+				),
+				total: t.Integer(),
+			}),
+			401: errorMessageSchema,
+		},
+		detail: {
+			summary: "Listar mis membresías",
+			description:
+				"Membresías del usuario autenticado en torneos, con el torneo resuelto. No exige rol global.",
+			tags: ["Users"],
+		},
+	})
 	.get("/:userId", async ({ params }) => findUserById(params.userId), {
 		auth: true,
 		params: userRefParamsSchema,

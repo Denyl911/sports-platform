@@ -42,7 +42,7 @@ export const TableFooter = React.forwardRef<
 	<thead
 		ref={ref}
 		className={cn(
-			"border-t bg-[color-mix(in_oklab,var(--chip-bg)_88%,transparent)] font-medium",
+			"border-t bg-[color-mix(in_oklab,var(--accent)_88%,transparent)] font-medium",
 			className,
 		)}
 		{...props}
@@ -57,7 +57,7 @@ export const TableRow = React.forwardRef<
 	<tr
 		ref={ref}
 		className={cn(
-			"border-b border-[var(--line)] transition-colors hover:bg-[color-mix(in_oklab,var(--lagoon)_8%,transparent)] data-[state=selected]:bg-[var(--surface-strong)]",
+			"border-b border-border transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_8%,transparent)] data-[state=selected]:bg-card",
 			className,
 		)}
 		{...props}
@@ -72,7 +72,7 @@ export const TableHead = React.forwardRef<
 	<th
 		ref={ref}
 		className={cn(
-			"h-10 bg-[color-mix(in_oklab,var(--chip-bg)_88%,transparent)] px-4 text-left align-middle text-xs font-bold uppercase tracking-wide text-[var(--sea-ink)]",
+			"h-10 bg-[color-mix(in_oklab,var(--accent)_88%,transparent)] px-4 text-left align-middle text-xs font-bold uppercase tracking-wide text-foreground",
 			className,
 		)}
 		{...props}
@@ -98,7 +98,7 @@ export const TableCaption = React.forwardRef<
 >(({ className, ...props }, ref) => (
 	<caption
 		ref={ref}
-		className={cn("mt-4 text-sm text-(--sea-ink-soft)", className)}
+		className={cn("mt-4 text-sm text-muted-foreground", className)}
 		{...props}
 	/>
 ));

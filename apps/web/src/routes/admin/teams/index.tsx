@@ -96,7 +96,7 @@ function AdminTeamsPage() {
 			return;
 		}
 		try {
-			await create.mutateAsync({ name, clubId, category } as never);
+			await create.mutateAsync({ name, clubId, category });
 			setName("");
 			setNameError(null);
 			toast.success("Equipo creado");
@@ -109,7 +109,7 @@ function AdminTeamsPage() {
 	return (
 		<div className="space-y-6">
 			<h1 className="demo-title">Equipos</h1>
-			<p className="text-sm text-(--sea-ink-soft)">
+			<p className="text-sm text-muted-foreground">
 				Los equipos son los grupos que compiten en los torneos. Cada equipo
 				pertenece a un club y puede tener diferentes categorías (ej: 2015, 2016,
 				etc.).
@@ -134,7 +134,7 @@ function AdminTeamsPage() {
 					<div className="w-40">
 						<label
 							htmlFor="team-club"
-							className="text-sm font-semibold leading-none text-(--sea-ink)"
+							className="text-sm font-semibold leading-none text-foreground"
 						>
 							Club
 						</label>
@@ -153,7 +153,7 @@ function AdminTeamsPage() {
 					<div className="w-48">
 						<label
 							htmlFor="team-category"
-							className="block text-sm font-semibold leading-none text-(--sea-ink)"
+							className="block text-sm font-semibold leading-none text-foreground"
 						>
 							Categoría
 						</label>
@@ -176,7 +176,7 @@ function AdminTeamsPage() {
 			<div className="flex flex-wrap items-end gap-2">
 				<label
 					htmlFor="teams-club-filter"
-					className="text-xs font-bold text-(--sea-ink-soft)"
+					className="text-xs font-bold text-muted-foreground"
 				>
 					Filtrar por club
 				</label>
@@ -238,7 +238,7 @@ function AdminTeamsPage() {
 									<CardTitle className="flex items-center gap-2 text-base">
 										<Users
 											{...DECORATIVE}
-											className="size-4 shrink-0 text-(--sea-ink-soft)"
+											className="size-4 shrink-0 text-muted-foreground"
 										/>
 										{t.name}
 									</CardTitle>

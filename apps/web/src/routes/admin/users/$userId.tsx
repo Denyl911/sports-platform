@@ -135,7 +135,7 @@ function AdminUserDetailPage() {
 				<CardHeader className="p-0 pb-2">
 					<CardTitle>{user.fullName}</CardTitle>
 				</CardHeader>
-				<div className="text-sm text-(--sea-ink-soft)">
+				<div className="text-sm text-muted-foreground">
 					{user.email} · {user.id.slice(0, 8)}
 				</div>
 				<form onSubmit={onUpdate} className="mt-3 space-y-3">
@@ -177,7 +177,7 @@ function AdminUserDetailPage() {
 				<h3 className="font-bold">
 					Membresía en torneo (asignar árbitro o estadístico)
 				</h3>
-				<p className="text-sm text-(--sea-ink-soft)">
+				<p className="text-sm text-muted-foreground">
 					Requiere ser organizador del torneo. Si la persona ya es miembro, la
 					asignación no se duplica.
 				</p>

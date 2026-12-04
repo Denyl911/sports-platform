@@ -157,7 +157,7 @@ function AdminMatchLivePage() {
 							type="button"
 							key={key}
 							onClick={() => setTab(key)}
-							className={`rounded-full border px-3 py-1.5 text-xs font-bold ${tab === key ? "bg-(--lagoon) text-white border-(--lagoon-deep)" : "bg-(--chip-bg) text-(--sea-ink-soft) border-(--line)"}`}
+							className={`rounded-full border px-3 py-1.5 text-xs font-bold ${tab === key ? "bg-primary text-white border-primary" : "bg-accent text-muted-foreground border-border"}`}
 						>
 							{label}
 						</button>
@@ -280,7 +280,7 @@ function ScoreTab({
 					score={homeScore}
 					onQuick={(d) => quick("home", d)}
 				/>
-				<span className="self-center pb-6 text-xl font-bold text-(--sea-ink-soft)">
+				<span className="self-center pb-6 text-xl font-bold text-muted-foreground">
 					:
 				</span>
 				<ScorePad
@@ -298,7 +298,7 @@ function ScoreTab({
 							type="button"
 							key={key}
 							onClick={() => setStatus(key)}
-							className={`rounded-full border px-3 py-1.5 text-xs font-bold ${status === key ? "bg-(--lagoon) text-white border-(--lagoon-deep)" : "bg-(--chip-bg) text-(--sea-ink-soft) border-(--line)"}`}
+							className={`rounded-full border px-3 py-1.5 text-xs font-bold ${status === key ? "bg-primary text-white border-primary" : "bg-accent text-muted-foreground border-border"}`}
 						>
 							{MATCH_STATUS_LABELS[key]}
 						</button>
@@ -338,17 +338,17 @@ function ScorePad({
 	onQuick: (delta: -1 | 1) => void;
 }) {
 	return (
-		<div className="flex flex-col items-center gap-2 rounded-xl border border-(--line) bg-(--surface) px-5 py-3">
-			<span className="text-xs font-bold uppercase tracking-widest text-(--sea-ink-soft)">
+		<div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-muted px-5 py-3">
+			<span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
 				{title}
 			</span>
-			<span className="text-4xl font-black text-(--sea-ink)">{score}</span>
+			<span className="text-4xl font-black text-foreground">{score}</span>
 			<div className="flex gap-2">
 				<button
 					type="button"
 					aria-label={`Restar gol de ${title}`}
 					onClick={() => onQuick(-1)}
-					className="h-9 w-9 rounded-full border border-(--line) bg-(--chip-bg) text-lg font-black text-(--sea-ink-soft) hover:bg-(--surface-strong)"
+					className="h-9 w-9 rounded-full border border-border bg-accent text-lg font-black text-muted-foreground hover:bg-card"
 				>
 					−
 				</button>
@@ -356,7 +356,7 @@ function ScorePad({
 					type="button"
 					aria-label={`Anotar gol de ${title}`}
 					onClick={() => onQuick(1)}
-					className="h-9 w-9 rounded-full border border-(--lagoon-deep) bg-(--lagoon) text-lg font-black text-white hover:opacity-90"
+					className="h-9 w-9 rounded-full border border-primary bg-primary text-lg font-black text-white hover:opacity-90"
 				>
 					+
 				</button>
@@ -463,7 +463,7 @@ function EventsTab({
 				<div>
 					<Label htmlFor="match-event-type">Tipo de evento</Label>
 					{eventTypes.length === 0 ? (
-						<p className="text-xs text-(--sea-ink-soft)">
+						<p className="text-xs text-muted-foreground">
 							Este deporte todavía no tiene tipos de evento. Cargalos desde la
 							pantalla Deportes.
 						</p>
@@ -521,7 +521,7 @@ function EventsTab({
 				<Label>Cronología</Label>
 				<div className="mt-2">
 					{events.length === 0 ? (
-						<p className="text-xs text-(--sea-ink-soft)">
+						<p className="text-xs text-muted-foreground">
 							Sin eventos registrados todavía.
 						</p>
 					) : (
@@ -634,7 +634,7 @@ function ScheduleTab({
 			>
 				{scheduleMatch.isPending ? "Programando…" : "Programar"}
 			</Button>
-			<div className="text-xs text-(--sea-ink-soft)">
+			<div className="text-xs text-muted-foreground">
 				Actual: {scheduledAt ? new Date(scheduledAt).toLocaleString() : "—"}
 			</div>
 		</div>
@@ -682,10 +682,10 @@ function InfoTab({
 	return (
 		<div className="space-y-3">
 			<Card className="p-3">
-				<p className="text-sm text-(--sea-ink-soft)">
+				<p className="text-sm text-muted-foreground">
 					Estado actual: <Badge>{status}</Badge>
 				</p>
-				<p className="mt-1 text-xs text-(--sea-ink-soft)">
+				<p className="mt-1 text-xs text-muted-foreground">
 					Solo `cancelled` permitido vía PATCH /matches/:id (admin). Otros
 					estados via score.
 				</p>

@@ -134,8 +134,8 @@ export function ImageUploader({
 			onDrop={handleDrop}
 			className={`relative flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-colors ${
 				isDragging
-					? "border-(--sea-ink) bg-(--chip-bg)"
-					: "border-(--line) hover:border-(--sea-ink-soft)"
+					? "border-foreground bg-accent"
+					: "border-border hover:border-muted-foreground"
 			}`}
 			onClick={() => fileInputRef.current?.click()}
 		>
@@ -149,9 +149,9 @@ export function ImageUploader({
 			{isUploading ? (
 				<div className="space-y-2 text-center">
 					<p className="text-sm font-semibold">Subiendo... {progress}%</p>
-					<div className="h-2 overflow-hidden rounded-full bg-(--line)">
+					<div className="h-2 overflow-hidden rounded-full bg-border">
 						<div
-							className="h-full bg-(--sea-ink) transition-all"
+							className="h-full bg-foreground transition-all"
 							style={{ width: `${progress}%` }}
 						/>
 					</div>
@@ -164,7 +164,7 @@ export function ImageUploader({
 							? "Suelta el archivo aquí"
 							: "Arrastra y suelta un archivo"}
 					</p>
-					<p className="text-xs text-(--sea-ink-soft)">
+					<p className="text-xs text-muted-foreground">
 						{"o haz clic para seleccionar. Máximo 5MB."}
 					</p>
 				</div>

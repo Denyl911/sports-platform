@@ -54,15 +54,15 @@ export function EditDialog({
 			<div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
 			<div
 				className={cn(
-					"relative max-h-[85vh] w-full overflow-y-auto overscroll-contain rounded-xl border border-(--line) bg-(--card) p-6 shadow-lg",
+					"relative max-h-[85vh] w-full overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 shadow-lg",
 					wide ? "max-w-2xl" : "max-w-lg",
 				)}
 			>
 				<div className="flex items-start justify-between gap-4">
 					<div>
-						<h2 className="text-lg font-bold text-(--sea-ink)">{title}</h2>
+						<h2 className="text-lg font-bold text-foreground">{title}</h2>
 						{description && (
-							<p className="mt-1 text-sm text-(--sea-ink-soft)">
+							<p className="mt-1 text-sm text-muted-foreground">
 								{description}
 							</p>
 						)}

@@ -19,7 +19,7 @@
  * - **Tamaño por clase Tailwind**, nunca por la prop `size`: `size-4` en botones
  *   y texto, `size-3.5` en badges/pills, `size-5` en estados vacíos y chips.
  * - **Color por `currentColor`**: hereda del texto. Solo los semánticos fijan
- *   color (éxito `--palm`, error `#9f3030`, neutro `--sea-ink-soft`).
+ *   color (éxito `--chart-2`, error `#9f3030`, neutro `--muted-foreground`).
  * - **Un verbo, un icono**, siempre el mismo: crear `Plus`, editar `Pencil`,
  *   eliminar `Trash2`, guardar `Save`, buscar `Search`, cerrar `X`, volver
  *   `ArrowLeft`.

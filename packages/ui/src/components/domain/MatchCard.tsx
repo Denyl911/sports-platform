@@ -103,13 +103,13 @@ export function MatchCard({
 				"relative overflow-hidden p-4",
 				onClick && "cursor-pointer",
 				isLive &&
-					"ring-1 ring-[color-mix(in_oklab,var(--lagoon)_30%,transparent)]",
+					"ring-1 ring-[color-mix(in_oklab,var(--primary)_30%,transparent)]",
 				className,
 			)}
 			{...props}
 		>
 			{roundLabel && (
-				<div className="mb-2 text-xs font-bold uppercase tracking-wide text-(--kicker)">
+				<div className="mb-2 text-xs font-bold uppercase tracking-wide text-primary">
 					{roundLabel}
 				</div>
 			)}
@@ -117,13 +117,13 @@ export function MatchCard({
 				<TeamMini team={homeTeam} align="left" />
 				<div className="flex flex-col items-center gap-1.5">
 					{showScore ? (
-						<div className="flex items-baseline gap-1 font-black text-(--sea-ink)">
+						<div className="flex items-baseline gap-1 font-black text-foreground">
 							<span className="text-2xl">{homeScore}</span>
-							<span className="text-sm font-bold text-(--sea-ink-soft)">:</span>
+							<span className="text-sm font-bold text-muted-foreground">:</span>
 							<span className="text-2xl">{awayScore}</span>
 						</div>
 					) : (
-						<div className="inline-flex items-center gap-1 text-xs font-bold text-(--sea-ink-soft)">
+						<div className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground">
 							<CalendarDays {...DECORATIVE} className="size-3.5" />
 							{scheduledAt
 								? new Date(scheduledAt).toLocaleString("es-AR", {
@@ -144,7 +144,7 @@ export function MatchCard({
 				<TeamMini team={awayTeam} align="right" />
 			</div>
 			{venueName && (
-				<div className="mt-3 flex items-center justify-center gap-1 text-xs text-(--sea-ink-soft)">
+				<div className="mt-3 flex items-center justify-center gap-1 text-xs text-muted-foreground">
 					<MapPin {...DECORATIVE} className="size-3.5" />
 					{venueName}
 				</div>
@@ -167,7 +167,7 @@ function TeamMini({
 				align === "right" && "flex-row-reverse text-right",
 			)}
 		>
-			<div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--line) bg-(--chip-bg) text-xs font-black">
+			<div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-xs font-black">
 				{team.logo ? (
 					<img
 						src={team.logo}
@@ -178,7 +178,7 @@ function TeamMini({
 					team.name.slice(0, 2).toUpperCase()
 				)}
 			</div>
-			<span className="truncate text-sm font-bold text-(--sea-ink)">
+			<span className="truncate text-sm font-bold text-foreground">
 				{team.name}
 			</span>
 		</div>
@@ -199,16 +199,16 @@ export function LiveScore({
 	return (
 		<div
 			className={cn(
-				"inline-flex items-baseline gap-1.5 rounded-full border border-(--line) bg-(--chip-bg) px-3 py-1",
+				"inline-flex items-baseline gap-1.5 rounded-full border border-border bg-accent px-3 py-1",
 				className,
 			)}
 			{...props}
 		>
 			<span className="text-lg font-black">{homeScore}</span>
-			<span className="text-xs text-(--sea-ink-soft)">:</span>
+			<span className="text-xs text-muted-foreground">:</span>
 			<span className="text-lg font-black">{awayScore}</span>
 			{status === "in_progress" && (
-				<span className="ml-1 h-1.5 w-1.5 animate-pulse rounded-full bg-(--lagoon)" />
+				<span className="ml-1 h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
 			)}
 		</div>
 	);

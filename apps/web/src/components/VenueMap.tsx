@@ -77,7 +77,7 @@ export function VenueMap({
 	return (
 		<div
 			style={{ height }}
-			className="w-full overflow-hidden rounded-xl border border-(--line)"
+			className="w-full overflow-hidden rounded-xl border border-border"
 		>
 			<MapView
 				center={center}
@@ -99,14 +99,14 @@ export function VenueMap({
 						<MarkerContent>
 							<MapPin
 								{...DECORATIVE}
-								className="size-6 fill-(--lagoon) stroke-(--foam) drop-shadow-md"
+								className="size-6 fill-primary stroke-background drop-shadow-md"
 							/>
 						</MarkerContent>
 						<MarkerPopup>
-							<p className="text-sm font-bold text-(--sea-ink)">
+							<p className="text-sm font-bold text-foreground">
 								{name || "Ubicación"}
 							</p>
-							<p className="text-xs text-(--sea-ink-soft)">
+							<p className="text-xs text-muted-foreground">
 								{latitude.toFixed(6)}, {longitude.toFixed(6)}
 							</p>
 						</MarkerPopup>

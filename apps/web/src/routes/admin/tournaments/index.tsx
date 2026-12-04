@@ -30,6 +30,7 @@ import {
 	adminListFilters,
 } from "../../../lib/admin-list";
 import { api } from "../../../lib/api";
+import { useAuth } from "../../../lib/auth";
 
 export const Route = createFileRoute("/admin/tournaments/")({
 	component: AdminTournamentsPage,
@@ -37,6 +38,8 @@ export const Route = createFileRoute("/admin/tournaments/")({
 
 function AdminTournamentsPage() {
 	const navigate = useNavigate();
+	const { hasRole } = useAuth();
+	const canAdmin = hasRole("admin", "super_admin");
 	const search = Route.useSearch() as AdminListSearch;
 	const setAdminSearch = (patch: Partial<AdminListSearch>) => {
 		navigate({
@@ -125,50 +128,52 @@ function AdminTournamentsPage() {
 		<div className="space-y-6">
 			<h1 className="demo-title">Torneos</h1>
 
-			<Card className="p-4">
-				<h3 className="font-bold">Crear torneo</h3>
-				<p className="mt-1 max-w-2xl text-sm text-(--sea-ink-soft)">
-					Un torneo es la competición. Al crearlo llegarás a su ficha para
-					crearle la <strong>edición</strong> (la temporada) y, dentro, las
-					etapas y los partidos.
-				</p>
-				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-3">
-					<Field
-						label="Nombre"
-						htmlFor="t-name"
-						error={nameError}
-						className="min-w-56 flex-1"
-					>
-						<Input
-							id="t-name"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							placeholder="Copa Apertura"
-						/>
-					</Field>
-					<Field label="Deporte" htmlFor="t-sport" className="w-56">
-						<Select
-							id="t-sport"
-							value={sportId}
-							onChange={(e) => setSportId(e.target.value)}
+			{canAdmin && (
+				<Card className="p-4">
+					<h3 className="font-bold">Crear torneo</h3>
+					<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+						Un torneo es la competición. Al crearlo llegarás a su ficha para
+						crearle la <strong>edición</strong> (la temporada) y, dentro, las
+						etapas y los partidos.
+					</p>
+					<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-3">
+						<Field
+							label="Nombre"
+							htmlFor="t-name"
+							error={nameError}
+							className="min-w-56 flex-1"
 						>
-							{sports.map((s) => (
-								<option key={s.id} value={s.id}>
-									{s.name}
-								</option>
-							))}
-						</Select>
-					</Field>
-					<Button
-						type="submit"
-						icon={Plus}
-						className="self-end"
-						disabled={create.isPending || !sportId}
-					>
-						{create.isPending ? "Creando…" : "Crear"}
-					</Button>
-				</form>
-			</Card>
+							<Input
+								id="t-name"
+								value={name}
+								onChange={(e) => setName(e.target.value)}
+								placeholder="Copa Apertura"
+							/>
+						</Field>
+						<Field label="Deporte" htmlFor="t-sport" className="w-56">
+							<Select
+								id="t-sport"
+								value={sportId}
+								onChange={(e) => setSportId(e.target.value)}
+							>
+								{sports.map((s) => (
+									<option key={s.id} value={s.id}>
+										{s.name}
+									</option>
+								))}
+							</Select>
+						</Field>
+						<Button
+							type="submit"
+							icon={Plus}
+							className="self-end"
+							disabled={create.isPending || !sportId}
+						>
+							{create.isPending ? "Creando…" : "Crear"}
+						</Button>
+					</form>
+				</Card>
+			)}
 
 			<AdminListPager
 				search={search}
@@ -177,7 +182,7 @@ function AdminTournamentsPage() {
 				itemMany="torneos"
 				hasOrder={false}
 				extra={
-					<span className="flex items-center gap-2 text-xs font-bold text-(--sea-ink-soft)">
+					<span className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
 						Ordenar
 						<Select
 							aria-label="Ordenar los torneos"
@@ -224,20 +229,22 @@ function AdminTournamentsPage() {
 										{t.sportId}
 									</Badge>
 								</div>
-								<Button
-									variant="destructive"
-									size="icon-sm"
-									icon={Trash2}
-									aria-label="Eliminar"
-									title="Eliminar"
-									className="shrink-0"
-									onClick={() => onDelete(t.id, t.name)}
-								/>
+								{canAdmin && (
+									<Button
+										variant="destructive"
+										size="icon-sm"
+										icon={Trash2}
+										aria-label="Eliminar"
+										title="Eliminar"
+										className="shrink-0"
+										onClick={() => onDelete(t.id, t.name)}
+									/>
+								)}
 							</div>
 							<Link
 								to="/admin/tournaments/$tournamentId"
 								params={{ tournamentId: t.id }}
-								className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-(--sea-ink) no-underline"
+								className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
 							>
 								Ediciones y etapas
 								<ArrowRight

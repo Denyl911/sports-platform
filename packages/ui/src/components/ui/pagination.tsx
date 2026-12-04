@@ -32,7 +32,7 @@ export function Pagination({
 		<nav
 			aria-label="Paginación"
 			className={cn(
-				"flex items-center gap-3 text-sm text-(--sea-ink-soft)",
+				"flex items-center gap-3 text-sm text-muted-foreground",
 				className,
 			)}
 		>
@@ -44,19 +44,19 @@ export function Pagination({
 					type="button"
 					onClick={prev}
 					disabled={page <= 1}
-					className="rounded-full border border-(--line) bg-(--chip-bg) px-3 py-1.5 text-xs font-bold text-(--sea-ink) hover:bg-(--surface-strong) disabled:cursor-not-allowed disabled:opacity-50"
+					className="rounded-full border border-border bg-accent px-3 py-1.5 text-xs font-bold text-foreground hover:bg-card disabled:cursor-not-allowed disabled:opacity-50"
 					aria-label="Página anterior"
 				>
 					<ArrowLeft {...DECORATIVE} className="size-4" />
 				</button>
-				<span className="text-xs font-semibold text-(--sea-ink)">
+				<span className="text-xs font-semibold text-foreground">
 					Página {pageCount > 0 ? page : 0} de {pageCount}
 				</span>
 				<button
 					type="button"
 					onClick={next}
 					disabled={page >= pageCount}
-					className="rounded-full border border-(--line) bg-(--chip-bg) px-3 py-1.5 text-xs font-bold text-(--sea-ink) hover:bg-(--surface-strong) disabled:cursor-not-allowed disabled:opacity-50"
+					className="rounded-full border border-border bg-accent px-3 py-1.5 text-xs font-bold text-foreground hover:bg-card disabled:cursor-not-allowed disabled:opacity-50"
 					aria-label="Página siguiente"
 				>
 					<ArrowRight {...DECORATIVE} className="size-4" />

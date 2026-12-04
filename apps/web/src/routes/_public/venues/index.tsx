@@ -58,15 +58,15 @@ function VenuesPage() {
 						params={{ venueId: v.id }}
 						className="no-underline"
 					>
-						<Card className="p-4 hover:border-(--lagoon-deep)">
+						<Card className="p-4 hover:border-primary">
 							<CardHeader className="flex flex-row items-center justify-between gap-2 p-0">
 								<CardTitle className="text-base">{v.name}</CardTitle>
 								<ArrowRight
 									{...DECORATIVE}
-									className="size-4 shrink-0 text-(--sea-ink-soft)"
+									className="size-4 shrink-0 text-muted-foreground"
 								/>
 							</CardHeader>
-							<p className="flex items-center gap-1.5 text-xs text-(--sea-ink-soft)">
+							<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
 								<MapPin {...DECORATIVE} className="size-3.5 shrink-0" />
 								{v.address ?? "Sin dirección"}
 							</p>

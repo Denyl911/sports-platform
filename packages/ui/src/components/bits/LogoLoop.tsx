@@ -1340,7 +1340,7 @@ export const LogoLoop = memo<LogoLoopProps>(
 					isMuted &&
 						"[filter:grayscale(var(--logoloop-gray))] opacity-[var(--logoloop-dim)] group-hover/item:[filter:none] group-hover/item:opacity-100 group-focus-within/item:[filter:none] group-focus-within/item:opacity-100 group-data-[active]/item:[filter:none] group-data-[active]/item:opacity-100",
 					item.hoverColor &&
-						"group-hover/item:text-[var(--logoloop-item-color)] group-focus-within/item:text-[var(--logoloop-item-color)] group-data-[active]/item:text-[var(--logoloop-item-color)]",
+						"group-hover/item:text-logoloop-item-color group-focus-within/item:text-logoloop-item-color group-data-[active]/item:text-logoloop-item-color",
 					!isMuted && !item.hoverColor && !!item.href && "hover:opacity-80",
 				);
 			const zoomClass = cx(

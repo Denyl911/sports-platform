@@ -92,7 +92,7 @@ function PlayersPage() {
 			<div className="relative">
 				<Search
 					{...DECORATIVE}
-					className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--sea-ink-soft)"
+					className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
 				/>
 				<Input
 					placeholder="Buscar por nombre o apellido…"
@@ -110,14 +110,14 @@ function PlayersPage() {
 						params={{ playerId: p.id }}
 						className="no-underline"
 					>
-						<Card className="p-4 hover:border-(--lagoon-deep)">
+						<Card className="p-4 hover:border-primary">
 							<CardHeader className="flex flex-row items-center justify-between gap-2 p-0">
 								<CardTitle className="text-base">
 									{p.firstName} {p.lastName}
 								</CardTitle>
 								<ArrowRight
 									{...DECORATIVE}
-									className="size-4 shrink-0 text-(--sea-ink-soft)"
+									className="size-4 shrink-0 text-muted-foreground"
 								/>
 							</CardHeader>
 						</Card>

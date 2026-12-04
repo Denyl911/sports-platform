@@ -47,7 +47,7 @@ export default function CategoryField({
 				value={display}
 				onChange={(e) => handleInputChange(e.target.value)}
 				placeholder={placeholder}
-				className="w-full rounded-md border border-(--chip-line) bg-(--card) px-3 py-2 text-sm text-(--sea-ink) outline-none focus:border-(--sea-ink) focus:ring-1 focus:ring-(--sea-ink)"
+				className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-foreground focus:ring-1 focus:ring-foreground"
 			/>
 			<datalist id={`${id}-options`}>
 				{(
@@ -76,7 +76,7 @@ export default function CategoryField({
 						className={`rounded-full border px-2 py-0.5 text-xs font-medium transition ${
 							value === val
 								? "border-slate-900 bg-slate-900 text-white"
-								: "border-(--chip-line) bg-(--chip-bg) text-(--sea-ink) hover:border-(--sea-ink)"
+								: "border-border bg-accent text-foreground hover:border-foreground"
 						}`}
 					>
 						{l}

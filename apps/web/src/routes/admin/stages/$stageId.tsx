@@ -54,6 +54,7 @@ import {
 	type AdminFlowStep,
 	AdminFlowSteps,
 } from "../../../components/AdminFlowSteps";
+import { useCanTournamentRole } from "../../../components/RoleGuard";
 import { StageFixture } from "../../../components/StageFixture";
 import {
 	type BoardGroup,
@@ -169,6 +170,14 @@ function AdminStageDetailPage() {
 				? "groups"
 				: "fixture";
 	const activeTab = readStageTab(search.tab) ?? defaultTab;
+	const { can: canManage } = useCanTournamentRole(
+		tournamentId ?? null,
+		"organizer",
+	);
+	const effectiveTab: StageTab = canManage ? activeTab : "fixture";
+	const visibleTabs = canManage
+		? STAGE_TABS
+		: STAGE_TABS.filter((tab) => tab.id === "fixture");
 	const setTab = (tab: StageTab) => {
 		void navigate({
 			to: "/admin/stages/$stageId",
@@ -268,7 +277,7 @@ function AdminStageDetailPage() {
 							: undefined,
 						seeding: seeding as "cross" | "linear",
 					},
-				} as never,
+				},
 			});
 			toast.success("Regla de avance guardada");
 		} catch (err) {
@@ -309,7 +318,11 @@ function AdminStageDetailPage() {
 	const [newTeamName, setNewTeamName] = React.useState("");
 	const [newTeamClubId, setNewTeamClubId] = React.useState("");
 	const [showInviteDialog, setShowInviteDialog] = React.useState(false);
-	const [inviteLink, setInviteLink] = React.useState<string | null>(null);
+	const [invite, setInvite] = React.useState<{
+		link: string;
+		maxUses: number;
+		expiresAt: string;
+	} | null>(null);
 	const createInvitation = useCreateInvitation(api);
 
 	React.useEffect(() => {
@@ -410,15 +423,24 @@ function AdminStageDetailPage() {
 		}
 	};
 
-	const onCreateInvitation = async () => {
+	const onCreateInvitation = async (options: {
+		maxUses: number;
+		expiresAt?: string;
+	}) => {
 		try {
 			const result = await createInvitation.mutateAsync({
 				stageId,
-				maxUses: null,
+				maxUses: options.maxUses,
+				...(options.expiresAt
+					? { expiresAt: new Date(options.expiresAt).toISOString() }
+					: {}),
 			});
 			const baseUrl = window.location.origin;
-			const link = `${baseUrl}/invite/${result.token}`;
-			setInviteLink(link);
+			setInvite({
+				link: `${baseUrl}/invite/${result.token}`,
+				maxUses: result.maxUses,
+				expiresAt: result.expiresAt,
+			});
 			toast.success("Link de invitación creado");
 		} catch (err) {
 			toast.error("No se pudo crear la invitación", getApiErrorMessage(err));
@@ -456,9 +478,18 @@ function AdminStageDetailPage() {
 				stageId={stageId}
 			/>
 			<div className="overflow-x-auto">
+				{!canManage && (
+					<p className="mb-3 rounded-xl border border-border bg-muted/60 p-3 text-sm text-muted-foreground">
+						Vista de solo lectura: tu rol sigue el fixture y captura eventos
+						desde la ficha del partido.
+					</p>
+				)}
 				<RubberSegment
-					items={STAGE_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
-					value={activeTab}
+					items={visibleTabs.map((tab) => ({
+						value: tab.id,
+						label: tab.label,
+					}))}
+					value={effectiveTab}
 					onChange={(value) => setTab(value as StageTab)}
 					size="sm"
 					trackColor="var(--muted)"
@@ -469,10 +500,10 @@ function AdminStageDetailPage() {
 					className="w-max min-w-full"
 				/>
 			</div>
-			{activeTab === "invite" && (
+			{effectiveTab === "invite" && (
 				<Card className="p-4">
 					<h3 className="font-bold">Invitar equipos</h3>
-					<p className="mt-1 text-sm text-(--sea-ink-soft)">
+					<p className="mt-1 text-sm text-muted-foreground">
 						Genera un link para que los capitanes inscriban sus equipos
 						directamente. Puedes compartirlo o generar un código QR.
 					</p>
@@ -481,7 +512,7 @@ function AdminStageDetailPage() {
 							variant="outline"
 							size="sm"
 							onClick={() => {
-								setInviteLink(null);
+								setInvite(null);
 								setShowInviteDialog(true);
 							}}
 						>
@@ -491,10 +522,10 @@ function AdminStageDetailPage() {
 				</Card>
 			)}
 
-			{activeTab === "teams" && (
+			{effectiveTab === "teams" && (
 				<Card className="p-4">
 					<h3 className="font-bold">Equipos</h3>
-					<p className="mt-1 text-sm text-(--sea-ink-soft)">
+					<p className="mt-1 text-sm text-muted-foreground">
 						Inscribe los equipos de la etapa. El grupo se asigna en la sección
 						Grupos, arrastrando el equipo a su tabla.
 					</p>
@@ -561,10 +592,10 @@ function AdminStageDetailPage() {
 				</Card>
 			)}
 
-			{activeTab === "groups" && (
+			{effectiveTab === "groups" && (
 				<Card className="p-4">
 					<h3 className="font-bold">Grupos</h3>
-					<p className="mt-1 text-sm text-(--sea-ink-soft)">
+					<p className="mt-1 text-sm text-muted-foreground">
 						El grupo es la unidad de la tabla y los cruces (Grupo A, Grupo B…).
 						Crea los grupos a mano o deja que la app los arme al azar; después
 						arrastra los equipos para moverlos.
@@ -595,10 +626,10 @@ function AdminStageDetailPage() {
 								Crear
 							</Button>
 						</form>
-						<div className="rounded-xl border border-(--chip-line) bg-(--chip-bg) p-3">
+						<div className="rounded-xl border border-border bg-accent p-3">
 							{groups.length === 0 ? (
 								<>
-									<p className="text-xs text-(--sea-ink-soft)">
+									<p className="text-xs text-muted-foreground">
 										Crea los grupos y reparte al azar a los equipos inscritos.
 									</p>
 									<form
@@ -634,14 +665,14 @@ function AdminStageDetailPage() {
 										</Button>
 									</form>
 									{registrations.length < 2 && (
-										<p className="mt-2 text-xs text-(--sea-ink-soft)">
+										<p className="mt-2 text-xs text-muted-foreground">
 											Necesitas al menos 2 equipos inscritos para repartir.
 										</p>
 									)}
 								</>
 							) : (
 								<>
-									<p className="text-xs text-(--sea-ink-soft)">
+									<p className="text-xs text-muted-foreground">
 										La app solo reparte equipos sin grupo; nunca mueve lo que
 										asignaste a mano.
 									</p>
@@ -660,7 +691,7 @@ function AdminStageDetailPage() {
 												: `Repartir ${unassignedCount} sin grupo`}
 										</Button>
 									) : (
-										<p className="mt-2 text-xs text-(--sea-ink-soft)">
+										<p className="mt-2 text-xs text-muted-foreground">
 											Todos los equipos tienen grupo.
 										</p>
 									)}
@@ -701,7 +732,7 @@ function AdminStageDetailPage() {
 						<h3 className="font-bold">Avance a la etapa siguiente</h3>
 						{canAdvance && nextStage && (
 							<>
-								<p className="mt-1 text-sm text-(--sea-ink-soft)">
+								<p className="mt-1 text-sm text-muted-foreground">
 									Cuántos equipos por grupo pasan a «{nextStage.name}».
 								</p>
 								<form
@@ -760,7 +791,7 @@ function AdminStageDetailPage() {
 											>
 												<span>
 													{q.team.name}{" "}
-													<span className="text-(--sea-ink-soft)">
+													<span className="text-muted-foreground">
 														({q.groupName} · pos. {q.position})
 													</span>
 												</span>
@@ -777,7 +808,7 @@ function AdminStageDetailPage() {
 						)}
 						{canGenerateBracket && (
 							<div className="mt-3">
-								<p className="mb-2 text-sm text-(--sea-ink-soft)">
+								<p className="mb-2 text-sm text-muted-foreground">
 									Genera la llave a partir de los clasificados de la etapa
 									anterior (o de los inscritos de esta etapa).
 								</p>
@@ -800,13 +831,14 @@ function AdminStageDetailPage() {
 					/>
 				))}
 
-			{activeTab === "fixture" && (
+			{effectiveTab === "fixture" && (
 				<StageFixture
 					stageId={stageId}
 					tournamentId={tournamentId}
 					stageType={currentStage?.stageType}
 					groups={groups}
 					registrations={registrations}
+					readOnly={!canManage}
 				/>
 			)}
 
@@ -833,7 +865,7 @@ function AdminStageDetailPage() {
 			)}
 			{showInviteDialog && (
 				<InviteDialog
-					inviteLink={inviteLink}
+					invite={invite}
 					onClose={() => setShowInviteDialog(false)}
 					onCreate={onCreateInvitation}
 					isPending={createInvitation.isPending}
@@ -966,7 +998,7 @@ function CreateTeamDialog({
 					/>
 				</Field>
 				{showCreateClub ? (
-					<div className="space-y-2 rounded-xl border border-(--line) p-3">
+					<div className="space-y-2 rounded-xl border border-border p-3">
 						<p className="text-sm font-semibold">Crear club nuevo</p>
 						<Field label="Nombre del club" htmlFor="new-club-name">
 							<Input
@@ -1033,21 +1065,23 @@ function CreateTeamDialog({
 }
 
 function InviteDialog({
-	inviteLink,
+	invite,
 	onClose,
 	onCreate,
 	isPending,
 }: {
-	inviteLink: string | null;
+	invite: { link: string; maxUses: number; expiresAt: string } | null;
 	onClose: () => void;
-	onCreate: () => void;
+	onCreate: (options: { maxUses: number; expiresAt?: string }) => void;
 	isPending: boolean;
 }) {
 	const [copied, setCopied] = React.useState(false);
+	const [maxUses, setMaxUses] = React.useState("1");
+	const [expiresAt, setExpiresAt] = React.useState("");
 
 	const copyToClipboard = async () => {
-		if (!inviteLink) return;
-		await navigator.clipboard.writeText(inviteLink);
+		if (!invite) return;
+		await navigator.clipboard.writeText(invite.link);
 		setCopied(true);
 		setTimeout(() => setCopied(false), 2000);
 	};
@@ -1063,11 +1097,16 @@ function InviteDialog({
 					<Button variant="ghost" size="sm" onClick={onClose}>
 						Cerrar
 					</Button>
-					{!inviteLink && (
+					{!invite && (
 						<Button
 							size="sm"
 							icon={Save}
-							onClick={onCreate}
+							onClick={() =>
+								onCreate({
+									maxUses: Math.max(1, Number(maxUses) || 1),
+									expiresAt: expiresAt || undefined,
+								})
+							}
 							disabled={isPending}
 						>
 							{isPending ? "Creando..." : "Crear link"}
@@ -1076,11 +1115,18 @@ function InviteDialog({
 				</>
 			}
 		>
-			{inviteLink ? (
+			{invite ? (
 				<div className="space-y-4">
+					<p className="m-0 text-sm text-muted-foreground">
+						{invite.maxUses} {invite.maxUses === 1 ? "uso" : "usos"} · vence el{" "}
+						{new Date(invite.expiresAt).toLocaleString("es-AR", {
+							dateStyle: "medium",
+							timeStyle: "short",
+						})}
+					</p>
 					<div className="flex items-center gap-2">
 						<Input
-							value={inviteLink}
+							value={invite.link}
 							readOnly
 							className="flex-1 font-mono text-xs"
 						/>
@@ -1094,23 +1140,48 @@ function InviteDialog({
 						</Button>
 					</div>
 					<div className="flex justify-center">
-						<div className="rounded-xl border border-(--line) bg-white p-4">
+						<div className="rounded-xl border border-border bg-white p-4">
 							<QRCodeSVG
-								value={inviteLink}
+								value={invite.link}
 								size={180}
 								level="M"
 								includeMargin
 							/>
 						</div>
 					</div>
-					<p className="text-center text-xs text-(--sea-ink-soft)">
-						Este link es de un solo uso y expira en 7 días. Los capitanes podrán
-						crear un equipo nuevo o inscribir uno existente.
+					<p className="text-center text-xs text-muted-foreground">
+						Los capitanes podrán crear un equipo nuevo o inscribir uno existente
+						con este link.
 					</p>
 				</div>
 			) : (
 				<div className="space-y-4">
-					<p className="text-sm text-(--sea-ink-soft)">
+					<Field
+						label="Usos"
+						htmlFor="invite-max-uses"
+						hint="Cuántos equipos pueden inscribirse con este link."
+					>
+						<Input
+							id="invite-max-uses"
+							type="number"
+							min={1}
+							value={maxUses}
+							onChange={(e) => setMaxUses(e.target.value)}
+						/>
+					</Field>
+					<Field
+						label="Vence"
+						htmlFor="invite-expires"
+						hint="Si lo dejás vacío, vence en 7 días."
+					>
+						<Input
+							id="invite-expires"
+							type="datetime-local"
+							value={expiresAt}
+							onChange={(e) => setExpiresAt(e.target.value)}
+						/>
+					</Field>
+					<p className="text-sm text-muted-foreground">
 						Al crear el link, se generará un código QR que puedes compartir con
 						los capitanes de equipo.
 					</p>

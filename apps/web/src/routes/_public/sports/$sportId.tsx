@@ -106,7 +106,7 @@ function SportDetailPage() {
 				)}
 			</div>
 			<Card className="p-4">
-				<p className="text-sm text-(--sea-ink-soft)">ID: {s.id}</p>
+				<p className="text-sm text-muted-foreground">ID: {s.id}</p>
 			</Card>
 		</div>
 	);

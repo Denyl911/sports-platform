@@ -114,7 +114,7 @@ function MatchDetailPage() {
 					{/* Hero en vivo: equipos, marcador que late al anotar, insignia honesta. */}
 					<Card className="relative overflow-hidden p-5 sm:p-6">
 						<div className="mb-3 flex items-center justify-between gap-3">
-							<span className="text-xs font-bold uppercase tracking-widest text-(--kicker)">
+							<span className="text-xs font-bold uppercase tracking-widest text-primary">
 								{match.groupId ? "Fase de grupos" : "Partido"}
 							</span>
 							<LiveBadge status={live.status} matchStatus={match.status} />
@@ -124,7 +124,7 @@ function MatchDetailPage() {
 							<div className="flex flex-col items-center gap-2">
 								{match.status === "scheduled" ||
 								match.status === "cancelled" ? (
-									<span className="text-2xl font-black text-(--sea-ink-soft)">
+									<span className="text-2xl font-black text-muted-foreground">
 										vs
 									</span>
 								) : (
@@ -133,14 +133,14 @@ function MatchDetailPage() {
 										awayScore={match.awayScore ?? 0}
 									/>
 								)}
-								<span className="flex items-center gap-1.5 text-xs font-bold text-(--sea-ink-soft)">
+								<span className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
 									<Clock {...DECORATIVE} className="size-3.5 shrink-0" />
 									{MATCH_STATUS_LABELS[match.status]} · minuto{" "}
 									{match.events.at(-1)?.minuteOrSecond != null
 										? `${match.events.at(-1)!.minuteOrSecond}'`
 										: "—"}
 								</span>
-								<span className="text-xs font-bold text-(--sea-ink-soft)">
+								<span className="text-xs font-bold text-muted-foreground">
 									{match.scheduledAt
 										? `${formatDay(match.scheduledAt)} · ${formatTime(match.scheduledAt)}`
 										: "Sin fecha programada"}
@@ -188,10 +188,10 @@ function MatchDetailPage() {
 function HeroTeam({ name }: { name?: string | null }) {
 	return (
 		<div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-			<div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--line) bg-(--chip-bg) text-sm font-black sm:h-14 sm:w-14">
+			<div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-sm font-black sm:h-14 sm:w-14">
 				{(name ?? "?").slice(0, 2).toUpperCase()}
 			</div>
-			<span className="truncate text-sm font-bold text-(--sea-ink) sm:text-base">
+			<span className="truncate text-sm font-bold text-foreground sm:text-base">
 				{name ?? "Por definir"}
 			</span>
 		</div>

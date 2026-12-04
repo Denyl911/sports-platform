@@ -189,11 +189,11 @@ function AdminSportsPage() {
 									<CardTitle className="flex items-center gap-2 text-base">
 										{(() => {
 											const Icon = resolveSportIcon(s.name, s.icon);
-											return <Icon className="h-5 w-5 text-(--sea-ink-soft)" />;
+											return <Icon className="h-5 w-5 text-muted-foreground" />;
 										})()}
 										<Dumbbell
 											{...DECORATIVE}
-											className="size-4 shrink-0 text-(--sea-ink-soft)"
+											className="size-4 shrink-0 text-muted-foreground"
 										/>
 										{s.name}
 									</CardTitle>

@@ -57,7 +57,7 @@ export function AdminListPager({
 				>
 					<Search
 						{...DECORATIVE}
-						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--sea-ink-soft)"
+						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
 					/>
 					<Input
 						name="q"
@@ -70,7 +70,7 @@ export function AdminListPager({
 				</form>
 			)}
 			{hasOrder !== false && (
-				<span className="flex items-center gap-2 text-xs font-bold text-(--sea-ink-soft)">
+				<span className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
 					<ArrowUpDown {...DECORATIVE} className="size-3.5" />
 					Orden
 					<Select

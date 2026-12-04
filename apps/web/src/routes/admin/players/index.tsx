@@ -206,12 +206,12 @@ function AdminPlayersPage() {
 									<CardTitle className="flex items-center gap-2 text-base">
 										<UserRound
 											{...DECORATIVE}
-											className="size-4 shrink-0 text-(--sea-ink-soft)"
+											className="size-4 shrink-0 text-muted-foreground"
 										/>
 										{p.firstName} {p.lastName}
 									</CardTitle>
 								</CardHeader>
-								<div className="text-xs text-(--sea-ink-soft)">
+								<div className="text-xs text-muted-foreground">
 									{p.idCardNumber ?? "—"}
 								</div>
 							</Link>

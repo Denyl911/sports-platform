@@ -11,7 +11,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 				type={type}
 				ref={ref}
 				className={cn(
-					"flex h-10 w-full rounded-xl border border-(--line) bg-[color-mix(in_oklab,var(--surface-strong)_88%,white_12%)] px-3 py-2 text-sm text-(--sea-ink) placeholder:text-(--sea-ink-soft)/60 outline-none transition-[border-color,box-shadow,background-color] focus:border-[color-mix(in_oklab,var(--lagoon-deep)_58%,var(--line))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--lagoon)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
+					"flex h-10 w-full rounded-xl border border-border bg-[color-mix(in_oklab,var(--card)_88%,white_12%)] px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-[border-color,box-shadow,background-color] focus:border-[color-mix(in_oklab,var(--primary)_58%,var(--border))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
 					className,
 				)}
 				{...props}
@@ -29,7 +29,7 @@ export const Textarea = React.forwardRef<
 		<textarea
 			ref={ref}
 			className={cn(
-				"flex min-h-28 w-full rounded-xl border border-(--line) bg-[color-mix(in_oklab,var(--surface-strong)_88%,white_12%)] px-3 py-2 text-sm text-(--sea-ink) placeholder:text-(--sea-ink-soft)/60 outline-none transition-[border-color,box-shadow] focus:border-[color-mix(in_oklab,var(--lagoon-deep)_58%,var(--line))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--lagoon)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
+				"flex min-h-28 w-full rounded-xl border border-border bg-[color-mix(in_oklab,var(--card)_88%,white_12%)] px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-[border-color,box-shadow] focus:border-[color-mix(in_oklab,var(--primary)_58%,var(--border))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
 				className,
 			)}
 			{...props}
@@ -46,7 +46,7 @@ export const Label = React.forwardRef<
 	<label
 		ref={ref}
 		className={cn(
-			"text-sm font-semibold leading-none text-(--sea-ink) peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
+			"text-sm font-semibold leading-none text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
 			className,
 		)}
 		{...props}
@@ -61,7 +61,7 @@ export const Select = React.forwardRef<
 	<select
 		ref={ref}
 		className={cn(
-			"flex h-10 w-full rounded-xl border border-(--line) bg-[color-mix(in_oklab,var(--surface-strong)_88%,white_12%)] px-3 py-2 text-sm text-(--sea-ink) outline-none transition-[border-color,box-shadow] focus:border-[color-mix(in_oklab,var(--lagoon-deep)_58%,var(--line))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--lagoon)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
+			"flex h-10 w-full rounded-xl border border-border bg-[color-mix(in_oklab,var(--card)_88%,white_12%)] px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus:border-[color-mix(in_oklab,var(--primary)_58%,var(--border))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
 			className,
 		)}
 		{...props}

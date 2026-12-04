@@ -36,11 +36,11 @@ export function TeamBadge({
 				<AvatarFallback>{team.name.slice(0, 2).toUpperCase()}</AvatarFallback>
 			</Avatar>
 			<div className="min-w-0">
-				<div className="truncate text-sm font-bold leading-none text-(--sea-ink)">
+				<div className="truncate text-sm font-bold leading-none text-foreground">
 					{team.name}
 				</div>
 				{(team.clubName || showCategory) && (
-					<div className="flex items-center gap-1 text-xs text-(--sea-ink-soft)">
+					<div className="flex items-center gap-1 text-xs text-muted-foreground">
 						{team.clubName && (
 							<>
 								<Building2 {...DECORATIVE} className="size-3.5 shrink-0" />
@@ -71,7 +71,7 @@ export function ClubLogo({
 	return (
 		<div
 			className={cn(
-				"flex h-10 w-10 items-center justify-center rounded-xl border border-(--line) bg-(--chip-bg)",
+				"flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-accent",
 				className,
 			)}
 			{...props}

@@ -122,7 +122,7 @@ export default function SplitText({
 						animate={
 							active
 								? accentColor
-									? { ...pose.show, color: color ?? "var(--sea-ink)" }
+									? { ...pose.show, color: color ?? "var(--foreground)" }
 									: pose.show
 								: pose.hide
 						}

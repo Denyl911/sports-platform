@@ -14,6 +14,7 @@ import {
 } from "@sports/ui";
 import { Link, useMatches } from "@tanstack/react-router";
 import * as React from "react";
+import { useAuth } from "../lib/auth";
 
 /**
  * Nav admin en una sola fuente: la sidebar (≥sm) y las pills (<sm)
@@ -62,6 +63,24 @@ const sidebarActive = "bg-accent font-semibold text-foreground";
 const sidebarIdle =
 	"rounded-xl px-3 py-2 text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground";
 
+const ADMIN_ONLY = new Set(["/admin/users", "/admin/venues", "/admin/sports"]);
+const ORGANIZER_ONLY = new Set([
+	"/admin/clubs",
+	"/admin/teams",
+	"/admin/players",
+]);
+
+/** Qué ve cada rol en el panel; el API es la última palabra, esto evita ofrecer un 403. */
+function canSeeItem(
+	to: string,
+	canAdmin: boolean,
+	canOrganize: boolean,
+): boolean {
+	if (ADMIN_ONLY.has(to)) return canAdmin;
+	if (ORGANIZER_ONLY.has(to)) return canOrganize;
+	return true;
+}
+
 const COLLAPSE_KEY = "admin.nav.collapsed";
 
 /** Los grupos que están plegados hoy; el estado vive en localStorage. */
@@ -81,6 +100,9 @@ function readCollapsed(): string[] {
 export function AdminSidebar() {
 	const [collapsed, setCollapsed] = React.useState<string[]>([]);
 	const matches = useMatches();
+	const { hasRole } = useAuth();
+	const canAdmin = hasRole("admin", "super_admin");
+	const canOrganize = canAdmin || hasRole("organizer");
 	// El pathname del match llega con barra final ("/admin/venues/"): sin
 	// normalizar, el `to` del nav nunca coincide y el grupo de la sección
 	// activa no se reabre.
@@ -111,10 +133,14 @@ export function AdminSidebar() {
 	return (
 		<nav className="flex flex-col gap-1 text-sm">
 			{ADMIN_NAV.map((group) => {
+				const items = group.items.filter((item) =>
+					canSeeItem(item.to, canAdmin, canOrganize),
+				);
+				if (items.length === 0) return null;
 				const userCollapsed = collapsed.includes(group.title);
 				// Un grupo con la sección activa reabre: el usuario no debe
 				// buscar dónde está parado.
-				const hasActive = group.items.some(isActiveItem);
+				const hasActive = items.some(isActiveItem);
 				const isOpen = !userCollapsed || hasActive;
 				return (
 					<div key={group.title}>
@@ -133,7 +159,7 @@ export function AdminSidebar() {
 						</button>
 						{isOpen && (
 							<div className="flex flex-col gap-0.5">
-								{group.items.map((item) => (
+								{items.map((item) => (
 									<Link
 										key={item.to}
 										to={item.to}
@@ -159,23 +185,28 @@ export function AdminSidebar() {
 const pillActive = "border-border bg-accent text-foreground";
 
 export function AdminMobileNav() {
+	const { hasRole } = useAuth();
+	const canAdmin = hasRole("admin", "super_admin");
+	const canOrganize = canAdmin || hasRole("organizer");
 	return (
 		<nav className="-mx-1 mb-5 flex snap-x gap-1.5 overflow-x-auto pb-1 text-xs sm:hidden">
 			{ADMIN_NAV.map((group) =>
-				group.items.map((item) => (
-					<Link
-						key={item.to}
-						to={item.to}
-						{...(item.exact ? { activeOptions: { exact: true } } : {})}
-						className="inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full border border-border/60 bg-card px-3 py-1.5 text-muted-foreground no-underline"
-						activeProps={{
-							className: `inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-1.5 no-underline ${pillActive}`,
-						}}
-					>
-						<item.icon {...DECORATIVE} className="size-3.5" />
-						{item.label}
-					</Link>
-				)),
+				group.items
+					.filter((item) => canSeeItem(item.to, canAdmin, canOrganize))
+					.map((item) => (
+						<Link
+							key={item.to}
+							to={item.to}
+							{...(item.exact ? { activeOptions: { exact: true } } : {})}
+							className="inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full border border-border/60 bg-card px-3 py-1.5 text-muted-foreground no-underline"
+							activeProps={{
+								className: `inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-1.5 no-underline ${pillActive}`,
+							}}
+						>
+							<item.icon {...DECORATIVE} className="size-3.5" />
+							{item.label}
+						</Link>
+					)),
 			)}
 		</nav>
 	);

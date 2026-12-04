@@ -106,7 +106,7 @@ function VenueDetailPage() {
 								href={directionsUrl}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="inline-flex items-center gap-1.5 pt-1 font-bold text-(--lagoon-deep) underline-offset-4 hover:underline"
+								className="inline-flex items-center gap-1.5 pt-1 font-bold text-primary underline-offset-4 hover:underline"
 							>
 								<Car {...DECORATIVE} className="size-3.5 shrink-0" />
 								Cómo llegar
@@ -159,7 +159,7 @@ function VenueMatches({ venueId }: { venueId: string }) {
 					action={
 						<Link
 							to="/matches"
-							className="inline-flex items-center gap-1.5 text-sm font-bold text-(--lagoon-deep) no-underline underline-offset-4 hover:underline"
+							className="inline-flex items-center gap-1.5 text-sm font-bold text-primary no-underline underline-offset-4 hover:underline"
 						>
 							Ver todos los partidos
 							<ArrowRight {...DECORATIVE} className="size-3.5" />
@@ -178,23 +178,23 @@ function VenueMatches({ venueId }: { venueId: string }) {
 								params={{ matchId: m.id }}
 								className="no-underline"
 							>
-								<Card className="p-3 hover:border-(--lagoon-deep)">
+								<Card className="p-3 hover:border-primary">
 									<div className="flex flex-wrap items-center justify-between gap-2">
 										<div className="flex items-center gap-2 text-sm">
-											<span className="font-semibold text-(--sea-ink)">
+											<span className="font-semibold text-foreground">
 												{m.homeTeam?.name ?? "Por definir"}
 											</span>
-											<span className="text-xs text-(--sea-ink-soft)">vs</span>
-											<span className="font-semibold text-(--sea-ink)">
+											<span className="text-xs text-muted-foreground">vs</span>
+											<span className="font-semibold text-foreground">
 												{m.awayTeam?.name ?? "Por definir"}
 											</span>
 											{played && (
-												<span className="font-bold tabular-nums text-(--sea-ink)">
+												<span className="font-bold tabular-nums text-foreground">
 													{m.homeScore} - {m.awayScore}
 												</span>
 											)}
 										</div>
-										<div className="flex items-center gap-2 text-xs text-(--sea-ink-soft)">
+										<div className="flex items-center gap-2 text-xs text-muted-foreground">
 											<span className="inline-flex items-center gap-1">
 												<CalendarDays
 													{...DECORATIVE}

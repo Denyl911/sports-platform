@@ -36,7 +36,9 @@
 		"db:seed": "bun --env-file=apps/api/.env run db:seed:sports && bun --env-file=apps/api/.env run db:seed:admin",
 		"db:seed:admin": "bun --env-file=apps/api/.env apps/api/scripts/seed-admin.ts",
 		"db:seed:sports": "bun --env-file=apps/api/.env apps/api/scripts/seed-sports.ts",
-		"gate": "bun scripts/checks.ts gate && turbo run check typecheck test"
+		"gate": "bun scripts/checks.ts gate && turbo run check typecheck test",
+		"db:seed:super-admin": "bun --env-file=apps/api/.env run db:seed:super-admin:raw",
+		"db:seed:super-admin:raw": "bun apps/api/scripts/seed-super-admin.ts"
 	},
 	"workspaces": [
 		"apps/*",

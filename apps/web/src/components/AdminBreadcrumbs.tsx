@@ -35,22 +35,19 @@ export function AdminBreadcrumbs({ pieces }: { pieces: ChainPiece[] }) {
 							{piece.to && !isLast ? (
 								<Link
 									to={piece.to}
-									className="font-semibold text-(--sea-ink-soft) no-underline hover:text-(--sea-ink) hover:underline"
+									className="font-semibold text-muted-foreground no-underline hover:text-foreground hover:underline"
 								>
 									{piece.label}
 								</Link>
 							) : (
-								<span
-									aria-current="page"
-									className="font-bold text-(--sea-ink)"
-								>
+								<span aria-current="page" className="font-bold text-foreground">
 									{piece.label}
 								</span>
 							)}
 							{!isLast && (
 								<ChevronRight
 									{...DECORATIVE}
-									className="size-3.5 text-(--sea-ink-soft)/50"
+									className="size-3.5 text-muted-foreground/50"
 								/>
 							)}
 						</li>

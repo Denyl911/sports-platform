@@ -36,13 +36,13 @@ function ProfilePage() {
 			<h1 className="demo-title flex items-center gap-2">
 				<CircleUserRound
 					{...DECORATIVE}
-					className="size-5 text-(--sea-ink-soft)"
+					className="size-5 text-muted-foreground"
 				/>
 				Mi cuenta
 			</h1>
 			<Card className="p-4">
 				<div className="font-bold">{user.fullName}</div>
-				<div className="mt-1 text-sm text-(--sea-ink-soft)">{user.email}</div>
+				<div className="mt-1 text-sm text-muted-foreground">{user.email}</div>
 				<div className="mt-2">
 					<Badge variant="secondary">{GLOBAL_ROLE_LABELS[user.role]}</Badge>
 				</div>

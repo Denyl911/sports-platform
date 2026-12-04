@@ -81,7 +81,7 @@ function ClubDetailPage() {
 						className="h-14 w-14 rounded-full object-cover"
 					/>
 				) : (
-					<span className="flex h-14 w-14 items-center justify-center rounded-full bg-(--chip-bg) text-2xl font-black text-(--sea-ink)">
+					<span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-2xl font-black text-foreground">
 						{club.name.charAt(0).toUpperCase()}
 					</span>
 				)}
@@ -98,7 +98,7 @@ function ClubDetailPage() {
 							params={{ teamId: t.id }}
 							className="no-underline"
 						>
-							<Card className="p-4 hover:border-(--lagoon-deep)">
+							<Card className="p-4 hover:border-primary">
 								<CardHeader className="p-0">
 									<CardTitle className="text-base">{t.name}</CardTitle>
 								</CardHeader>
@@ -113,7 +113,7 @@ function ClubDetailPage() {
 				</div>
 				{teams.length === 0 && (
 					<div className="demo-card flex items-center justify-center gap-2 text-center text-sm">
-						<Users {...DECORATIVE} className="size-4 text-(--sea-ink-soft)" />
+						<Users {...DECORATIVE} className="size-4 text-muted-foreground" />
 						Este club aún no tiene equipos.
 					</div>
 				)}

@@ -40,7 +40,7 @@ export function Field({
 					{error}
 				</p>
 			) : hint ? (
-				<p id={`${htmlFor}-hint`} className="text-xs text-(--sea-ink-soft)">
+				<p id={`${htmlFor}-hint`} className="text-xs text-muted-foreground">
 					{hint}
 				</p>
 			) : null}

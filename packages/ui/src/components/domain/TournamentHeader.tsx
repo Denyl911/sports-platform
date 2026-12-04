@@ -77,7 +77,7 @@ export function TournamentHeader({
 	return (
 		<div
 			className={cn(
-				"rounded-2xl border border-(--line) bg-[linear-gradient(165deg,var(--surface-strong),var(--surface))] p-4 backdrop-blur-xs",
+				"rounded-2xl border border-border bg-[linear-gradient(165deg,var(--card),var(--muted))] p-4 backdrop-blur-xs",
 				className,
 			)}
 			{...props}
@@ -108,11 +108,11 @@ export function TournamentHeader({
 					</Badge>
 				)}
 			</div>
-			<h2 className="mt-2 text-lg font-black leading-tight text-(--sea-ink)">
+			<h2 className="mt-2 text-lg font-black leading-tight text-foreground">
 				{tournament.name}
 			</h2>
 			{edition && (
-				<p className="mt-1 text-sm text-(--sea-ink-soft)">
+				<p className="mt-1 text-sm text-muted-foreground">
 					<span className="inline-flex items-center gap-1">
 						<CalendarDays {...DECORATIVE} className="size-3.5" />
 						{edition.name}{" "}
@@ -124,7 +124,7 @@ export function TournamentHeader({
 				</p>
 			)}
 			{stage && (
-				<p className="text-xs text-(--sea-ink-soft)">
+				<p className="text-xs text-muted-foreground">
 					<span className="inline-flex items-center gap-1">
 						<Layers {...DECORATIVE} className="size-3.5" />
 						Etapa {stage.sequenceOrder ?? "—"}: {stage.name}{" "}
@@ -148,7 +148,7 @@ export function VenuePill({
 	return (
 		<div
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full border border-(--line) bg-(--chip-bg) px-3 py-1 text-xs font-bold text-(--sea-ink-soft)",
+				"inline-flex items-center gap-1.5 rounded-full border border-border bg-accent px-3 py-1 text-xs font-bold text-muted-foreground",
 				className,
 			)}
 			{...props}
@@ -183,7 +183,7 @@ export function SportIcon({
 	return (
 		<div
 			className={cn(
-				"flex h-8 w-8 items-center justify-center rounded-full border border-(--line) bg-(--chip-bg) text-sm",
+				"flex h-8 w-8 items-center justify-center rounded-full border border-border bg-accent text-sm",
 				className,
 			)}
 			{...props}

@@ -308,7 +308,7 @@ export function StageGroupsBoard({
 			onDragEnd={onDragEnd}
 			onDragCancel={() => setActiveId(null)}
 		>
-			<p className="text-xs text-(--sea-ink-soft)">
+			<p className="text-xs text-muted-foreground">
 				Arrastra un equipo para cambiar de grupo o de posición dentro de su
 				grupo. Con teclado: enfoca el asa, pulsa espacio, mueve con las flechas
 				y vuelve a pulsar espacio.
@@ -338,11 +338,11 @@ export function StageGroupsBoard({
 							{active ? (
 								<div
 									style={{ width: activeWidth }}
-									className="flex items-center gap-2 rounded-lg border border-(--lagoon-deep) bg-(--surface-strong) px-3 py-2 text-sm font-semibold shadow-lg"
+									className="flex items-center gap-2 rounded-lg border border-primary bg-card px-3 py-2 text-sm font-semibold shadow-lg"
 								>
 									<GripVertical
 										{...DECORATIVE}
-										className="size-4 text-(--sea-ink-soft)"
+										className="size-4 text-muted-foreground"
 									/>
 									{active.team.name}
 								</div>
@@ -374,12 +374,12 @@ function GroupColumn({
 			ref={setNodeRef}
 			className={cn(
 				"p-3 transition-colors",
-				isOver && "border-(--lagoon-deep) bg-(--chip-bg)",
+				isOver && "border-primary bg-accent",
 			)}
 		>
 			<div className="flex items-center justify-between gap-2">
 				<span className="flex items-center gap-2">
-					<Table2 {...DECORATIVE} className="size-4 text-(--sea-ink-soft)" />
+					<Table2 {...DECORATIVE} className="size-4 text-muted-foreground" />
 					<span className="font-bold">{group.name}</span>
 					<Badge variant="secondary">{rows.length}</Badge>
 				</span>
@@ -404,7 +404,7 @@ function GroupColumn({
 			</div>
 			<div className="mt-2 min-h-20">
 				{rows.length === 0 ? (
-					<p className="rounded-lg border border-dashed border-(--line) px-3 py-4 text-center text-xs text-(--sea-ink-soft)">
+					<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
 						Arrastra equipos aquí
 					</p>
 				) : (
@@ -443,7 +443,7 @@ function PoolColumn({ rows }: { rows: BoardRegistration[] }) {
 			ref={setNodeRef}
 			className={cn(
 				"p-3 transition-colors",
-				isOver && "border-(--lagoon-deep) bg-(--chip-bg)",
+				isOver && "border-primary bg-accent",
 			)}
 		>
 			<div className="flex items-center justify-between gap-2">
@@ -454,7 +454,7 @@ function PoolColumn({ rows }: { rows: BoardRegistration[] }) {
 			</div>
 			<div className="mt-2 min-h-20">
 				{rows.length === 0 ? (
-					<p className="rounded-lg border border-dashed border-(--line) px-3 py-4 text-center text-xs text-(--sea-ink-soft)">
+					<p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
 						Arrastra aquí para sacar un equipo de su grupo
 					</p>
 				) : (
@@ -509,10 +509,10 @@ function TeamRow({
 	return (
 		<TableRow
 			ref={setRef}
-			className={cn(isDragging && "opacity-40", isOver && "bg-(--chip-bg)")}
+			className={cn(isDragging && "opacity-40", isOver && "bg-accent")}
 		>
 			{showIndex && (
-				<TableCell className="w-10 text-(--sea-ink-soft)">
+				<TableCell className="w-10 text-muted-foreground">
 					{index + 1}
 				</TableCell>
 			)}

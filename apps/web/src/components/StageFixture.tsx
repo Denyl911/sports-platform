@@ -157,12 +157,14 @@ export function StageFixture({
 	stageType,
 	groups,
 	registrations,
+	readOnly = false,
 }: {
 	stageId: string;
 	tournamentId: string | null;
 	stageType?: string | null;
 	groups: GroupOption[];
 	registrations: RegistrationOption[];
+	readOnly?: boolean;
 }) {
 	const { data, isPending, isError } = useStageFixture(api, stageId);
 	const { data: venuesData } = useVenues(api, { limit: 100 });
@@ -229,7 +231,7 @@ export function StageFixture({
 					<h3 className="font-bold">
 						{isKnockout ? "Partidos de la llave" : "Fixture"}
 					</h3>
-					<p className="mt-1 max-w-2xl text-sm text-(--sea-ink-soft)">
+					<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
 						{isKnockout
 							? supportsBracket
 								? "Los cruces de la llave se generan desde la sección Avance. Acá se ajusta la fecha, la sede y la cancha de cada partido."
@@ -239,42 +241,44 @@ export function StageFixture({
 								: "Esta etapa no genera fixture automático. Agrega los partidos a mano y después ajusta su fecha, sede y cancha desde la tabla."}
 					</p>
 				</div>
-				<div className="flex flex-wrap gap-2">
-					{supportsManualAdd && (
-						<Button
-							variant="outline"
-							icon={Plus}
-							onClick={() => setAdding(true)}
-							disabled={registrations.length < 2 || !tournamentId}
-							title={
-								!tournamentId
-									? "Vuelve a la edición para conservar el torneo en la URL."
-									: undefined
-							}
-						>
-							Agregar partido
-						</Button>
-					)}
-					{supportsAutoGeneration && (
-						<Button
-							icon={fixture.length > 0 ? RefreshCw : Sparkles}
-							onClick={() => setGenerateOpen(true)}
-							disabled={!canGenerate}
-							title={generationBlockedReason ?? undefined}
-						>
-							{fixture.length > 0 ? "Regenerar fixture" : "Generar fixture"}
-						</Button>
-					)}
-				</div>
+				{!readOnly && (
+					<div className="flex flex-wrap gap-2">
+						{supportsManualAdd && (
+							<Button
+								variant="outline"
+								icon={Plus}
+								onClick={() => setAdding(true)}
+								disabled={registrations.length < 2 || !tournamentId}
+								title={
+									!tournamentId
+										? "Vuelve a la edición para conservar el torneo en la URL."
+										: undefined
+								}
+							>
+								Agregar partido
+							</Button>
+						)}
+						{supportsAutoGeneration && (
+							<Button
+								icon={fixture.length > 0 ? RefreshCw : Sparkles}
+								onClick={() => setGenerateOpen(true)}
+								disabled={!canGenerate}
+								title={generationBlockedReason ?? undefined}
+							>
+								{fixture.length > 0 ? "Regenerar fixture" : "Generar fixture"}
+							</Button>
+						)}
+					</div>
+				)}
 			</div>
 
-			{supportsAutoGeneration && generationBlockedReason && (
-				<p className="mt-3 rounded-xl border border-(--line) bg-(--chip-bg) p-3 text-sm text-(--sea-ink-soft)">
+			{!readOnly && supportsAutoGeneration && generationBlockedReason && (
+				<p className="mt-3 rounded-xl border border-border bg-accent p-3 text-sm text-muted-foreground">
 					{generationBlockedReason}
 				</p>
 			)}
 			{!supportsAutoGeneration && !isKnockout && (
-				<p className="mt-3 rounded-xl border border-(--line) bg-(--chip-bg) p-3 text-sm text-(--sea-ink-soft)">
+				<p className="mt-3 rounded-xl border border-border bg-accent p-3 text-sm text-muted-foreground">
 					Esta etapa no genera fixture automático. Agrega los partidos a mano y
 					después ajusta su fecha, sede y cancha desde la tabla.
 				</p>
@@ -329,6 +333,7 @@ export function StageFixture({
 								groupNameById={groupNameById}
 								onEdit={setEditing}
 								onMove={setMoving}
+								readOnly={readOnly}
 							/>
 						))}
 					</div>
@@ -380,6 +385,7 @@ function MatchdayTable({
 	groupNameById,
 	onEdit,
 	onMove,
+	readOnly = false,
 }: {
 	matchday: Matchday<FixtureItem>;
 	roundLabel: string;
@@ -387,6 +393,7 @@ function MatchdayTable({
 	groupNameById: Map<string, string>;
 	onEdit: (match: FixtureItem) => void;
 	onMove: (matchday: Matchday<FixtureItem>) => void;
+	readOnly?: boolean;
 }) {
 	const scheduledCount = matchday.items.filter(
 		(item) => item.scheduledAt,
@@ -398,26 +405,28 @@ function MatchdayTable({
 					<h4 className="text-sm font-bold">
 						{roundLabel} {matchday.roundNumber}
 					</h4>
-					<span className="text-xs text-(--sea-ink-soft)">
+					<span className="text-xs text-muted-foreground">
 						{matchdayDateLabel(matchday.items)}
 					</span>
 					<Badge variant="outline">{matchday.items.length} partidos</Badge>
 				</div>
-				<Button
-					className="whitespace-nowrap"
-					variant="ghost"
-					size="sm"
-					icon={CalendarClock}
-					onClick={() => onMove(matchday)}
-					disabled={scheduledCount === 0}
-					title={
-						scheduledCount === 0
-							? "No hay partidos con fecha en esta jornada."
-							: "Mueve todos los partidos de esta jornada a otra fecha."
-					}
-				>
-					Reprogramar
-				</Button>
+				{!readOnly && (
+					<Button
+						className="whitespace-nowrap"
+						variant="ghost"
+						size="sm"
+						icon={CalendarClock}
+						onClick={() => onMove(matchday)}
+						disabled={scheduledCount === 0}
+						title={
+							scheduledCount === 0
+								? "No hay partidos con fecha en esta jornada."
+								: "Mueve todos los partidos de esta jornada a otra fecha."
+						}
+					>
+						Reprogramar
+					</Button>
+				)}
 			</div>
 			<Table className="mt-2">
 				<TableHeader>
@@ -445,7 +454,7 @@ function MatchdayTable({
 						const date = toDate(match.scheduledAt);
 						return (
 							<TableRow key={match.id}>
-								<TableCell className="text-(--sea-ink-soft)">
+								<TableCell className="text-muted-foreground">
 									{match.matchNumber ?? "—"}
 								</TableCell>
 								<TableCell>
@@ -454,7 +463,7 @@ function MatchdayTable({
 											<span className="font-semibold">
 												{teamName(match.homeTeam)}
 											</span>
-											<span className="tabular-nums text-(--sea-ink-soft)">
+											<span className="tabular-nums text-muted-foreground">
 												{started ? match.homeScore : ""}
 											</span>
 										</div>
@@ -462,7 +471,7 @@ function MatchdayTable({
 											<span className="font-semibold">
 												{teamName(match.awayTeam)}
 											</span>
-											<span className="tabular-nums text-(--sea-ink-soft)">
+											<span className="tabular-nums text-muted-foreground">
 												{started ? match.awayScore : ""}
 											</span>
 										</div>
@@ -473,7 +482,7 @@ function MatchdayTable({
 										{groupName ? (
 											<Badge variant="secondary">{groupName}</Badge>
 										) : (
-											<span className="text-(--sea-ink-soft)">—</span>
+											<span className="text-muted-foreground">—</span>
 										)}
 									</TableCell>
 								)}
@@ -481,26 +490,26 @@ function MatchdayTable({
 									{date ? (
 										<div className="space-y-0.5">
 											<div className="font-semibold">{formatDay(date)}</div>
-											<div className="text-(--sea-ink-soft)">
+											<div className="text-muted-foreground">
 												{formatTime(date)}
 											</div>
 										</div>
 									) : (
-										<span className="text-(--sea-ink-soft)">Sin fecha</span>
+										<span className="text-muted-foreground">Sin fecha</span>
 									)}
 								</TableCell>
 								<TableCell>
 									{match.venue ? (
 										<div className="space-y-0.5">
 											<div className="font-semibold">{match.venue.name}</div>
-											<div className="text-(--sea-ink-soft)">
+											<div className="text-muted-foreground">
 												{match.fieldNumber
 													? `Cancha ${match.fieldNumber}`
 													: "Sin cancha"}
 											</div>
 										</div>
 									) : (
-										<span className="text-(--sea-ink-soft)">Sin sede</span>
+										<span className="text-muted-foreground">Sin sede</span>
 									)}
 								</TableCell>
 								<TableCell>
@@ -508,15 +517,17 @@ function MatchdayTable({
 								</TableCell>
 								<TableCell>
 									<div className="flex items-center justify-end gap-1">
-										<WarmTooltip content="Editar fecha, sede y cancha">
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												icon={Pencil}
-												aria-label={`Editar ${teamName(match.homeTeam)} contra ${teamName(match.awayTeam)}`}
-												onClick={() => onEdit(match)}
-											/>
-										</WarmTooltip>
+										{!readOnly && (
+											<WarmTooltip content="Editar fecha, sede y cancha">
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													icon={Pencil}
+													aria-label={`Editar ${teamName(match.homeTeam)} contra ${teamName(match.awayTeam)}`}
+													onClick={() => onEdit(match)}
+												/>
+											</WarmTooltip>
+										)}
 										<Link
 											to="/admin/matches/$matchId"
 											params={{ matchId: match.id }}
@@ -711,7 +722,7 @@ function GenerateFixtureDialog({
 				className="space-y-4"
 			>
 				{existingCount > 0 && (
-					<div className="rounded-xl border border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.08)] p-3 text-sm text-(--sea-ink)">
+					<div className="rounded-xl border border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.08)] p-3 text-sm text-foreground">
 						<p>
 							Ya hay {existingCount} partidos. Regenerar reemplaza el fixture
 							actual; la API lo rechaza si algún partido ya empezó o si hay una
@@ -788,7 +799,7 @@ function GenerateFixtureDialog({
 				</div>
 
 				<div className="space-y-2">
-					<p className="text-sm font-semibold text-(--sea-ink)">
+					<p className="text-sm font-semibold text-foreground">
 						Horas de inicio
 					</p>
 					{times.map((slot, index) => (
@@ -831,7 +842,7 @@ function GenerateFixtureDialog({
 						>
 							Agregar hora
 						</Button>
-						<span className="text-xs text-(--sea-ink-soft)">
+						<span className="text-xs text-muted-foreground">
 							Se usan en orden; si no alcanzan, el fixture repite el día
 							siguiente. Zona horaria: {timeZone}.
 						</span>
@@ -840,7 +851,7 @@ function GenerateFixtureDialog({
 
 				{venueId && selectedVenue && selectedVenue.fieldCount > 0 && (
 					<div className="space-y-2">
-						<p className="text-sm font-semibold text-(--sea-ink)">
+						<p className="text-sm font-semibold text-foreground">
 							Canchas de {selectedVenue.name}
 						</p>
 						<div className="flex flex-wrap gap-1.5">
@@ -863,7 +874,7 @@ function GenerateFixtureDialog({
 					</div>
 				)}
 
-				<label className="flex items-start gap-2 text-sm text-(--sea-ink)">
+				<label className="flex items-start gap-2 text-sm text-foreground">
 					<input
 						type="checkbox"
 						className="mt-1"
@@ -872,7 +883,7 @@ function GenerateFixtureDialog({
 					/>
 					<span>
 						<span className="font-semibold">Ida y vuelta</span>
-						<span className="block text-(--sea-ink-soft)">
+						<span className="block text-muted-foreground">
 							Cada par juega dos veces; duplica los partidos y las jornadas.
 						</span>
 					</span>
@@ -1139,7 +1150,7 @@ function MoveMatchdayDialog({
 					/>
 				</Field>
 				{matchday.items.length > scheduled.length && (
-					<p className="text-sm text-(--sea-ink-soft)">
+					<p className="text-sm text-muted-foreground">
 						{matchday.items.length - scheduled.length} partido(s) sin fecha no
 						se mueven.
 					</p>
@@ -1307,7 +1318,7 @@ function AddMatchDialog({
 					</Select>
 				</Field>
 				{availableTeams.length < 2 && (
-					<p className="text-sm text-(--sea-ink-soft)">
+					<p className="text-sm text-muted-foreground">
 						El grupo elegido necesita al menos 2 equipos.
 					</p>
 				)}

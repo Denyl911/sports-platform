@@ -17,7 +17,7 @@ export function RoleGuard({
 
 	if (isLoading) {
 		return (
-			<div className="demo-center text-sm text-(--sea-ink-soft)">Cargando…</div>
+			<div className="demo-center text-sm text-muted-foreground">Cargando…</div>
 		);
 	}
 	if (!user) return <Navigate to={fallback} />;
@@ -50,9 +50,12 @@ export function useCanTournamentRole(
 		},
 	);
 
-	if (authLoading || isPending) return { can: false, isLoading: true };
+	if (authLoading) return { can: false, isLoading: true };
 	if (!user || !tournamentId) return { can: false, isLoading: false };
+	// El bypass no consulta la membresía: su query deshabilitada queda
+	// `isPending` y no debe confundirse con una carga.
 	if (shouldBypass) return { can: true, isLoading: false };
+	if (isPending) return { can: false, isLoading: true };
 	if (error || !data) return { can: false, isLoading: false };
 	const membership = data as { role: string };
 	return {

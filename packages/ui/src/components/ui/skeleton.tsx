@@ -8,7 +8,7 @@ export function Skeleton({
 	return (
 		<div
 			className={cn(
-				"animate-pulse rounded-xl bg-[color-mix(in_oklab,var(--line)_60%,transparent)]",
+				"animate-pulse rounded-xl bg-[color-mix(in_oklab,var(--border)_60%,transparent)]",
 				className,
 			)}
 			{...props}

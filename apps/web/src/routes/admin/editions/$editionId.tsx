@@ -94,7 +94,6 @@ function AdminEditionDetailPage() {
 
 	const [name, setName] = React.useState("");
 	const [stageType, setStageType] = React.useState<StageType>("round_robin");
-	const [seq, setSeq] = React.useState(1);
 	const [editingStage, setEditingStage] = React.useState<
 		(typeof stages)[number] | null
 	>(null);
@@ -104,9 +103,12 @@ function AdminEditionDetailPage() {
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		try {
+			const nextOrder =
+				stages.reduce((max, stage) => Math.max(max, stage.sequenceOrder), 0) +
+				1;
 			await createStage.mutateAsync({
 				editionId,
-				body: { name, stageType, sequenceOrder: seq },
+				body: { name, stageType, sequenceOrder: nextOrder },
 			});
 			setName("");
 			toast.success("Etapa creada");
@@ -134,7 +136,7 @@ function AdminEditionDetailPage() {
 			<AdminFlowSteps current="stage" />
 			<Card className="p-4">
 				<h3 className="font-bold">Etapas de la edición {editionName}</h3>
-				<p className="mt-1 max-w-2xl text-sm text-(--sea-ink-soft)">
+				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
 					Una <strong>etapa</strong> agrupa los partidos de una forma de juego:
 					liga, cuadro o fase de grupos. Crea la primera aquí y, dentro, sus
 					grupos y equipos.
@@ -166,16 +168,6 @@ function AdminEditionDetailPage() {
 							ariaLabel="Tipo de etapa"
 						/>
 					</Field>
-					<Field label="Orden" htmlFor="stage-order" className="w-24">
-						<Input
-							id="stage-order"
-							type="number"
-							min={1}
-							value={seq}
-							onChange={(e) => setSeq(Number(e.target.value))}
-							required
-						/>
-					</Field>
 					<Button
 						type="submit"
 						icon={Plus}
@@ -185,19 +177,19 @@ function AdminEditionDetailPage() {
 						{createStage.isPending ? "Creando…" : "Crear etapa"}
 					</Button>
 				</form>
-				<div className="mt-4 rounded-xl border border-(--chip-line) bg-(--chip-bg) p-3">
-					<h4 className="text-sm font-bold text-(--sea-ink)">Tipos de fase</h4>
+				<div className="mt-4 rounded-xl border border-border bg-accent p-3">
+					<h4 className="text-sm font-bold text-foreground">Tipos de fase</h4>
 					<div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 						{(
 							Object.entries(StageTypeLabels) as Array<
 								[keyof typeof StageTypeLabels, string]
 							>
 						).map(([key, label]) => (
-							<div key={key} className="rounded-lg bg-(--card) p-2.5">
-								<span className="text-xs font-bold text-(--sea-ink)">
+							<div key={key} className="rounded-lg bg-card p-2.5">
+								<span className="text-xs font-bold text-foreground">
 									{label}
 								</span>
-								<p className="mt-0.5 text-xs text-(--sea-ink-soft)">
+								<p className="mt-0.5 text-xs text-muted-foreground">
 									{STAGE_TYPE_DESCRIPTIONS[key]}
 								</p>
 							</div>
@@ -256,14 +248,13 @@ function StageEditDialog({
 	const [stageType, setStageType] = React.useState<StageType>(
 		stage.stageType as StageType,
 	);
-	const [seq, setSeq] = React.useState(stage.sequenceOrder);
 
 	const onSubmit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		try {
 			await updateStage.mutateAsync({
 				stageId: stage.id,
-				body: { name, stageType, sequenceOrder: seq },
+				body: { name, stageType },
 			});
 			toast.success("Etapa guardada");
 			onClose();
@@ -277,7 +268,7 @@ function StageEditDialog({
 			open
 			onClose={onClose}
 			title={`Editar etapa ${stage.name}`}
-			description="El orden de las etapas no se repite dentro de la edición."
+			description="El orden se cambia arrastrando las etapas en la lista."
 			footer={
 				<>
 					<Button variant="ghost" size="sm" onClick={onClose}>
@@ -317,16 +308,6 @@ function StageEditDialog({
 							onChange={(value) => setStageType(value as StageType)}
 							size="sm"
 							ariaLabel="Tipo de etapa"
-						/>
-					</div>
-					<div>
-						<Label>Orden</Label>
-						<Input
-							type="number"
-							min={1}
-							value={seq}
-							onChange={(e) => setSeq(Number(e.target.value))}
-							required
 						/>
 					</div>
 				</div>

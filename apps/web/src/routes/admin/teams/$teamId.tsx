@@ -151,7 +151,7 @@ function RosterCard({
 				<CardTitle>Plantilla de {teamName}</CardTitle>
 			</CardHeader>
 			{!editionId ? (
-				<p className="text-sm text-(--sea-ink-soft)">
+				<p className="text-sm text-muted-foreground">
 					Abre esta página desde una etapa con «Gestionar plantilla» para elegir
 					la edición cuyo plantel quieres editar.
 				</p>
@@ -248,7 +248,7 @@ function RosterSection({
 	return (
 		<div className="space-y-3">
 			{players.length === 0 ? (
-				<p className="text-sm text-(--sea-ink-soft)">
+				<p className="text-sm text-muted-foreground">
 					No hay jugadores en el catálogo todavía. Créalos en{" "}
 					<Link to="/admin/players" className="font-semibold">
 						Jugadores
@@ -256,7 +256,7 @@ function RosterSection({
 					para armar la plantilla.
 				</p>
 			) : availablePlayers.length === 0 ? (
-				<p className="text-sm text-(--sea-ink-soft)">
+				<p className="text-sm text-muted-foreground">
 					Todos los jugadores del catálogo ya están en esta plantilla.
 				</p>
 			) : (

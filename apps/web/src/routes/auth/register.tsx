@@ -120,7 +120,7 @@ function RegisterPage() {
 				>
 					{pending ? "Registrando…" : "Crear cuenta"}
 				</Button>
-				<p className="text-center text-sm text-(--sea-ink-soft)">
+				<p className="text-center text-sm text-muted-foreground">
 					¿Ya tienes cuenta?{" "}
 					<Link to="/auth/login" className="font-bold">
 						Inicia sesión

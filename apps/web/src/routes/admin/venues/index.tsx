@@ -147,7 +147,7 @@ function AdminVenuesPage() {
 							}}
 							height="200px"
 						/>
-						<p className="mt-1 text-xs text-(--sea-ink-soft)">
+						<p className="mt-1 text-xs text-muted-foreground">
 							{latitude != null && longitude != null
 								? `Lat: ${latitude.toFixed(6)}, Lng: ${longitude.toFixed(6)}`
 								: "Haz clic en el mapa para seleccionar la ubicación"}
@@ -204,12 +204,12 @@ function AdminVenuesPage() {
 									<CardTitle className="flex items-center gap-2 text-base">
 										<MapPin
 											{...DECORATIVE}
-											className="size-4 shrink-0 text-(--sea-ink-soft)"
+											className="size-4 shrink-0 text-muted-foreground"
 										/>
 										{v.name}
 									</CardTitle>
 								</CardHeader>
-								<div className="text-sm text-(--sea-ink-soft)">
+								<div className="text-sm text-muted-foreground">
 									{v.address ?? "Sin dirección"} · {v.fieldCount ?? 1} canchas
 								</div>
 							</Link>

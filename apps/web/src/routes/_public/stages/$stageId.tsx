@@ -320,7 +320,7 @@ function StageDetailPage() {
 						</Link>
 					))}
 					{groups.length === 0 && (
-						<span className="inline-flex items-center gap-1.5 text-sm text-(--sea-ink-soft)">
+						<span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
 							<Table2 {...DECORATIVE} className="size-4" />
 							Sin grupos
 						</span>
@@ -343,7 +343,7 @@ function StageDetailPage() {
 							>
 								<Users
 									{...DECORATIVE}
-									className="size-4 shrink-0 text-(--sea-ink-soft)"
+									className="size-4 shrink-0 text-muted-foreground"
 								/>
 								{team.name}
 							</Link>
@@ -359,7 +359,7 @@ function StageDetailPage() {
 					))}
 					{registrations.length === 0 && (
 						<div className="demo-card flex items-center justify-center gap-2 text-center text-sm">
-							<Users {...DECORATIVE} className="size-4 text-(--sea-ink-soft)" />
+							<Users {...DECORATIVE} className="size-4 text-muted-foreground" />
 							Sin inscripciones.
 						</div>
 					)}

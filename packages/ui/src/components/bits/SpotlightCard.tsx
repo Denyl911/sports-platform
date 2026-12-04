@@ -392,7 +392,7 @@ const SpotlightCard = ({
 			/>
 			{children}
 			<span
-				className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] p-px [background:var(--spotlight-card-border)] [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [-webkit-mask-composite:xor] [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
+				className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] p-px bg-spotlight-card-border [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [-webkit-mask-composite:xor] [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
 				aria-hidden="true"
 			/>
 			<span

@@ -342,6 +342,26 @@ describe("users - membresías RBAC y CRUD", () => {
 		await seedMember(tournamentId, organizerUser.id, "organizer");
 	});
 
+	it("GET /users/me/memberships devuelve solo las propias, sin rol global", async () => {
+		const referee = await seedUser({ role: "viewer_staff" });
+		const other = await seedUser({ role: "viewer_staff" });
+		const otherTournament = await seedTournament();
+		await seedMember(tournamentId, referee.id, "referee");
+		await seedMember(otherTournament.id, other.id, "organizer");
+
+		const res = await api.users.me.memberships.get({
+			headers: await authHeaders(referee),
+		});
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		expect(res.data.total).toBe(1);
+		expect(res.data.items[0]?.tournament.id).toBe(tournamentId);
+		expect(res.data.items[0]?.membership.role).toBe("referee");
+
+		const unauth = await api.users.me.memberships.get();
+		expect(unauth.status).toBe(401);
+	});
+
 	it("POST /users/:userId/memberships RBAC y validaciones", async () => {
 		const viewer = await seedUser({ role: "viewer_staff" });
 		const referee = await seedUser({ role: "viewer_staff" });

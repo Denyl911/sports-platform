@@ -62,6 +62,23 @@ export function useMembershipsByUser(
 	});
 }
 
+/** Membresías del usuario autenticado: no exige rol global (a diferencia del listado por id). */
+export function useMyMemberships(
+	client: ApiClient,
+	userId: string,
+	options?: Omit<
+		UseQueryOptions<unknown, Error, unknown, readonly unknown[]>,
+		"queryKey" | "queryFn"
+	>,
+) {
+	return useQuery({
+		queryKey: queryKeys.memberships.byUser(userId),
+		queryFn: () => unwrap(client.users.me.memberships.get()),
+		enabled: !!userId && options?.enabled !== false,
+		...((options as unknown as object) ?? ({} as object)),
+	});
+}
+
 export type TournamentMemberRoleFilter =
 	| "organizer"
 	| "referee"

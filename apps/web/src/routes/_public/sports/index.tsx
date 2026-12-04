@@ -59,12 +59,12 @@ function SportsPage() {
 						params={{ sportId: s.id }}
 						className="no-underline"
 					>
-						<Card className="p-4 hover:border-(--lagoon-deep)">
+						<Card className="p-4 hover:border-primary">
 							<CardHeader className="flex flex-row items-center justify-between gap-2 p-0">
 								<CardTitle className="text-base">{s.name}</CardTitle>
 								<ArrowRight
 									{...DECORATIVE}
-									className="size-4 shrink-0 text-(--sea-ink-soft)"
+									className="size-4 shrink-0 text-muted-foreground"
 								/>
 							</CardHeader>
 							<Badge variant="outline" className="gap-1.5">

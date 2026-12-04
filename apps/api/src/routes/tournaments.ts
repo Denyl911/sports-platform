@@ -130,14 +130,14 @@ export const tournamentsRoutes = new Elysia({
 			auth: true,
 			params: tournamentRefParamsSchema,
 			response: {
-				200: selectTournamentMemberSchema,
+				200: t.Object({ role: t.String() }),
 				401: errorMessageSchema,
 				404: errorMessageSchema,
 			},
 			detail: {
 				summary: "Mi membresía en el torneo",
 				description:
-					"Requiere auth. Retorna la membresía del usuario autenticado en el torneo, o 404 si no es miembro.",
+					"Requiere auth. Retorna el rol del usuario autenticado en el torneo, o 404 si no es miembro.",
 				tags: ["Tournaments"],
 			},
 		},

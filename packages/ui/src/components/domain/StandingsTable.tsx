@@ -49,7 +49,7 @@ export function StandingsTable({
 		return (
 			<div
 				className={cn(
-					"flex items-center justify-center gap-2 rounded-xl border border-(--line) bg-(--surface) p-6 text-center text-sm text-(--sea-ink-soft)",
+					"flex items-center justify-center gap-2 rounded-xl border border-border bg-muted p-6 text-center text-sm text-muted-foreground",
 					className,
 				)}
 				{...props}
@@ -62,7 +62,7 @@ export function StandingsTable({
 	return (
 		<div className={cn("w-full", className)} {...props}>
 			{caption && (
-				<div className="mb-2 flex items-center gap-1.5 text-sm font-bold text-(--sea-ink)">
+				<div className="mb-2 flex items-center gap-1.5 text-sm font-bold text-foreground">
 					<ListOrdered {...DECORATIVE} className="size-4" />
 					{caption}
 				</div>
@@ -93,7 +93,7 @@ export function StandingsTable({
 									key={r.id}
 									className={cn(
 										isHighlight &&
-											"bg-[color-mix(in_oklab,var(--lagoon)_10%,transparent)]",
+											"bg-[color-mix(in_oklab,var(--primary)_10%,transparent)]",
 									)}
 								>
 									<TableCell className="font-bold">
@@ -101,7 +101,7 @@ export function StandingsTable({
 											{r.rankPosition === 1 && (
 												<Medal
 													{...DECORATIVE}
-													className="size-3.5 text-(--palm)"
+													className="size-3.5 text-chart-2"
 												/>
 											)}
 											{r.rankPosition ?? "—"}
@@ -114,7 +114,7 @@ export function StandingsTable({
 									</TableCell>
 									<TableCell>
 										<div className="flex items-center gap-2">
-											<span className="flex h-6 w-6 items-center justify-center rounded-full border border-(--line) bg-(--chip-bg) text-[10px] font-black">
+											<span className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-accent text-[10px] font-black">
 												{r.team.name.slice(0, 2).toUpperCase()}
 											</span>
 											{renderTeamName ? (
@@ -137,7 +137,7 @@ export function StandingsTable({
 											{r.scoreDifference > 0 && (
 												<ArrowUp
 													{...DECORATIVE}
-													className="size-3.5 text-(--palm)"
+													className="size-3.5 text-chart-2"
 												/>
 											)}
 											{r.scoreDifference < 0 && (

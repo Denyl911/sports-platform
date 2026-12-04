@@ -238,6 +238,20 @@ describe("rbac - recursos scoped al torneo", () => {
 		expect(denied.status).toBe(403);
 	});
 
+	it("un miembro no-admin lee su propio rol en el torneo, sin 400", async () => {
+		const own = await api
+			.tournaments({ tournamentId: fx.tournamentId })
+			.members.me.get({ headers: await h(fx.memberReferee) });
+		expect(own.status).toBe(200);
+		expect((own.data as { role?: string } | null)?.role).toBe("referee");
+
+		const outsider = await seedUser({ role: "organizer" });
+		const denied = await api
+			.tournaments({ tournamentId: fx.tournamentId })
+			.members.me.get({ headers: await h(outsider) });
+		expect(denied.status).toBe(404);
+	});
+
 	it("organizer miembro administra membresías de SU torneo; organizer ajeno no", async () => {
 		const ok = await api
 			.memberships({ memberId: fx.refereeMemberId })

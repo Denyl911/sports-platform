@@ -212,11 +212,11 @@ function TournamentsPage() {
 								<CardTitle className="text-base">{t.name}</CardTitle>
 								<ArrowRight
 									{...DECORATIVE}
-									className="size-4 shrink-0 text-(--sea-ink-soft)"
+									className="size-4 shrink-0 text-muted-foreground"
 								/>
 							</CardHeader>
 							<CardContent className="p-0">
-								<p className="text-sm text-(--sea-ink-soft) line-clamp-2">
+								<p className="text-sm text-muted-foreground line-clamp-2">
 									{t.description ?? "Sin descripción"}
 								</p>
 								<div className="mt-3 flex gap-2">
@@ -270,7 +270,7 @@ function TournamentsPage() {
 				>
 					Anterior
 				</Button>
-				<span className="text-sm text-(--sea-ink-soft)">
+				<span className="text-sm text-muted-foreground">
 					Página {page} de {Math.max(1, totalPages)} — {total} torneos
 				</span>
 				<Button

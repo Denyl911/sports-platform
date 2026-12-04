@@ -154,7 +154,7 @@ function AdminUsersPage() {
 					<div>
 						<label
 							htmlFor="user-role"
-							className="text-sm font-semibold leading-none text-(--sea-ink)"
+							className="text-sm font-semibold leading-none text-foreground"
 						>
 							Rol
 						</label>
@@ -216,12 +216,12 @@ function AdminUsersPage() {
 									<CardTitle className="flex items-center gap-2 text-base">
 										<UserCog
 											{...DECORATIVE}
-											className="size-4 shrink-0 text-(--sea-ink-soft)"
+											className="size-4 shrink-0 text-muted-foreground"
 										/>
 										{u.fullName}
 									</CardTitle>
 								</CardHeader>
-								<div className="text-sm text-(--sea-ink-soft)">{u.email}</div>
+								<div className="text-sm text-muted-foreground">{u.email}</div>
 								<Badge
 									variant={u.isActive ? "success" : "destructive"}
 									className="mt-1"

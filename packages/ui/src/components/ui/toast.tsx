@@ -48,9 +48,9 @@ export const toast = {
 
 const variantClasses: Record<ToastVariant, string> = {
 	success:
-		"border-[rgba(47,106,74,0.35)] bg-[color-mix(in_oklab,var(--lagoon)_18%,var(--surface-strong))]",
+		"border-[rgba(47,106,74,0.35)] bg-[color-mix(in_oklab,var(--primary)_18%,var(--card))]",
 	error: "border-[rgba(196,71,71,0.35)] bg-[rgba(196,71,71,0.12)]",
-	info: "border-[var(--line)] bg-[var(--surface-strong)]",
+	info: "border-border bg-card",
 };
 
 const variantIcon: Record<ToastVariant, LucideIcon> = {
@@ -60,9 +60,9 @@ const variantIcon: Record<ToastVariant, LucideIcon> = {
 };
 
 const variantIconColor: Record<ToastVariant, string> = {
-	success: "text-[var(--palm)]",
+	success: "text-chart-2",
 	error: "text-[#9f3030]",
-	info: "text-(--sea-ink-soft)",
+	info: "text-muted-foreground",
 };
 
 export interface ToasterProps {
@@ -119,9 +119,9 @@ export function Toaster({ className }: ToasterProps) {
 							)}
 						/>
 						<div className="min-w-0 flex-1">
-							<p className="font-semibold text-(--sea-ink)">{item.title}</p>
+							<p className="font-semibold text-foreground">{item.title}</p>
 							{item.description && (
-								<p className="text-xs text-(--sea-ink-soft)">
+								<p className="text-xs text-muted-foreground">
 									{item.description}
 								</p>
 							)}
@@ -129,7 +129,7 @@ export function Toaster({ className }: ToasterProps) {
 						<button
 							type="button"
 							aria-label="Descartar aviso"
-							className="text-(--sea-ink-soft) hover:text-(--sea-ink)"
+							className="text-muted-foreground hover:text-foreground"
 							onClick={() =>
 								setItems((prev) => prev.filter((t) => t.id !== item.id))
 							}

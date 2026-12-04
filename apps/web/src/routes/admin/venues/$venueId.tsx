@@ -128,7 +128,7 @@ function AdminVenueDetailPage() {
 							}}
 							height="250px"
 						/>
-						<p className="text-xs text-(--sea-ink-soft)">
+						<p className="text-xs text-muted-foreground">
 							{latitude != null && longitude != null
 								? `Lat: ${latitude.toFixed(6)}, Lng: ${longitude.toFixed(6)}`
 								: "Haz clic en el mapa para seleccionar la ubicación"}

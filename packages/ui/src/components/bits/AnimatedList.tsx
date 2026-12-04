@@ -69,11 +69,11 @@ interface Engine {
 const TOKENS: Record<string, string> = {
 	"--al-frame": "var(--card)",
 	"--al-frame-edge": "var(--border)",
-	"--al-frame-highlight": "var(--inset-glint)",
+	"--al-frame-highlight": "color-mix(in oklab, var(--card) 82%, transparent)",
 	"--al-frame-shadow": "var(--shadow-lg)",
 	"--al-tile": "var(--card)",
 	"--al-tile-edge": "var(--border)",
-	"--al-tile-highlight": "var(--inset-glint)",
+	"--al-tile-highlight": "color-mix(in oklab, var(--card) 82%, transparent)",
 	"--al-tile-shadow": "var(--shadow-sm)",
 	"--al-well": "var(--secondary)",
 	"--al-ink": "var(--foreground)",
@@ -127,26 +127,26 @@ const size = (value: number | string) =>
 	typeof value === "number" ? `${value}px` : value;
 
 const ROOT_CLASS =
-	"relative box-border w-[min(100%,var(--al-width))] min-w-0 max-w-full rounded-[calc(var(--al-radius)+12px)] text-[color:var(--al-ink)] [-webkit-tap-highlight-color:transparent] has-[>[role=listbox]:focus-visible]:outline-2 has-[>[role=listbox]:focus-visible]:outline-offset-[3px] has-[>[role=listbox]:focus-visible]:outline-[color:var(--al-accent)]";
+	"relative box-border w-[min(100%,var(--al-width))] min-w-0 max-w-full rounded-[calc(var(--al-radius)+12px)] text-text-al-ink [-webkit-tap-highlight-color:transparent] has-[>[role=listbox]:focus-visible]:outline-2 has-[>[role=listbox]:focus-visible]:outline-offset-[3px] has-[>[role=listbox]:focus-visible]:outline-text-al-accent";
 const FRAMED_CLASS =
-	"p-[6px] [background:var(--al-frame)] [box-shadow:var(--al-frame-shadow)] backdrop-blur-[20px] backdrop-saturate-[1.6]";
+	"p-[6px] bg-al-frame [box-shadow:var(--al-frame-shadow)] backdrop-blur-[20px] backdrop-saturate-[1.6]";
 const FRAME_RIM_CLASS =
 	"pointer-events-none absolute inset-0 z-[3] rounded-[inherit] [box-shadow:inset_0_0_0_1px_var(--al-frame-edge),inset_0_1px_0_var(--al-frame-highlight)]";
 const VIEWPORT_CLASS =
 	"relative box-border overflow-x-hidden overflow-y-auto overscroll-contain rounded-[calc(var(--al-radius)+6px)] p-[6px] outline-none [--al-fade-bottom:0px] [--al-fade-top:0px]";
 const SCROLLBAR_CLASS =
-	"[scrollbar-width:thin] [scrollbar-color:var(--al-thumb)_transparent] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-[3px] [&::-webkit-scrollbar-thumb]:bg-[color:var(--al-thumb)]";
+	"[scrollbar-width:thin] [scrollbar-color:var(--al-thumb)_transparent] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-[3px] [&::-webkit-scrollbar-thumb]:bg-text-al-thumb";
 const BARE_CLASS = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const ITEM_CLASS =
-	"relative box-border flex min-w-0 cursor-pointer items-center gap-3 rounded-[var(--al-radius)] py-[10px] pr-[14px] pl-[10px] text-[color:var(--al-ink)] select-none [background:var(--al-tile)] [box-shadow:var(--al-tile-shadow)] [[data-animated]_&:not([data-state])]:opacity-0 hover:[filter:var(--al-hover)] active:[filter:var(--al-press)] data-[selected]:not-active:[filter:var(--al-active)]";
+	"relative box-border flex min-w-0 cursor-pointer items-center gap-3 rounded-[var(--al-radius)] py-[10px] pr-[14px] pl-[10px] text-text-al-ink select-none bg-al-tile [box-shadow:var(--al-tile-shadow)] [[data-animated]_&:not([data-state])]:opacity-0 hover:[filter:var(--al-hover)] active:[filter:var(--al-press)] data-[selected]:not-active:[filter:var(--al-active)]";
 const LEAD_CLASS =
-	"grid h-9 w-9 flex-none place-items-center overflow-hidden rounded-[max(8px,calc(var(--al-radius)-4px))] bg-[color:var(--al-well)] text-[color:var(--al-ink)]";
+	"grid h-9 w-9 flex-none place-items-center overflow-hidden rounded-[max(8px,calc(var(--al-radius)-4px))] bg-text-al-well text-text-al-ink";
 const RIM_CLASS =
 	"pointer-events-none absolute inset-0 rounded-[inherit] [box-shadow:inset_0_0_0_1px_var(--al-tile-edge),inset_0_1px_0_var(--al-tile-highlight)]";
 const INDICATOR_CLASS =
 	"pointer-events-none absolute top-0 right-0 left-0 z-[2] h-0 opacity-0 transition-opacity duration-200 ease-[ease]";
 const RING_CLASS =
-	"absolute inset-0 rounded-[var(--al-radius)] [background:var(--al-ring-fill)] [box-shadow:inset_0_0_0_1px_var(--al-ring)]";
+	"absolute inset-0 rounded-[var(--al-radius)] bg-al-ring-fill [box-shadow:inset_0_0_0_1px_var(--al-ring)]";
 
 const AnimatedList = ({
 	items = [],
@@ -666,13 +666,13 @@ const AnimatedList = ({
 												{entry.title}
 											</span>
 											{entry.description && (
-												<span className="overflow-hidden text-[13px] leading-[1.35] text-ellipsis whitespace-nowrap text-[color:var(--al-muted)]">
+												<span className="overflow-hidden text-[13px] leading-[1.35] text-ellipsis whitespace-nowrap text-text-al-muted">
 													{entry.description}
 												</span>
 											)}
 										</span>
 										{entry.meta && (
-											<span className="flex-none text-[12.5px] tabular-nums text-[color:var(--al-muted)]">
+											<span className="flex-none text-[12.5px] tabular-nums text-text-al-muted">
 												{entry.meta}
 											</span>
 										)}

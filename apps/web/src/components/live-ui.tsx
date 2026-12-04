@@ -63,7 +63,7 @@ export function LiveBadge({
 		<span aria-live="polite">
 			<Badge variant={variant} className="gap-1">
 				{status === "open" ? (
-					<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-(--lagoon-deep)" />
+					<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
 				) : (
 					<StatusIcon {...DECORATIVE} className="size-3.5" />
 				)}
@@ -99,9 +99,7 @@ export function AnimatedScore({
 	}, [homeScore, awayScore]);
 
 	const side = (which: "home" | "away") =>
-		pulse === which
-			? "scale-125 text-(--lagoon-deep)"
-			: "scale-100 text-(--sea-ink)";
+		pulse === which ? "scale-125 text-primary" : "scale-100 text-foreground";
 
 	return (
 		<div aria-live="polite" className="flex items-baseline gap-3 font-black">
@@ -110,7 +108,7 @@ export function AnimatedScore({
 			>
 				{homeScore}
 			</span>
-			<span className="text-2xl font-bold text-(--sea-ink-soft)">:</span>
+			<span className="text-2xl font-bold text-muted-foreground">:</span>
 			<span
 				className={`text-5xl transition-all duration-500 ease-out sm:text-6xl ${side("away")}`}
 			>
@@ -173,7 +171,7 @@ export function MatchTimeline({
 				return (
 					<li
 						key={ev.id}
-						className="flex items-center gap-2.5 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm"
+						className="flex items-center gap-2.5 rounded-xl border border-border bg-accent px-3 py-2 text-sm"
 					>
 						<span
 							aria-hidden
@@ -182,11 +180,11 @@ export function MatchTimeline({
 						>
 							{glyph ?? <CircleDot {...DECORATIVE} className="size-4" />}
 						</span>
-						<span className="font-bold text-(--sea-ink)">{label}</span>
+						<span className="font-bold text-foreground">{label}</span>
 						{name && (
-							<span className="truncate text-(--sea-ink-soft)">{name}</span>
+							<span className="truncate text-muted-foreground">{name}</span>
 						)}
-						<span className="ml-auto shrink-0 text-xs font-bold text-(--sea-ink-soft)">
+						<span className="ml-auto shrink-0 text-xs font-bold text-muted-foreground">
 							{ev.minuteOrSecond != null
 								? `${ev.minuteOrSecond}'`
 								: ev.periodNumber != null

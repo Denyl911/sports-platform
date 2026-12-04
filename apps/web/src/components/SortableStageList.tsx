@@ -161,7 +161,7 @@ function SortableStageCard({
 					editionId,
 					tournamentId: tournamentId ?? undefined,
 				}}
-				className="mt-3 inline-flex w-fit items-center gap-1 text-sm font-semibold text-(--sea-ink) no-underline"
+				className="mt-3 inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
 			>
 				Grupos y equipos
 				<ArrowRight
@@ -215,7 +215,7 @@ export function SortableStageList({
 		return (
 			<div className="mt-4">
 				<Card className="p-4">
-					<div className="flex items-center gap-3 text-(--sea-ink-soft)">
+					<div className="flex items-center gap-3 text-muted-foreground">
 						<Layers {...DECORATIVE} className="size-5" />
 						<div>
 							<p className="text-sm font-medium">Sin etapas todavía</p>

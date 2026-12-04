@@ -218,7 +218,7 @@ function PlayerDetailPage() {
 								<Link
 									to="/editions/$editionId"
 									params={{ editionId: edition.id }}
-									className="mt-1 inline-block text-sm text-(--sea-ink-soft) no-underline hover:underline"
+									className="mt-1 inline-block text-sm text-muted-foreground no-underline hover:underline"
 								>
 									{edition.name}
 								</Link>
@@ -275,7 +275,7 @@ function PlayerMatchCard({
 			>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<span
-						className="inline-flex items-center gap-1.5 text-xs font-bold text-(--sea-ink-soft)"
+						className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground"
 						suppressHydrationWarning
 					>
 						<CalendarClock {...DECORATIVE} className="size-3.5 shrink-0" />
@@ -291,7 +291,7 @@ function PlayerMatchCard({
 					<span className="truncate text-sm font-bold">
 						{match.homeTeam?.name ?? "Por definir"}
 					</span>
-					<span className="text-lg font-black tabular-nums text-(--sea-ink)">
+					<span className="text-lg font-black tabular-nums text-foreground">
 						{showScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
 					</span>
 					<span className="truncate text-right text-sm font-bold">

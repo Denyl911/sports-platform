@@ -92,7 +92,7 @@ function AdminClubsPage() {
 	return (
 		<div className="space-y-6">
 			<h1 className="demo-title">Clubes</h1>
-			<p className="text-sm text-(--sea-ink-soft)">
+			<p className="text-sm text-muted-foreground">
 				Los clubes son instituciones que agrupan equipos. Cada club puede tener
 				múltiples equipos en diferentes categorías.
 			</p>
@@ -166,7 +166,7 @@ function AdminClubsPage() {
 									<CardTitle className="flex items-center gap-2 text-base">
 										<Building2
 											{...DECORATIVE}
-											className="size-4 shrink-0 text-(--sea-ink-soft)"
+											className="size-4 shrink-0 text-muted-foreground"
 										/>
 										{c.name}
 									</CardTitle>

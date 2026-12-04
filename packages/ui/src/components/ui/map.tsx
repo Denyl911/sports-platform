@@ -258,11 +258,11 @@ type MapProps = {
 
 function DefaultLoader() {
 	return (
-		<div className="bg-(--foam)/60 absolute inset-0 z-10 flex items-center justify-center">
+		<div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
 			<div className="flex gap-1">
-				<span className="bg-(--sea-ink-soft)/60 size-1.5 animate-pulse rounded-full" />
-				<span className="bg-(--sea-ink-soft)/60 size-1.5 animate-pulse rounded-full [animation-delay:150ms]" />
-				<span className="bg-(--sea-ink-soft)/60 size-1.5 animate-pulse rounded-full [animation-delay:300ms]" />
+				<span className="bg-muted-foreground/60 size-1.5 animate-pulse rounded-full" />
+				<span className="bg-muted-foreground/60 size-1.5 animate-pulse rounded-full [animation-delay:150ms]" />
+				<span className="bg-muted-foreground/60 size-1.5 animate-pulse rounded-full [animation-delay:300ms]" />
 			</div>
 		</div>
 	);
@@ -684,7 +684,7 @@ function PopupCloseButton({ onClick }: { onClick: () => void }) {
 			type="button"
 			onClick={onClick}
 			aria-label="Cerrar"
-			className="focus-visible:ring-(--lagoon) hover:bg-(--chip-bg) text-(--sea-ink) absolute top-1 right-1 z-10 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+			className="focus-visible:ring-primary hover:bg-accent text-foreground absolute top-1 right-1 z-10 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
 		>
 			<X className="size-3.5" />
 		</button>
@@ -749,7 +749,7 @@ function MarkerPopup({
 	return createPortal(
 		<div
 			className={cn(
-				"bg-(--surface-strong) text-(--sea-ink) relative max-w-62 rounded-md border border-(--line) p-3 shadow-md",
+				"bg-card text-foreground relative max-w-62 rounded-md border border-border p-3 shadow-md",
 				"animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
 				className,
 			)}
@@ -822,7 +822,7 @@ function MarkerTooltip({
 	return createPortal(
 		<div
 			className={cn(
-				"bg-(--sea-ink) text-(--foam) pointer-events-none rounded-md px-2 py-1 text-xs text-balance shadow-md",
+				"bg-foreground text-background pointer-events-none rounded-md px-2 py-1 text-xs text-balance shadow-md",
 				"animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
 				className,
 			)}
@@ -856,7 +856,7 @@ function MarkerLabel({
 		<div
 			className={cn(
 				"absolute left-1/2 -translate-x-1/2 whitespace-nowrap",
-				"text-(--sea-ink) text-[10px] font-medium",
+				"text-foreground text-[10px] font-medium",
 				positionClasses[position],
 				className,
 			)}
@@ -892,7 +892,7 @@ const positionClasses = {
 
 function ControlGroup({ children }: { children: React.ReactNode }) {
 	return (
-		<div className="border-(--line) bg-(--surface-strong) [&>button:not(:last-child)]:border-(--line) flex flex-col overflow-hidden rounded-md border shadow-sm [&>button:not(:last-child)]:border-b">
+		<div className="border-border bg-card [&>button:not(:last-child)]:border-border flex flex-col overflow-hidden rounded-md border shadow-sm [&>button:not(:last-child)]:border-b">
 			{children}
 		</div>
 	);
@@ -917,8 +917,8 @@ function ControlButton({
 			className={cn(
 				"flex size-8 items-center justify-center transition-colors",
 				"first:rounded-t-md last:rounded-b-md",
-				"hover:bg-(--chip-bg)",
-				"focus-visible:ring-(--lagoon) focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+				"hover:bg-accent",
+				"focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
 				"disabled:pointer-events-none disabled:opacity-50",
 			)}
 			disabled={disabled}
@@ -1074,8 +1074,8 @@ function CompassButton({ onClick }: { onClick: () => void }) {
 			>
 				<path d="M12 2L16 12H12V2Z" className="fill-red-500" />
 				<path d="M12 2L8 12H12V2Z" className="fill-red-300" />
-				<path d="M12 22L16 12H12V22Z" className="fill-(--sea-ink-soft)/60" />
-				<path d="M12 22L8 12H12V22Z" className="fill-(--sea-ink-soft)/30" />
+				<path d="M12 22L16 12H12V22Z" className="fill-muted-foreground/60" />
+				<path d="M12 22L8 12H12V22Z" className="fill-muted-foreground/30" />
 			</svg>
 		</ControlButton>
 	);
@@ -1163,7 +1163,7 @@ function MapPopup({
 	return createPortal(
 		<div
 			className={cn(
-				"bg-(--surface-strong) text-(--sea-ink) relative max-w-62 rounded-md border border-(--line) p-3 shadow-md",
+				"bg-card text-foreground relative max-w-62 rounded-md border border-border p-3 shadow-md",
 				"animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
 				className,
 			)}

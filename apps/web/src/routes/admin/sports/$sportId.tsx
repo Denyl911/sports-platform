@@ -186,7 +186,7 @@ function AdminSportDetailPage() {
 					<div className="flex items-center gap-2">
 						{(() => {
 							const Icon = resolveSportIcon(sport.name, sport.icon);
-							return <Icon className="h-5 w-5 text-(--sea-ink)" />;
+							return <Icon className="h-5 w-5 text-foreground" />;
 						})()}
 						<CardTitle>{sport.name}</CardTitle>
 					</div>
@@ -326,14 +326,14 @@ function AdminSportDetailPage() {
 					{eventTypes.map((et) => (
 						<div
 							key={et.id}
-							className="flex items-center gap-1 rounded-full border border-(--line) bg-(--chip-bg) px-2 py-1 text-xs"
+							className="flex items-center gap-1 rounded-full border border-border bg-accent px-2 py-1 text-xs"
 						>
 							<Badge variant={et.affectsScore ? "success" : "outline"}>
 								{et.code}
 							</Badge>
 							<span>{et.name}</span>
 							{et.affectsScore && (
-								<span className="text-(--sea-ink-soft)">
+								<span className="text-muted-foreground">
 									+{et.defaultValue ?? 1}
 								</span>
 							)}

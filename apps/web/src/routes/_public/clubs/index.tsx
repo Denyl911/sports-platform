@@ -96,7 +96,7 @@ function ClubsPage() {
 						params={{ clubId: c.id }}
 						className="no-underline"
 					>
-						<Card className="p-4 hover:border-(--lagoon-deep)">
+						<Card className="p-4 hover:border-primary">
 							<CardHeader className="p-0">
 								<div className="flex items-center gap-3">
 									{c.logoUrl ? (
@@ -106,14 +106,14 @@ function ClubsPage() {
 											className="h-10 w-10 rounded-full object-cover"
 										/>
 									) : (
-										<span className="flex h-10 w-10 items-center justify-center rounded-full bg-(--chip-bg) text-base font-black text-(--sea-ink)">
+										<span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-base font-black text-foreground">
 											{c.name.charAt(0).toUpperCase()}
 										</span>
 									)}
 									<CardTitle className="text-base">{c.name}</CardTitle>
 									<ArrowRight
 										{...DECORATIVE}
-										className="ml-auto size-4 shrink-0 text-(--sea-ink-soft)"
+										className="ml-auto size-4 shrink-0 text-muted-foreground"
 									/>
 								</div>
 							</CardHeader>

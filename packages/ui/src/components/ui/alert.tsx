@@ -7,7 +7,7 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const variantClasses: Record<NonNullable<AlertProps["variant"]>, string> = {
 	default:
-		"border-[rgba(193,126,42,0.3)] bg-[rgba(193,126,42,0.1)] text-[var(--sea-ink)]",
+		"border-[rgba(193,126,42,0.3)] bg-[rgba(193,126,42,0.1)] text-foreground",
 	destructive:
 		"border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.1)] text-[#9f3030]",
 };

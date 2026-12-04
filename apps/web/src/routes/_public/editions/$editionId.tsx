@@ -184,7 +184,7 @@ function EditionDetailPage() {
 							search={chainSearch}
 							className="no-underline"
 						>
-							<Card className="p-4 hover:border-(--lagoon-deep)">
+							<Card className="p-4 hover:border-primary">
 								<CardHeader className="p-0">
 									<CardTitle className="text-base">{s.name}</CardTitle>
 								</CardHeader>
@@ -298,7 +298,7 @@ function RosterSection({
 								to="/stages/$stageId"
 								params={{ stageId: firstStage.id }}
 								search={{ editionId, tournamentId }}
-								className="inline-flex items-center gap-1.5 text-sm font-bold text-(--lagoon-deep) no-underline underline-offset-4 hover:underline"
+								className="inline-flex items-center gap-1.5 text-sm font-bold text-primary no-underline underline-offset-4 hover:underline"
 							>
 								Ver la etapa
 								<ArrowRight {...DECORATIVE} className="size-3.5" />

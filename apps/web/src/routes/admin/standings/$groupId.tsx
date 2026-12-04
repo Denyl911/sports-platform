@@ -152,7 +152,7 @@ function AdminStandingsPage() {
 				<h3 className="font-bold">
 					Ajuste manual de fila (estadístico u organizador)
 				</h3>
-				<p className="text-sm text-(--sea-ink-soft)">
+				<p className="text-sm text-muted-foreground">
 					El siguiente recálculo sobrescribe el ajuste manual.
 				</p>
 				<form onSubmit={onUpdateRow} className="mt-3 flex flex-wrap gap-2">

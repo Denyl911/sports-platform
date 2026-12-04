@@ -143,7 +143,7 @@ export function PublicFixture({
 						{groups.length > 0 &&
 							(groups.length <= SEGMENT_GROUP_LIMIT ? (
 								<div className="flex flex-col gap-1.5">
-									<span className="text-sm font-semibold leading-none text-(--sea-ink)">
+									<span className="text-sm font-semibold leading-none text-foreground">
 										Grupo
 									</span>
 									<RubberSegment
@@ -213,7 +213,7 @@ export function PublicFixture({
 					</div>
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<p
-							className="inline-flex items-center gap-1.5 text-xs text-(--sea-ink-soft)"
+							className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
 							suppressHydrationWarning
 						>
 							<Clock {...DECORATIVE} className="size-3.5 shrink-0" />
@@ -234,7 +234,7 @@ export function PublicFixture({
 							{roundLabel} {matchday.roundNumber}
 						</h3>
 						<span
-							className="text-xs text-(--sea-ink-soft)"
+							className="text-xs text-muted-foreground"
 							suppressHydrationWarning
 						>
 							{matchdayDateLabel(matchday.items)}
@@ -297,9 +297,9 @@ function PublicMatchCard({
 			params={{ matchId: match.id }}
 			className="no-underline"
 		>
-			<Card className="h-full p-4 hover:border-(--lagoon-deep)">
+			<Card className="h-full p-4 hover:border-primary">
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<span className="inline-flex items-center gap-1.5 text-xs font-bold text-(--sea-ink-soft)">
+					<span className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
 						<CalendarClock {...DECORATIVE} className="size-3.5 shrink-0" />
 						{date ? (
 							<time dateTime={date.toISOString()} suppressHydrationWarning>
@@ -316,7 +316,7 @@ function PublicMatchCard({
 					<span className="truncate text-sm font-bold">
 						{match.homeTeam?.name ?? "Por definir"}
 					</span>
-					<span className="text-lg font-black tabular-nums text-(--sea-ink)">
+					<span className="text-lg font-black tabular-nums text-foreground">
 						{showScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
 					</span>
 					<span className="truncate text-right text-sm font-bold">
@@ -324,7 +324,7 @@ function PublicMatchCard({
 					</span>
 				</div>
 
-				<div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-(--sea-ink-soft)">
+				<div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 					{groupName && (
 						<Badge variant="secondary" className="gap-1">
 							<Table2 {...DECORATIVE} className="size-3.5" />

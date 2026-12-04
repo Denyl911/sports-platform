@@ -26,7 +26,6 @@ import {
 	Field,
 	FuseButton,
 	Input,
-	Label,
 	Pencil,
 	Plus,
 	Save,
@@ -206,7 +205,7 @@ function AdminTournamentDetailPage() {
 
 			<Card className="p-4">
 				<h3 className="font-bold">Ediciones</h3>
-				<p className="mt-1 max-w-2xl text-sm text-(--sea-ink-soft)">
+				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
 					La <strong>edición</strong> es la temporada concreta del torneo (2026,
 					u18…). Sin edición no hay etapas ni partidos, así que este es el paso
 					2: créala aquí y sigue con sus etapas.
@@ -377,7 +376,7 @@ function AdminTournamentDetailPage() {
 									to="/admin/editions/$editionId"
 									params={{ editionId: ed.id }}
 									search={{ tournamentId }}
-									className="mt-3 inline-flex w-fit items-center gap-1 text-sm font-semibold text-(--sea-ink) no-underline"
+									className="mt-3 inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
 								>
 									Etapas
 									<ArrowRight
@@ -460,7 +459,7 @@ function TournamentMembers({ tournamentId }: { tournamentId: string }) {
 
 	return (
 		<div className="mt-3">
-			<p className="text-sm text-(--sea-ink-soft)">
+			<p className="text-sm text-muted-foreground">
 				Asignar árbitro, estadístico u organizador. Requiere rol de organizador
 				en el torneo.
 			</p>
@@ -570,7 +569,7 @@ function TournamentMemberRow({
 			<span className="flex items-center gap-2">
 				<span>
 					{userName}{" "}
-					<span className="text-(--sea-ink-soft)">({userEmail})</span>
+					<span className="text-muted-foreground">({userEmail})</span>
 				</span>
 				<Badge variant="secondary">
 					{ROLE_INFO[membership.role as keyof typeof ROLE_INFO]?.label ??
@@ -634,14 +633,29 @@ function EditionEditDialog({
 		dateOnlyInput(edition.startDate),
 	);
 	const [endDate, setEndDate] = React.useState(dateOnlyInput(edition.endDate));
+	const [nameError, setNameError] = React.useState<string | null>(null);
+	const [datesError, setDatesError] = React.useState<string | null>(null);
+	const [formError, setFormError] = React.useState<string | null>(null);
 
 	const onSubmit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
+		const trimmed = name.trim();
+		setNameError(null);
+		setDatesError(null);
+		setFormError(null);
+		if (!trimmed) {
+			setNameError("Poné un nombre para la edición.");
+			return;
+		}
+		if (startDate && endDate && startDate > endDate) {
+			setDatesError("La fecha de fin no puede ser anterior al inicio.");
+			return;
+		}
 		try {
 			await updateEdition.mutateAsync({
 				editionId: edition.id,
 				body: {
-					name,
+					name: trimmed,
 					category,
 					status,
 					...(startDate ? { startDate } : {}),
@@ -651,7 +665,10 @@ function EditionEditDialog({
 			toast.success("Edición guardada");
 			onClose();
 		} catch (err) {
-			toast.error("No se pudo guardar la edición", getApiErrorMessage(err));
+			const message = getApiErrorMessage(err);
+			if (/nombre|existe|duplic/i.test(message)) setNameError(message);
+			else if (/fecha|rango|inicio|fin/i.test(message)) setDatesError(message);
+			else setFormError(message);
 		}
 	};
 
@@ -678,26 +695,25 @@ function EditionEditDialog({
 			}
 		>
 			<form onSubmit={onSubmit} className="space-y-3">
-				<div>
-					<Label>Nombre</Label>
+				<Field label="Nombre" htmlFor="edition-edit-name" error={nameError}>
 					<Input
+						id="edition-edit-name"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 						required
 					/>
-				</div>
+				</Field>
 				<div className="grid gap-3 sm:grid-cols-2">
-					<div>
-						<Label>Categoría</Label>
+					<Field label="Categoría" htmlFor="edition-edit-category">
 						<CategoryField
 							id="edition-edit-category"
 							value={category}
 							onChange={setCategory}
 						/>
-					</div>
-					<div>
-						<Label>Estado</Label>
+					</Field>
+					<Field label="Estado" htmlFor="edition-edit-status">
 						<Select
+							id="edition-edit-status"
 							value={status}
 							onChange={(e) => setStatus(e.target.value as EditionStatus)}
 						>
@@ -712,26 +728,31 @@ function EditionEditDialog({
 								</option>
 							))}
 						</Select>
-					</div>
+					</Field>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
-					<div>
-						<Label>Inicio</Label>
+					<Field label="Inicio" htmlFor="edition-edit-start">
 						<Input
+							id="edition-edit-start"
 							type="date"
 							value={startDate}
 							onChange={(e) => setStartDate(e.target.value)}
 						/>
-					</div>
-					<div>
-						<Label>Fin</Label>
+					</Field>
+					<Field label="Fin" htmlFor="edition-edit-end" error={datesError}>
 						<Input
+							id="edition-edit-end"
 							type="date"
 							value={endDate}
 							onChange={(e) => setEndDate(e.target.value)}
 						/>
-					</div>
+					</Field>
 				</div>
+				{formError && (
+					<p role="alert" className="m-0 text-sm text-destructive">
+						{formError}
+					</p>
+				)}
 			</form>
 		</EditDialog>
 	);

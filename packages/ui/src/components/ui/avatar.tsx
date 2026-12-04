@@ -8,7 +8,7 @@ export const Avatar = React.forwardRef<
 	<div
 		ref={ref}
 		className={cn(
-			"relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full border border-(--line) bg-(--chip-bg)",
+			"relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-accent",
 			className,
 		)}
 		{...props}
@@ -36,7 +36,7 @@ export const AvatarFallback = React.forwardRef<
 	<div
 		ref={ref}
 		className={cn(
-			"flex h-full w-full items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--lagoon)_18%,var(--chip-bg))] text-sm font-bold text-(--sea-ink)",
+			"flex h-full w-full items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--primary)_18%,var(--accent))] text-sm font-bold text-foreground",
 			className,
 		)}
 		{...props}
