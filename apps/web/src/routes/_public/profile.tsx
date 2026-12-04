@@ -16,6 +16,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import * as React from "react";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { GLOBAL_ROLE_LABELS } from "../../lib/roles";
 
 export const Route = createFileRoute("/_public/profile")({
 	head: () => ({
@@ -43,7 +44,7 @@ function ProfilePage() {
 				<div className="font-bold">{user.fullName}</div>
 				<div className="mt-1 text-sm text-(--sea-ink-soft)">{user.email}</div>
 				<div className="mt-2">
-					<Badge variant="secondary">{user.role}</Badge>
+					<Badge variant="secondary">{GLOBAL_ROLE_LABELS[user.role]}</Badge>
 				</div>
 			</Card>
 			<ChangePasswordForm />

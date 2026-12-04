@@ -103,69 +103,84 @@ function MatchDetailPage() {
 	return (
 		<div className="demo-page space-y-6">
 			<AdminBreadcrumbs pieces={chain} />
-			{/* Hero en vivo: equipos, marcador que late al anotar, insignia honesta. */}
-			<Card className="relative overflow-hidden p-5 sm:p-6">
-				<div className="mb-3 flex items-center justify-between gap-3">
-					<span className="text-xs font-bold uppercase tracking-widest text-(--kicker)">
-						{match.groupId ? "Fase de grupos" : "Partido"}
-					</span>
-					<LiveBadge status={live.status} matchStatus={match.status} />
-				</div>
-				<div className="flex items-center justify-between gap-4">
-					<HeroTeam name={match.homeTeam?.name} />
-					<div className="flex flex-col items-center gap-2">
-						{match.status === "scheduled" || match.status === "cancelled" ? (
-							<span className="text-2xl font-black text-(--sea-ink-soft)">
-								vs
+			<div
+				className={`grid gap-6 ${
+					match.groupId
+						? "lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
+						: ""
+				}`}
+			>
+				<div className="min-w-0 space-y-6">
+					{/* Hero en vivo: equipos, marcador que late al anotar, insignia honesta. */}
+					<Card className="relative overflow-hidden p-5 sm:p-6">
+						<div className="mb-3 flex items-center justify-between gap-3">
+							<span className="text-xs font-bold uppercase tracking-widest text-(--kicker)">
+								{match.groupId ? "Fase de grupos" : "Partido"}
 							</span>
-						) : (
-							<AnimatedScore
-								homeScore={match.homeScore ?? 0}
-								awayScore={match.awayScore ?? 0}
+							<LiveBadge status={live.status} matchStatus={match.status} />
+						</div>
+						<div className="flex items-center justify-between gap-4">
+							<HeroTeam name={match.homeTeam?.name} />
+							<div className="flex flex-col items-center gap-2">
+								{match.status === "scheduled" ||
+								match.status === "cancelled" ? (
+									<span className="text-2xl font-black text-(--sea-ink-soft)">
+										vs
+									</span>
+								) : (
+									<AnimatedScore
+										homeScore={match.homeScore ?? 0}
+										awayScore={match.awayScore ?? 0}
+									/>
+								)}
+								<span className="flex items-center gap-1.5 text-xs font-bold text-(--sea-ink-soft)">
+									<Clock {...DECORATIVE} className="size-3.5 shrink-0" />
+									{MATCH_STATUS_LABELS[match.status]} · minuto{" "}
+									{match.events.at(-1)?.minuteOrSecond != null
+										? `${match.events.at(-1)!.minuteOrSecond}'`
+										: "—"}
+								</span>
+								<span className="text-xs font-bold text-(--sea-ink-soft)">
+									{match.scheduledAt
+										? `${formatDay(match.scheduledAt)} · ${formatTime(match.scheduledAt)}`
+										: "Sin fecha programada"}
+								</span>
+							</div>
+							<HeroTeam name={match.awayTeam?.name} />
+						</div>
+					</Card>
+					{match.venue && (
+						<Link
+							to="/venues/$venueId"
+							params={{ venueId: match.venue.id }}
+							className="no-underline"
+						>
+							<VenuePill
+								name={match.venue.name}
+								address={match.venue.address}
 							/>
+						</Link>
+					)}
+
+					<Card className="p-4">
+						<CardHeader className="p-0 pb-3">
+							<CardTitle className="text-base">Cronología</CardTitle>
+						</CardHeader>
+						{match.events.length === 0 ? (
+							<EmptyState
+								icon={Clock}
+								title="Sin eventos todavía"
+								description="Cada gol, tarjeta o cambio que se registre aparece aquí al momento."
+							/>
+						) : (
+							<MatchTimeline events={match.events} teams={teams} />
 						)}
-						<span className="flex items-center gap-1.5 text-xs font-bold text-(--sea-ink-soft)">
-							<Clock {...DECORATIVE} className="size-3.5 shrink-0" />
-							{MATCH_STATUS_LABELS[match.status]} · minuto{" "}
-							{match.events.at(-1)?.minuteOrSecond != null
-								? `${match.events.at(-1)!.minuteOrSecond}'`
-								: "—"}
-						</span>
-						<span className="text-xs font-bold text-(--sea-ink-soft)">
-							{match.scheduledAt
-								? `${formatDay(match.scheduledAt)} · ${formatTime(match.scheduledAt)}`
-								: "Sin fecha programada"}
-						</span>
-					</div>
-					<HeroTeam name={match.awayTeam?.name} />
+					</Card>
 				</div>
-			</Card>
-			{match.venue && (
-				<Link
-					to="/venues/$venueId"
-					params={{ venueId: match.venue.id }}
-					className="no-underline"
-				>
-					<VenuePill name={match.venue.name} address={match.venue.address} />
-				</Link>
-			)}
-
-			<Card className="p-4">
-				<CardHeader className="p-0 pb-3">
-					<CardTitle className="text-base">Cronología</CardTitle>
-				</CardHeader>
-				{match.events.length === 0 ? (
-					<EmptyState
-						icon={Clock}
-						title="Sin eventos todavía"
-						description="Cada gol, tarjeta o cambio que se registre aparece aquí al momento."
-					/>
-				) : (
-					<MatchTimeline events={match.events} teams={teams} />
-				)}
-			</Card>
-
-			{match.groupId && <GroupStandingsInline groupId={match.groupId} />}
+				<aside className="space-y-4 lg:sticky lg:top-24">
+					{match.groupId && <GroupStandingsInline groupId={match.groupId} />}
+				</aside>
+			</div>
 		</div>
 	);
 }

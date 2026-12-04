@@ -6,30 +6,10 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ---
 
-## P0
-
-**The shell wastes the viewport and leaks the browser canvas.** The public container is capped at 1080px (`packages/ui/src/styles.css:253`) and `body` carries neither a background nor a full-height flex column (`apps/web/src/routes/__root.tsx:62-70`), so a 1920px monitor gets two dead gutters and any route shorter than the viewport exposes the UA canvas; the admin adds a second 1080px cap inside a 224px sidebar (`apps/web/src/routes/admin.tsx:21`).
-Needs: one fluid container (public `max-w-[1600px]` with `px` clamp, admin full-bleed), `body` `bg-background text-foreground min-h-dvh flex flex-col`, route `main` as `flex-1`, admin `min-h-dvh` grid; what would settle it is 1920×1080 and 390×844 screenshots of a short route (`/about`), a list (`/matches`) and `/admin` in both modes with no canvas visible.
-
-**The header is a bordered bar and its login button fails AA.** `Header.tsx` renders a sticky full-width strip with a text logo, underline nav links and 12px actions; "Entrar" is white on `--lagoon` = primary `oklch(0.6723 0.1606 244.9955)`, measured **2.94:1** contrast (white needs 4.5:1 at 12px; foreground ink gives 6.3:1).
-Needs: a floating centered pill (rounded-full, card/80 backdrop-blur, elevated after scroll, motion active indicator, ≥14px semibold actions), filled login with a foreground that measures ≥4.5:1 in both modes, mobile menu restyled; what would settle it is a contrast script over the rendered tokens and 1440/390 screenshots of the pill at rest and scrolled.
-
-**Admin renders the public header, footer and live ticker above its own shell.** `__root.tsx` wraps every route in `Header`/`Footer`, and `admin.tsx` nests its 1080px page under them, so `/admin` shows the public nav, the ticker and the footer (and the sidebar is a 224px column pinned inside that cap).
-Needs: two shells — a pathless `_public` layout for the public routes (login/register/invite stay standalone) and an admin shell (`min-h-dvh`, shadcn `Sidebar` composed on Base UI per ADR 014, sticky topbar with breadcrumbs, content full width, mobile sheet nav); an ADR records the split and its rejected alternative (conditional chrome inside `__root`); what would settle it is `/admin` screenshots with no public chrome and a sidebar the full viewport height, plus every public route still rendering its header.
-
-**Hero and footer are the oldest surfaces.** The landing hero is a rounded `island-shell` with a Georgia `display-title` and two drifting blobs (`apps/web/src/routes/index.tsx:122-160`), and the footer is a 14-line bordered strip rendered on every route (`apps/web/src/components/Footer.tsx`).
-Needs: a full-bleed hero (react-bits background bit, `BlurText`/`SplitText` headline, real CTAs, live scores strip inside it with `GradualBlur` edges) and the footer deleted; what would settle it is landing screenshots at 1440 and 390 in both modes with no bordered hero box and no footer.
-
 ## P1
 
-**Typography and spacing are ad hoc and three font families load.** `styles.css` imports Fraunces and Manrope, `__root.tsx` loads Inter, and display titles resolve to `--font-serif: Georgia` (`packages/ui/src/styles.css:26,45`); spacing is per-file `mb-3`/`mt-2`/`p-4` guesses.
-Needs: one self-hosted variable Inter (`--font-display` alias with tight tracking), a documented rhythm (section `space-y-16/24`, card `p-5/6`, container `px` clamp, panel radius from the `--radius` scale) applied to shell, landing and admin dashboard; what would settle it is browser font requests ≈1 and the three surfaces passing a spacing walkthrough.
-
-**User-facing copy leaks implementation words.** The admin surfaces say "El backend valida…" (`admin/editions/$editionId.tsx:280`, `admin/teams/$teamId.tsx:400`, `admin/tournaments/$tournamentId.tsx:565`), "La API reparte los cruces…" (`components/StageFixture.tsx:692`) and "corré `bun run db:seed:sports`" (`admin/matches/$matchId.tsx:468`); the mobile menu and profile print the raw role enum (`Header.tsx:245`, `profile.tsx:46`).
-Needs: the sentences rewritten in domain language and role labels mapped in `apps/web/src/lib/roles.ts`; what would settle it is a grep for backend/API/seed/bun in JSX text at zero and the profile showing "Administrador" instead of `admin`.
-
-**Public lists and detail pages live in one narrow column.** Tables and card grids inherit the 1080px cap and detail pages stack content and metadata vertically even at `lg`.
-Needs: fluid table shells and card grids that use the full container, and a two-column detail layout (content + metadata rail) at `lg` for tournament, match, team and venue; what would settle it is 1920×1080 screenshots of a list and a detail page with no unused side space and the rail beside the content.
+**Tournament, team and venue details still stack everything.** Match detail now puts the timeline beside its standings rail at `lg`, but the tournament, team and venue pages keep one column: on a 1920px monitor the metadata and the secondary blocks sit below the fold instead of beside the content.
+Needs: the same content + metadata rail shape in those three pages; what would settle it is a 1920×1080 screenshot of each with the rail beside the main column and no unused side space.
 
 ## P2
 

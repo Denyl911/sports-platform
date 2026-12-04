@@ -150,7 +150,7 @@ function AdminStandingsPage() {
 
 			<Card className="p-4">
 				<h3 className="font-bold">
-					Ajuste manual de fila (statistician/organizer)
+					Ajuste manual de fila (estadístico u organizador)
 				</h3>
 				<p className="text-sm text-(--sea-ink-soft)">
 					El siguiente recálculo sobrescribe el ajuste manual.

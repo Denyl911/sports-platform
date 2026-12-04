@@ -30,6 +30,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
 import { api } from "../../../lib/api";
+import { GLOBAL_ROLE_LABELS } from "../../../lib/roles";
 
 export const Route = createFileRoute("/admin/users/$userId")({
 	component: AdminUserDetailPage,
@@ -43,6 +44,10 @@ type GlobalRole =
 	| "statistician"
 	| "viewer_staff";
 type MemberRole = "organizer" | "referee" | "statistician" | "viewer_staff";
+
+function roleLabel(role: string) {
+	return GLOBAL_ROLE_LABELS[role as keyof typeof GLOBAL_ROLE_LABELS] ?? role;
+}
 
 function AdminUserDetailPage() {
 	const { userId } = Route.useParams();
@@ -148,12 +153,18 @@ function AdminUserDetailPage() {
 							value={role}
 							onChange={(e) => setRole(e.target.value as GlobalRole)}
 						>
-							<option value="viewer_staff">viewer_staff</option>
-							<option value="organizer">organizer</option>
-							<option value="referee">referee</option>
-							<option value="statistician">statistician</option>
-							<option value="admin">admin</option>
-							<option value="super_admin">super_admin</option>
+							<option value="viewer_staff">
+								{GLOBAL_ROLE_LABELS.viewer_staff}
+							</option>
+							<option value="organizer">{GLOBAL_ROLE_LABELS.organizer}</option>
+							<option value="referee">{GLOBAL_ROLE_LABELS.referee}</option>
+							<option value="statistician">
+								{GLOBAL_ROLE_LABELS.statistician}
+							</option>
+							<option value="admin">{GLOBAL_ROLE_LABELS.admin}</option>
+							<option value="super_admin">
+								{GLOBAL_ROLE_LABELS.super_admin}
+							</option>
 						</Select>
 					</div>
 					<Button type="submit" icon={Save} disabled={update.isPending}>
@@ -164,10 +175,11 @@ function AdminUserDetailPage() {
 
 			<Card className="p-4">
 				<h3 className="font-bold">
-					Membresía en torneo (asignar referee/statistician)
+					Membresía en torneo (asignar árbitro o estadístico)
 				</h3>
 				<p className="text-sm text-(--sea-ink-soft)">
-					Requiere organizer del torneo. El backend valida 409 si ya es miembro.
+					Requiere ser organizador del torneo. Si la persona ya es miembro, la
+					asignación no se duplica.
 				</p>
 				<form onSubmit={onAddMembership} className="mt-3 flex flex-wrap gap-2">
 					<Select
@@ -186,10 +198,14 @@ function AdminUserDetailPage() {
 						onChange={(e) => setMemberRole(e.target.value as MemberRole)}
 						className="w-40"
 					>
-						<option value="organizer">organizer</option>
-						<option value="referee">referee</option>
-						<option value="statistician">statistician</option>
-						<option value="viewer_staff">viewer_staff</option>
+						<option value="organizer">{GLOBAL_ROLE_LABELS.organizer}</option>
+						<option value="referee">{GLOBAL_ROLE_LABELS.referee}</option>
+						<option value="statistician">
+							{GLOBAL_ROLE_LABELS.statistician}
+						</option>
+						<option value="viewer_staff">
+							{GLOBAL_ROLE_LABELS.viewer_staff}
+						</option>
 					</Select>
 					<Button type="submit" icon={Plus} disabled={addMember.isPending}>
 						Asignar
@@ -289,7 +305,7 @@ function MembershipRow({
 		<div className="demo-list-item flex flex-wrap items-center justify-between gap-2 text-sm">
 			<span className="flex items-center gap-2">
 				<span>{tournamentName}</span>
-				<Badge variant="secondary">{membership.role}</Badge>
+				<Badge variant="secondary">{roleLabel(membership.role)}</Badge>
 			</span>
 			<div className="flex items-center gap-2">
 				<Select
@@ -297,10 +313,14 @@ function MembershipRow({
 					onChange={(e) => setRole(e.target.value as MemberRole)}
 					className="w-36"
 				>
-					<option value="organizer">organizer</option>
-					<option value="referee">referee</option>
-					<option value="statistician">statistician</option>
-					<option value="viewer_staff">viewer_staff</option>
+					<option value="organizer">{GLOBAL_ROLE_LABELS.organizer}</option>
+					<option value="referee">{GLOBAL_ROLE_LABELS.referee}</option>
+					<option value="statistician">
+						{GLOBAL_ROLE_LABELS.statistician}
+					</option>
+					<option value="viewer_staff">
+						{GLOBAL_ROLE_LABELS.viewer_staff}
+					</option>
 				</Select>
 				<Button variant="ghost" size="sm" icon={Save} onClick={onSave}>
 					Guardar

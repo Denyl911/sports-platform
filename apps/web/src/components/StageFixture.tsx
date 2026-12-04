@@ -689,7 +689,7 @@ function GenerateFixtureDialog({
 			onClose={onClose}
 			wide
 			title={existingCount > 0 ? "Regenerar fixture" : "Generar fixture"}
-			description="La API reparte los cruces por jornada y asigna fecha, hora, sede y cancha con los valores que elijas."
+			description="Los cruces se reparten por jornada y toman fecha, hora, sede y cancha con los valores que elijas."
 			error={error}
 			footer={
 				<>

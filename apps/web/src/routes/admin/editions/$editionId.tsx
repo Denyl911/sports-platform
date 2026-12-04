@@ -277,7 +277,7 @@ function StageEditDialog({
 			open
 			onClose={onClose}
 			title={`Editar etapa ${stage.name}`}
-			description="El backend valida que el orden no se duplique dentro de la edición."
+			description="El orden de las etapas no se repite dentro de la edición."
 			footer={
 				<>
 					<Button variant="ghost" size="sm" onClick={onClose}>

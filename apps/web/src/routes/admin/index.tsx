@@ -5,10 +5,12 @@ import {
 	useUsers,
 } from "@sports/api-client/hooks";
 import {
+	ArrowRight,
 	Building2,
+	CountUp,
 	DECORATIVE,
 	Dumbbell,
-	ExternalLink,
+	Gauge,
 	type LucideIcon,
 	MapPin,
 	Radio,
@@ -19,6 +21,7 @@ import {
 } from "@sports/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FirstTournamentGuide } from "../../components/FirstTournamentGuide";
+import { SectionHeader } from "../../components/SectionHeader";
 import { api } from "../../lib/api";
 
 export const Route = createFileRoute("/admin/")({
@@ -38,19 +41,11 @@ function AdminDashboard() {
 		usuarios: (usersData as { total: number } | undefined)?.total,
 	};
 
-	const cards: Array<{
-		to: string;
-		title: string;
-		desc: string;
-		icon: LucideIcon;
-		stat: number | undefined;
-		statOne: string;
-		statMany: string;
-	}> = [
+	const cards = [
 		{
 			to: "/admin/tournaments",
 			title: "Torneos",
-			desc: "Crear y editar torneos, ediciones, etapas, grupos y miembros.",
+			desc: "Ediciones, etapas, grupos y miembros.",
 			icon: Trophy,
 			stat: totals.torneos,
 			statOne: "torneo",
@@ -61,9 +56,6 @@ function AdminDashboard() {
 			title: "Clubes",
 			desc: "Catálogo de clubes.",
 			icon: Building2,
-			stat: undefined,
-			statOne: "club",
-			statMany: "clubes",
 		},
 		{
 			to: "/admin/teams",
@@ -79,27 +71,18 @@ function AdminDashboard() {
 			title: "Jugadores",
 			desc: "Registro de jugadores.",
 			icon: UserRound,
-			stat: undefined,
-			statOne: "jugador",
-			statMany: "jugadores",
 		},
 		{
 			to: "/admin/venues",
 			title: "Sedes",
 			desc: "Canchas y sedes de partidos.",
 			icon: MapPin,
-			stat: undefined,
-			statOne: "sede",
-			statMany: "sedes",
 		},
 		{
 			to: "/admin/sports",
 			title: "Deportes",
 			desc: "Deportes y tipos de evento.",
 			icon: Dumbbell,
-			stat: undefined,
-			statOne: "deporte",
-			statMany: "deportes",
 		},
 		{
 			to: "/admin/users",
@@ -113,52 +96,131 @@ function AdminDashboard() {
 	];
 
 	return (
-		<div className="space-y-6">
-			<div className="island-shell rounded-2xl p-6">
-				<h1 className="text-2xl font-black text-(--sea-ink)">Admin</h1>
-				<p className="mt-2 text-sm text-(--sea-ink-soft)">
-					Gestión de torneos, fixture y membresías. Requiere rol{" "}
-					<code>admin</code> / <code>organizer</code> (o{" "}
-					<code>super_admin</code>).
-				</p>
-				<div className="mt-4 flex flex-wrap gap-2">
-					<Link
-						to="/"
-						className="demo-button-secondary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm"
-					>
-						Volver al sitio público
-						<ExternalLink {...DECORATIVE} className="size-4" />
-					</Link>
-					{totals.enVivo != null && totals.enVivo > 0 && (
-						<span className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold">
-							<Radio {...DECORATIVE} className="size-4 text-[var(--palm)]" />
-							{totals.enVivo} en vivo ahora
-						</span>
-					)}
+		<div className="space-y-8">
+			<div className="flex flex-wrap items-end justify-between gap-4">
+				<div>
+					<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+						Administración
+					</p>
+					<h1 className="mt-1 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+						Panel
+					</h1>
+					<p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+						Torneos, fixture y personas en un mismo lugar.
+					</p>
 				</div>
+				{totals.enVivo != null && totals.enVivo > 0 && (
+					<span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-sm font-semibold text-primary">
+						<Radio {...DECORATIVE} className="size-4" />
+						{totals.enVivo} en vivo
+					</span>
+				)}
+			</div>
+
+			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				<StatCard
+					label="Torneos"
+					value={totals.torneos}
+					icon={Trophy}
+					to="/admin/tournaments"
+				/>
+				<StatCard
+					label="Equipos"
+					value={totals.equipos}
+					icon={Users}
+					to="/admin/teams"
+				/>
+				<StatCard
+					label="Usuarios"
+					value={totals.usuarios}
+					icon={UserCog}
+					to="/admin/users"
+				/>
+				<StatCard
+					label="En vivo"
+					value={totals.enVivo}
+					icon={Radio}
+					to="/matches"
+				/>
 			</div>
 
 			{totals.torneos === 0 && <FirstTournamentGuide />}
 
-			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-				{cards.map((c) => (
-					<Link key={c.to} to={c.to} className="demo-card no-underline">
-						<span className="mb-2 flex size-10 items-center justify-center rounded-xl bg-(--chip-bg) text-(--sea-ink)">
-							<c.icon {...DECORATIVE} className="size-5" />
-						</span>
-						<h3 className="font-bold">{c.title}</h3>
-						<p className="demo-muted text-sm">{c.desc}</p>
-						{c.stat != null && (
-							<p className="mt-2 text-2xl font-black text-(--sea-ink)">
-								{c.stat}{" "}
-								<span className="text-sm font-normal text-(--sea-ink-soft)">
-									{c.stat === 1 ? c.statOne : c.statMany}
+			<section>
+				<SectionHeader
+					icon={Gauge}
+					title="Accesos rápidos"
+					subtitle="Cada área del catálogo y de la competencia."
+				/>
+				<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+					{cards.map((c) => (
+						<Link
+							key={c.to}
+							to={c.to}
+							className="group relative block overflow-hidden rounded-[1.5rem] border border-border bg-card p-5 no-underline transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_24px_60px_-30px_var(--primary)]"
+						>
+							<div
+								aria-hidden
+								className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-primary/15 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
+							/>
+							<div className="relative flex items-start justify-between gap-3">
+								<span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+									<c.icon {...DECORATIVE} className="size-5" />
 								</span>
+								<ArrowRight
+									{...DECORATIVE}
+									className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+								/>
+							</div>
+							<h3 className="relative mt-4 text-base font-bold text-foreground">
+								{c.title}
+							</h3>
+							<p className="relative mt-1 text-sm text-muted-foreground">
+								{c.desc}
 							</p>
-						)}
-					</Link>
-				))}
-			</div>
+							{c.stat != null && (
+								<p className="relative mt-3 text-2xl font-black text-foreground tabular-nums">
+									<CountUp to={c.stat} duration={1} />{" "}
+									<span className="text-sm font-normal text-muted-foreground">
+										{c.stat === 1 ? c.statOne : c.statMany}
+									</span>
+								</p>
+							)}
+						</Link>
+					))}
+				</div>
+			</section>
 		</div>
+	);
+}
+
+function StatCard({
+	label,
+	value,
+	icon: Icon,
+	to,
+}: {
+	label: string;
+	value: number | undefined;
+	icon: LucideIcon;
+	to: string;
+}) {
+	return (
+		<Link
+			to={to}
+			className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 no-underline transition-colors hover:border-primary/35 hover:bg-accent/40"
+		>
+			<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+				<Icon {...DECORATIVE} className="size-5" />
+			</span>
+			<span>
+				<span className="block text-2xl leading-none font-black text-foreground tabular-nums">
+					{value == null ? "—" : <CountUp to={value} duration={1} />}
+				</span>
+				<span className="mt-1 block text-xs font-medium text-muted-foreground">
+					{label}
+				</span>
+			</span>
+		</Link>
 	);
 }

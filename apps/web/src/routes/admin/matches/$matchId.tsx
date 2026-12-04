@@ -464,8 +464,8 @@ function EventsTab({
 					<Label htmlFor="match-event-type">Tipo de evento</Label>
 					{eventTypes.length === 0 ? (
 						<p className="text-xs text-(--sea-ink-soft)">
-							El deporte no tiene tipos de evento configurados. Cargalos en la
-							pantalla Deportes del admin, o corré `bun run db:seed:sports`.
+							Este deporte todavía no tiene tipos de evento. Cargalos desde la
+							pantalla Deportes.
 						</p>
 					) : (
 						<Select

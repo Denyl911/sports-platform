@@ -173,7 +173,7 @@ function AdminSportsPage() {
 					<EmptyState
 						icon={Dumbbell}
 						title="No hay deportes"
-						description="Creá el primero con el formulario de arriba, o cargá el catálogo preconfigurado con `bun run db:seed:sports`."
+						description="Creá el primero con el formulario de arriba o cargá el catálogo preconfigurado."
 					/>
 				)
 			) : (

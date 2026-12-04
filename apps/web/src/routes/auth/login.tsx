@@ -65,10 +65,7 @@ function LoginPage() {
 				<h1 className="demo-title text-2xl">Iniciar sesión</h1>
 				<p className="demo-muted flex items-start gap-1.5 text-sm">
 					<Info {...DECORATIVE} className="mt-0.5 size-4 shrink-0" />
-					<span>
-						Usa tu email y contraseña. Los tokens se guardan en{" "}
-						<code>localStorage</code> vía <code>src/lib/api.ts</code>.
-					</span>
+					<span>Ingresá con el email y la contraseña de tu cuenta.</span>
 				</p>
 				<div className="space-y-2">
 					<Label htmlFor="email">Email</Label>

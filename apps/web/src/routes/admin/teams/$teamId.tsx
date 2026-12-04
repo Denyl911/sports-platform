@@ -397,7 +397,7 @@ function RosterEditDialog({
 			open
 			onClose={onClose}
 			title={`Editar ${playerName}`}
-			description="El backend valida dorsal 0–99 libre y capitán único por equipo."
+			description="Dorsal del 0 al 99, libre en el plantel, y un solo capitán por equipo."
 			footer={
 				<>
 					<Button variant="ghost" size="sm" onClick={onClose}>

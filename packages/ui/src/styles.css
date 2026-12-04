@@ -296,18 +296,18 @@ body > main {
 
 /* Demo utilities (reutilizadas por admin) */
 .demo-page {
-  width: min(1080px, calc(100% - 2rem));
+  width: min(1600px, calc(100% - 2rem));
   margin-inline: auto;
-  padding-block: clamp(2.25rem, 6vw, 4.5rem);
+  padding-block: clamp(2rem, 5vw, 3.5rem);
   color: var(--foreground);
 }
 
 .demo-page-wide {
-  width: min(1280px, calc(100% - 2rem));
+  width: min(1600px, calc(100% - 2rem));
 }
 
 .demo-center {
-  min-height: calc(100vh - 13rem);
+  min-height: calc(100dvh - 9rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -321,13 +321,19 @@ body > main {
 }
 
 .demo-panel {
-  border-radius: var(--radius-lg);
+  border-radius: 1.5rem;
   padding: clamp(1.25rem, 4vw, 2rem);
 }
 
 .demo-card {
-  border-radius: var(--radius-md);
-  padding: 1rem;
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.demo-card:hover {
+  border-color: color-mix(in oklab, var(--primary) 38%, var(--border));
+  box-shadow: 0 24px 60px -34px color-mix(in oklab, var(--primary) 70%, transparent);
 }
 
 .demo-title {
@@ -336,14 +342,15 @@ body > main {
   font-size: clamp(1.75rem, 4vw, 2.75rem);
   line-height: 1.05;
   font-weight: 800;
-  letter-spacing: 0;
+  letter-spacing: -0.03em;
 }
 
 .demo-section-title {
   margin: 0;
   color: var(--foreground);
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .demo-muted {
@@ -355,7 +362,7 @@ body > main {
 .demo-textarea {
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 0.85rem;
   background: var(--input);
   color: var(--foreground);
   outline: none;
@@ -390,10 +397,10 @@ body > main {
   justify-content: center;
   gap: 0.5rem;
   border: 1px solid color-mix(in oklab, var(--primary) 34%, var(--border));
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   background: color-mix(in oklab, var(--primary) 14%, var(--card));
   color: var(--foreground);
-  padding: 0.72rem 1rem;
+  padding: 0.72rem 1.1rem;
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 1;
@@ -425,7 +432,7 @@ body > main {
 
 .demo-list-item {
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 1rem;
   background: color-mix(in oklab, var(--accent) 82%, transparent);
   padding: 0.9rem 1rem;
 }
@@ -507,48 +514,6 @@ a {
   font-weight: 700;
   font-size: 0.69rem;
   color: var(--primary);
-}
-
-.nav-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  color: var(--muted-foreground);
-}
-
-.nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -6px;
-  width: 100%;
-  height: 2px;
-  transform: scaleX(0);
-  transform-origin: left;
-  background: var(--primary);
-  transition: transform 170ms ease;
-}
-
-.nav-link:hover,
-.nav-link.is-active {
-  color: var(--foreground);
-}
-
-.nav-link:hover::after,
-.nav-link.is-active::after {
-  transform: scaleX(1);
-}
-
-@media (max-width: 640px) {
-  .nav-link::after {
-    bottom: -4px;
-  }
-}
-
-.site-footer {
-  border-top: 1px solid var(--border);
-  background: color-mix(in oklab, var(--card) 84%, transparent);
 }
 
 .rise-in {

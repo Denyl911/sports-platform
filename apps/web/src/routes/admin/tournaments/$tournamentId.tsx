@@ -562,7 +562,7 @@ function EditionEditDialog({
 			open
 			onClose={onClose}
 			title={`Editar edición ${edition.name}`}
-			description="El backend valida la transición de estado y el rango de fechas."
+			description="El estado sólo avanza en orden y las fechas deben ser coherentes."
 			footer={
 				<>
 					<Button variant="ghost" size="sm" onClick={onClose}>
