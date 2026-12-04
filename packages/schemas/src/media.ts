@@ -17,6 +17,7 @@ export const presignedUrlRequestSchema = t.Object({
 });
 
 export const presignedUrlResponseSchema = t.Object({
+	mediaId: t.String({ format: "uuid" }),
 	uploadUrl: t.String(),
 	mediaKey: t.String(),
 	publicUrl: t.String(),

@@ -2,20 +2,27 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "@sports/db";
 import {
 	clubs,
+	entityMedia,
+	mediaAssets,
+	players,
 	stageInvitationTokens,
 	stageTeamRegistrations,
 	teams,
 	tournamentEditions,
+	tournamentRegistrationPlayers,
 	tournamentRegistrations,
+	tournamentRosters,
 	tournamentStages,
 	tournaments,
 } from "@sports/db/tables";
 import type {
 	RegisterWithInvitation,
 	RegistrationDetail,
+	RegistrationPlayerCreate,
 } from "@sports/schemas";
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { DomainError } from "./errors";
+import { createPresignedUploadUrl, mediaPublicUrl } from "./media.service";
 
 type RegistrationRow = typeof tournamentRegistrations.$inferSelect;
 export type RegistrationStatus = RegistrationRow["status"];
@@ -293,9 +300,28 @@ export async function getRegistrationDetail(
 		.limit(1);
 	const context = await stageContext(registration.stageId);
 	const isOpen = periodOpen(context);
+	const playerRows = await db
+		.select({
+			player: tournamentRegistrationPlayers,
+			photoKey: mediaAssets.key,
+		})
+		.from(tournamentRegistrationPlayers)
+		.leftJoin(
+			mediaAssets,
+			eq(tournamentRegistrationPlayers.photoMediaId, mediaAssets.id),
+		)
+		.where(eq(tournamentRegistrationPlayers.registrationId, id))
+		.orderBy(
+			asc(tournamentRegistrationPlayers.lastName),
+			asc(tournamentRegistrationPlayers.firstName),
+		);
 
 	return {
 		registration,
+		players: playerRows.map(({ player, photoKey }) => ({
+			...player,
+			photoUrl: photoKey ? mediaPublicUrl(photoKey) : undefined,
+		})),
 		team: team ?? { id: registration.teamId, name: "", clubId: null },
 		edition: {
 			id: context.editionId,
@@ -391,6 +417,7 @@ export async function reviewRegistration(
 					teamId: registration.teamId,
 				})
 				.onConflictDoNothing();
+			await materializePlayers(tx, registration);
 			const [updated] = await tx
 				.update(tournamentRegistrations)
 				.set({
@@ -417,6 +444,296 @@ export async function reviewRegistration(
 		.where(eq(tournamentRegistrations.id, id))
 		.returning();
 	return updated;
+}
+
+async function assertCaptainCanEdit(registration: RegistrationRow) {
+	assertEditable(registration);
+	const context = await stageContext(registration.stageId);
+	assertPeriodOpen(context);
+	return context;
+}
+
+/** El capitán agrega un jugador mientras la inscripción sea editable. */
+export async function addRegistrationPlayer(
+	id: string,
+	token: string,
+	data: RegistrationPlayerCreate,
+) {
+	const registration = await findRegistration(id);
+	assertEditToken(registration, token);
+	await assertCaptainCanEdit(registration);
+
+	const [created] = await db
+		.insert(tournamentRegistrationPlayers)
+		.values({
+			registrationId: id,
+			firstName: data.firstName.trim(),
+			lastName: data.lastName.trim(),
+			birthDate: data.birthDate ?? null,
+			idCardNumber: data.idCardNumber ?? null,
+			jerseyNumber: data.jerseyNumber ?? null,
+			position: data.position ?? null,
+			isCaptain: data.isCaptain ?? false,
+			photoMediaId: data.photoMediaId ?? null,
+		})
+		.returning();
+	return created;
+}
+
+async function assertPhotoBelongsToRegistration(
+	photoMediaId: string | null | undefined,
+	registrationId: string,
+) {
+	if (!photoMediaId) return;
+	const [asset] = await db
+		.select({ id: mediaAssets.id })
+		.from(mediaAssets)
+		.where(
+			and(
+				eq(mediaAssets.id, photoMediaId),
+				eq(mediaAssets.registrationId, registrationId),
+			),
+		)
+		.limit(1);
+	if (!asset)
+		throw DomainError.badRequest("La foto no es de esta inscripción.");
+}
+
+/** El capitán corrige un jugador. */
+export async function updateRegistrationPlayer(
+	id: string,
+	playerRowId: string,
+	token: string,
+	data: Partial<RegistrationPlayerCreate>,
+) {
+	const registration = await findRegistration(id);
+	assertEditToken(registration, token);
+	await assertCaptainCanEdit(registration);
+
+	const [current] = await db
+		.select()
+		.from(tournamentRegistrationPlayers)
+		.where(
+			and(
+				eq(tournamentRegistrationPlayers.id, playerRowId),
+				eq(tournamentRegistrationPlayers.registrationId, id),
+			),
+		)
+		.limit(1);
+	if (!current) throw DomainError.notFound("Player not found in registration");
+	await assertPhotoBelongsToRegistration(data.photoMediaId, id);
+
+	const [updated] = await db
+		.update(tournamentRegistrationPlayers)
+		.set({
+			...(data.firstName !== undefined
+				? { firstName: data.firstName.trim() }
+				: {}),
+			...(data.lastName !== undefined
+				? { lastName: data.lastName.trim() }
+				: {}),
+			...(data.birthDate !== undefined ? { birthDate: data.birthDate } : {}),
+			...(data.idCardNumber !== undefined
+				? { idCardNumber: data.idCardNumber }
+				: {}),
+			...(data.jerseyNumber !== undefined
+				? { jerseyNumber: data.jerseyNumber }
+				: {}),
+			...(data.position !== undefined ? { position: data.position } : {}),
+			...(data.isCaptain !== undefined ? { isCaptain: data.isCaptain } : {}),
+			...(data.photoMediaId !== undefined
+				? { photoMediaId: data.photoMediaId }
+				: {}),
+		})
+		.where(eq(tournamentRegistrationPlayers.id, playerRowId))
+		.returning();
+
+	// Si ya fue materializado en una validación anterior, se refleja.
+	if (current.playerId) {
+		await db
+			.update(players)
+			.set({
+				firstName: updated.firstName,
+				lastName: updated.lastName,
+				birthDate: updated.birthDate,
+				idCardNumber: updated.idCardNumber,
+			})
+			.where(eq(players.id, current.playerId));
+	}
+	if (current.rosterId) {
+		await db
+			.update(tournamentRosters)
+			.set({
+				jerseyNumber: updated.jerseyNumber,
+				position: updated.position,
+				isCaptain: updated.isCaptain,
+			})
+			.where(eq(tournamentRosters.id, current.rosterId));
+	}
+	return updated;
+}
+
+/** El capitán quita un jugador; la fila materializada sale del plantel. */
+export async function deleteRegistrationPlayer(
+	id: string,
+	playerRowId: string,
+	token: string,
+) {
+	const registration = await findRegistration(id);
+	assertEditToken(registration, token);
+	await assertCaptainCanEdit(registration);
+
+	const [current] = await db
+		.select()
+		.from(tournamentRegistrationPlayers)
+		.where(
+			and(
+				eq(tournamentRegistrationPlayers.id, playerRowId),
+				eq(tournamentRegistrationPlayers.registrationId, id),
+			),
+		)
+		.limit(1);
+	if (!current) throw DomainError.notFound("Player not found in registration");
+
+	if (current.rosterId) {
+		await db
+			.delete(tournamentRosters)
+			.where(eq(tournamentRosters.id, current.rosterId));
+	}
+	await db
+		.delete(tournamentRegistrationPlayers)
+		.where(eq(tournamentRegistrationPlayers.id, playerRowId));
+	return { success: true };
+}
+
+/** URL prefirmada autorizada por el token de edición; el asset queda ligado. */
+export async function createRegistrationMediaUpload(
+	id: string,
+	token: string,
+	data: {
+		fileName: string;
+		mimeType: string;
+		mediaType: "image" | "video";
+		fileSize: number;
+	},
+) {
+	const registration = await findRegistration(id);
+	assertEditToken(registration, token);
+	await assertCaptainCanEdit(registration);
+	return createPresignedUploadUrl(data, null, id);
+}
+
+/** Materializa los jugadores de la inscripción al validar. */
+async function materializePlayers(
+	tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+	registration: RegistrationRow,
+) {
+	const rows = await tx
+		.select()
+		.from(tournamentRegistrationPlayers)
+		.where(eq(tournamentRegistrationPlayers.registrationId, registration.id));
+
+	for (const row of rows) {
+		let playerId = row.playerId;
+		if (playerId) {
+			await tx
+				.update(players)
+				.set({
+					firstName: row.firstName,
+					lastName: row.lastName,
+					birthDate: row.birthDate,
+					idCardNumber: row.idCardNumber,
+				})
+				.where(eq(players.id, playerId));
+		} else {
+			const [created] = await tx
+				.insert(players)
+				.values({
+					tournamentId: registration.tournamentId,
+					firstName: row.firstName,
+					lastName: row.lastName,
+					birthDate: row.birthDate,
+					idCardNumber: row.idCardNumber,
+				})
+				.returning({ id: players.id });
+			playerId = created.id;
+		}
+
+		let rosterId = row.rosterId;
+		if (rosterId) {
+			await tx
+				.update(tournamentRosters)
+				.set({
+					jerseyNumber: row.jerseyNumber,
+					position: row.position,
+					isCaptain: row.isCaptain,
+				})
+				.where(eq(tournamentRosters.id, rosterId));
+		} else {
+			const [existing] = await tx
+				.select({ id: tournamentRosters.id })
+				.from(tournamentRosters)
+				.where(
+					and(
+						eq(tournamentRosters.editionId, registration.editionId),
+						eq(tournamentRosters.teamId, registration.teamId),
+						eq(tournamentRosters.playerId, playerId),
+					),
+				)
+				.limit(1);
+			if (existing) {
+				rosterId = existing.id;
+				await tx
+					.update(tournamentRosters)
+					.set({
+						jerseyNumber: row.jerseyNumber,
+						position: row.position,
+						isCaptain: row.isCaptain,
+					})
+					.where(eq(tournamentRosters.id, rosterId));
+			} else {
+				const [created] = await tx
+					.insert(tournamentRosters)
+					.values({
+						editionId: registration.editionId,
+						teamId: registration.teamId,
+						playerId,
+						jerseyNumber: row.jerseyNumber,
+						position: row.position,
+						isCaptain: row.isCaptain,
+					})
+					.returning({ id: tournamentRosters.id });
+				rosterId = created.id;
+			}
+		}
+
+		await tx
+			.update(tournamentRegistrationPlayers)
+			.set({ playerId, rosterId })
+			.where(eq(tournamentRegistrationPlayers.id, row.id));
+
+		if (row.photoMediaId) {
+			const [attached] = await tx
+				.select({ id: entityMedia.id })
+				.from(entityMedia)
+				.where(
+					and(
+						eq(entityMedia.entityType, "player"),
+						eq(entityMedia.entityId, playerId),
+						eq(entityMedia.mediaId, row.photoMediaId),
+					),
+				)
+				.limit(1);
+			if (!attached) {
+				await tx.insert(entityMedia).values({
+					entityType: "player",
+					entityId: playerId,
+					mediaId: row.photoMediaId,
+					isFeatured: true,
+				});
+			}
+		}
+	}
 }
 
 /** Cola de revisión de una edición (organizador). */

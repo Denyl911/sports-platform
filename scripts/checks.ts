@@ -391,6 +391,12 @@ const PUBLIC_MUTATIONS: Record<string, string> = {
 		"el token de invitación es la autorización para crear el borrador de la inscripción; el torneo y la etapa se resuelven del token (ADR 018)",
 	"tournament-registrations.ts PATCH /:id":
 		"el token de edición por cabecera (x-registration-token) autoriza al capitán; el estado y el periodo los valida el service",
+	"tournament-registrations.ts POST /:id/players":
+		"el token de edición por cabecera autoriza al capitán a cargar el plantel; el estado y el periodo los valida el service",
+	"tournament-registrations.ts PATCH /:id/players/:playerId":
+		"el token de edición por cabecera autoriza la corrección del jugador; la pertenencia y el estado los valida el service",
+	"tournament-registrations.ts DELETE /:id/players/:playerId":
+		"el token de edición por cabecera autoriza quitar un jugador de la inscripción; el estado y el periodo los valida el service",
 	"tournament-registrations.ts POST /:id/submit":
 		"el token de edición por cabecera autoriza al capitán a enviar a revisión; el estado y el periodo los valida el service",
 	"media.ts POST /presigned-url":

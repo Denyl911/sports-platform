@@ -32,6 +32,7 @@ export {
 	isApiError,
 	unwrap,
 	unwrapSafe,
+	uploadToPresignedUrl,
 } from "./client";
 export { getDefaultApiUrl, resolveBaseUrl } from "./config";
 export * from "./live";

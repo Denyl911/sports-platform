@@ -139,6 +139,10 @@ export const registrationKeys = {
 	byGroup: (groupId: string) =>
 		[...registrationKeys.all(), "byGroup", groupId] as const,
 	detail: (id: string) => [...registrationKeys.all(), "detail", id] as const,
+	lifecycle: (id: string) =>
+		[...registrationKeys.all(), "lifecycle", id] as const,
+	byEdition: (editionId: string) =>
+		[...registrationKeys.all(), "byEdition", editionId] as const,
 } as const;
 
 export const rosterKeys = {

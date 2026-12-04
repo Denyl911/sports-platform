@@ -32,6 +32,7 @@ export * from "./rosters";
 export * from "./sports";
 export * from "./standings";
 export * from "./teams";
+export * from "./tournament-registrations";
 export * from "./tournaments";
 export * from "./users";
 export * from "./venues";

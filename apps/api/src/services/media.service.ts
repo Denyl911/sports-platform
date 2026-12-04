@@ -21,6 +21,10 @@ const S3_PUBLIC_URL =
 	process.env.S3_PUBLIC_URL ?? `${S3_ENDPOINT}/${S3_BUCKET}`;
 const PRESIGNED_URL_EXPIRY = 300; // 5 minutos
 
+export function mediaPublicUrl(key: string): string {
+	return `${S3_PUBLIC_URL}/${key}`;
+}
+
 // ==========================================
 // Cliente S3 (bindings nativos de Bun)
 // ==========================================
@@ -60,7 +64,8 @@ function generateMediaKey(fileName: string, mediaType: string): string {
 
 export async function createPresignedUploadUrl(
 	data: PresignedUrlRequest,
-	userId: string,
+	userId: string | null,
+	registrationId?: string,
 ) {
 	const key = generateMediaKey(data.fileName, data.mediaType);
 	const uploadUrl = s3.presign(key, {
@@ -71,16 +76,21 @@ export async function createPresignedUploadUrl(
 
 	// Registrar el asset en la DB
 	const mediaTypeValue = data.mediaType;
-	await db.insert(mediaAssets).values({
-		key,
-		originalName: data.fileName,
-		mimeType: data.mimeType,
-		sizeBytes: data.fileSize,
-		mediaType: sql`${mediaTypeValue}`,
-		uploadedBy: userId,
-	});
+	const [asset] = await db
+		.insert(mediaAssets)
+		.values({
+			key,
+			originalName: data.fileName,
+			mimeType: data.mimeType,
+			sizeBytes: data.fileSize,
+			mediaType: sql`${mediaTypeValue}`,
+			uploadedBy: userId,
+			registrationId: registrationId ?? null,
+		})
+		.returning({ id: mediaAssets.id });
 
 	return {
+		mediaId: asset.id,
 		uploadUrl,
 		mediaKey: key,
 		publicUrl,

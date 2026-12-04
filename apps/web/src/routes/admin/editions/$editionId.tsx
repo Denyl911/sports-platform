@@ -2,11 +2,15 @@ import { getApiErrorMessage } from "@sports/api-client";
 import {
 	useCreateStage,
 	useDeleteStage,
+	useRegistrationForReview,
+	useRegistrationsByEdition,
 	useReorderStages,
+	useReviewRegistration,
 	useStagesByEdition,
 	useUpdateStage,
 } from "@sports/api-client/hooks";
 import {
+	Badge,
 	Button,
 	Card,
 	EditDialog,
@@ -221,6 +225,7 @@ function AdminEditionDetailPage() {
 					/>
 				)}
 			</Card>
+			<RegistrationsReview editionId={editionId} />
 			{editingStage && (
 				<StageEditDialog
 					stage={editingStage}
@@ -312,6 +317,282 @@ function StageEditDialog({
 					</div>
 				</div>
 			</form>
+		</EditDialog>
+	);
+}
+
+const REGISTRATION_LABELS: Record<string, string> = {
+	draft: "Borrador",
+	submitted: "En revisión",
+	changes_requested: "Cambios pedidos",
+	validated: "Validada",
+	rejected: "Rechazada",
+};
+
+interface ReviewQueueItem {
+	registration: {
+		id: string;
+		status: string;
+		reviewNote?: string | null;
+	};
+	team: { id: string; name: string };
+}
+
+function RegistrationsReview({ editionId }: { editionId: string }) {
+	const { data, isPending } = useRegistrationsByEdition(api, editionId);
+	const [selected, setSelected] = React.useState<string | null>(null);
+	const items = (data as { items: ReviewQueueItem[] } | undefined)?.items ?? [];
+
+	return (
+		<Card className="p-4">
+			<h3 className="font-bold">Inscripciones de la edición</h3>
+			<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+				El capitán completa el equipo y el plantel desde el link; acá se valida,
+				se rechaza o se piden correcciones. Validar inscribe al equipo en la
+				etapa.
+			</p>
+			{isPending ? (
+				<Skeleton className="mt-3 h-20 rounded-xl" />
+			) : items.length === 0 ? (
+				<p className="mt-3 text-sm text-muted-foreground">
+					Sin inscripciones todavía.
+				</p>
+			) : (
+				<div className="mt-3 space-y-2">
+					{items.map((item) => (
+						<div
+							key={item.registration.id}
+							className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/50 p-3"
+						>
+							<div className="min-w-0">
+								<span className="block truncate text-sm font-semibold text-foreground">
+									{item.team.name}
+								</span>
+								{item.registration.reviewNote && (
+									<span className="block truncate text-xs text-muted-foreground">
+										{item.registration.reviewNote}
+									</span>
+								)}
+							</div>
+							<div className="flex items-center gap-2">
+								<Badge
+									variant={
+										item.registration.status === "validated"
+											? "default"
+											: item.registration.status === "rejected"
+												? "destructive"
+												: "secondary"
+									}
+								>
+									{REGISTRATION_LABELS[item.registration.status] ??
+										item.registration.status}
+								</Badge>
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => setSelected(item.registration.id)}
+								>
+									Revisar
+								</Button>
+							</div>
+						</div>
+					))}
+				</div>
+			)}
+			{selected && (
+				<RegistrationReviewDialog
+					registrationId={selected}
+					onClose={() => setSelected(null)}
+				/>
+			)}
+		</Card>
+	);
+}
+
+function RegistrationReviewDialog({
+	registrationId,
+	onClose,
+}: {
+	registrationId: string;
+	onClose: () => void;
+}) {
+	const { data, isPending } = useRegistrationForReview(api, registrationId);
+	const review = useReviewRegistration(api);
+	const [note, setNote] = React.useState("");
+	const detail = data as
+		| {
+				registration: { status: string; reviewNote?: string | null };
+				team: { name: string };
+				edition: { name: string };
+				stage: { name: string };
+				players: Array<{
+					id: string;
+					firstName: string;
+					lastName: string;
+					jerseyNumber?: number | null;
+					position?: string | null;
+					isCaptain: boolean;
+					idCardNumber?: string | null;
+					photoUrl?: string;
+				}>;
+		  }
+		| undefined;
+	const status = detail?.registration.status;
+
+	const run = async (action: "validate" | "reject" | "request_changes") => {
+		if ((action === "reject" || action === "request_changes") && !note.trim()) {
+			toast.error("Escribí una nota para esta acción");
+			return;
+		}
+		try {
+			await review.mutateAsync({
+				id: registrationId,
+				body: {
+					action,
+					...(note.trim() ? { note: note.trim() } : {}),
+				},
+			});
+			toast.success(
+				action === "validate"
+					? "Inscripción validada"
+					: action === "reject"
+						? "Inscripción rechazada"
+						: "Correcciones pedidas",
+			);
+			onClose();
+		} catch (err) {
+			toast.error("No se pudo revisar", getApiErrorMessage(err));
+		}
+	};
+
+	return (
+		<EditDialog
+			open
+			onClose={onClose}
+			title={detail ? `Inscripción de ${detail.team.name}` : "Inscripción"}
+			description={
+				detail ? `${detail.edition.name} · ${detail.stage.name}` : "Cargando…"
+			}
+			footer={
+				<>
+					<Button variant="ghost" size="sm" onClick={onClose}>
+						Cerrar
+					</Button>
+					{status === "submitted" && (
+						<>
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={() => run("request_changes")}
+								disabled={review.isPending}
+							>
+								Pedir cambios
+							</Button>
+							<Button
+								size="sm"
+								variant="destructive"
+								onClick={() => run("reject")}
+								disabled={review.isPending}
+							>
+								Rechazar
+							</Button>
+						</>
+					)}
+					{status === "validated" && (
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => run("request_changes")}
+							disabled={review.isPending}
+						>
+							Reabrir
+						</Button>
+					)}
+					{(status === "submitted" || status === "changes_requested") && (
+						<Button
+							size="sm"
+							onClick={() => run("validate")}
+							disabled={review.isPending}
+						>
+							Validar
+						</Button>
+					)}
+				</>
+			}
+		>
+			{isPending || !detail ? (
+				<Skeleton className="h-40 rounded-xl" />
+			) : (
+				<div className="space-y-3">
+					<div className="flex flex-wrap items-center gap-2">
+						<Badge variant="secondary">
+							{REGISTRATION_LABELS[status ?? ""] ?? status}
+						</Badge>
+						<span className="text-xs text-muted-foreground">
+							{detail.players.length}{" "}
+							{detail.players.length === 1 ? "jugador" : "jugadores"}
+						</span>
+					</div>
+					{detail.registration.reviewNote && (
+						<p className="m-0 rounded-xl bg-muted p-3 text-sm text-foreground">
+							{detail.registration.reviewNote}
+						</p>
+					)}
+					{detail.players.length === 0 ? (
+						<p className="m-0 text-sm text-muted-foreground">
+							El capitán no cargó jugadores.
+						</p>
+					) : (
+						<ul className="m-0 space-y-1.5 p-0">
+							{detail.players.map((player) => (
+								<li
+									key={player.id}
+									className="flex flex-wrap items-center gap-2 rounded-xl border border-border p-2 text-sm"
+								>
+									{player.photoUrl ? (
+										<img
+											src={player.photoUrl}
+											alt=""
+											className="size-8 rounded-full object-cover"
+										/>
+									) : null}
+									<span className="font-semibold text-foreground">
+										{player.firstName} {player.lastName}
+									</span>
+									{player.jerseyNumber != null && (
+										<span className="text-muted-foreground">
+											#{player.jerseyNumber}
+										</span>
+									)}
+									{player.position && (
+										<span className="text-muted-foreground">
+											{player.position}
+										</span>
+									)}
+									{player.isCaptain && <Badge>Capitán</Badge>}
+									{player.idCardNumber && (
+										<span className="ml-auto text-xs text-muted-foreground">
+											DNI {player.idCardNumber}
+										</span>
+									)}
+								</li>
+							))}
+						</ul>
+					)}
+					{status !== "validated" && status !== "rejected" && (
+						<div>
+							<Label>Nota para el capitán</Label>
+							<textarea
+								className="demo-textarea mt-1"
+								rows={3}
+								value={note}
+								onChange={(event) => setNote(event.target.value)}
+								placeholder="Qué corregir o por qué se rechaza"
+							/>
+						</div>
+					)}
+				</div>
+			)}
 		</EditDialog>
 	);
 }

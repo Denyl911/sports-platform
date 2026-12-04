@@ -7,6 +7,7 @@ import {
 } from "drizzle-orm/pg-core/columns";
 import { index } from "drizzle-orm/pg-core/indexes";
 import { pgTable } from "drizzle-orm/pg-core/table";
+import { tournamentRegistrations } from "./tournament-registrations";
 import { users } from "./users";
 
 /**
@@ -22,14 +23,20 @@ export const mediaAssets = pgTable(
 		mimeType: varchar("mime_type", { length: 100 }).notNull(),
 		sizeBytes: integer("size_bytes").notNull(),
 		mediaType: varchar("media_type", { length: 20 }).notNull(), // "image" | "video"
-		uploadedBy: uuid("uploaded_by")
-			.references(() => users.id)
-			.notNull(),
+		// Null cuando la subida autoriza un token de inscripción anónimo.
+		uploadedBy: uuid("uploaded_by").references(() => users.id),
+		registrationId: uuid("registration_id").references(
+			() => tournamentRegistrations.id,
+			{ onDelete: "cascade" },
+		),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),
 	},
-	(t) => [index("media_assets_uploaded_by_idx").on(t.uploadedBy)],
+	(t) => [
+		index("media_assets_uploaded_by_idx").on(t.uploadedBy),
+		index("media_assets_registration_idx").on(t.registrationId),
+	],
 );
 
 /**

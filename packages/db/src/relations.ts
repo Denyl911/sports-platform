@@ -136,6 +136,18 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.tournamentRegistrations.teamId,
 			to: r.teams.id,
 		}),
+		players: r.many.tournamentRegistrationPlayers(),
+	},
+
+	tournamentRegistrationPlayers: {
+		registration: r.one.tournamentRegistrations({
+			from: r.tournamentRegistrationPlayers.registrationId,
+			to: r.tournamentRegistrations.id,
+		}),
+		photo: r.one.mediaAssets({
+			from: r.tournamentRegistrationPlayers.photoMediaId,
+			to: r.mediaAssets.id,
+		}),
 	},
 
 	tournamentRosters: {

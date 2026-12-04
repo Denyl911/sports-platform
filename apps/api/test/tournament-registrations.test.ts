@@ -172,6 +172,99 @@ describe("inscripción con ciclo de revisión (ADR 018)", () => {
 		expect(queue.body.items[0].registration.status).toBe("submitted");
 	});
 
+	it("el plantel se carga con foto y se materializa al validar", async () => {
+		const { edition, stage, organizer, invitation } = await setup();
+		const created = await call(
+			"POST",
+			`/invitations/${invitation.token}/tournament-registrations`,
+			{ body: { newTeam: { name: "Plantel FC" } } },
+		);
+		const registrationId = created.body.registration.id as string;
+		const teamId = created.body.registration.teamId as string;
+		const editToken = created.body.editToken as string;
+		const headers = { "x-registration-token": editToken };
+
+		const player = await call(
+			"POST",
+			`/tournament-registrations/${registrationId}/players`,
+			{
+				body: {
+					firstName: "Ana",
+					lastName: "Paz",
+					idCardNumber: "ANA-1",
+					jerseyNumber: 9,
+					position: "Arquera",
+					isCaptain: true,
+				},
+				headers,
+			},
+		);
+		expect(player.status).toBe(200);
+
+		const secondCaptain = await call(
+			"POST",
+			`/tournament-registrations/${registrationId}/players`,
+			{
+				body: {
+					firstName: "Luz",
+					lastName: "Sol",
+					isCaptain: true,
+				},
+				headers,
+			},
+		);
+		expect(secondCaptain.status).toBe(409);
+
+		const presigned = await call(
+			"POST",
+			`/tournament-registrations/${registrationId}/media/presigned-url`,
+			{
+				body: {
+					fileName: "ana.jpg",
+					mimeType: "image/jpeg",
+					mediaType: "image",
+					fileSize: 1024,
+				},
+				headers,
+			},
+		);
+		expect(presigned.status).toBe(200);
+		expect(presigned.body.mediaId).toBeString();
+
+		const withPhoto = await call(
+			"PATCH",
+			`/tournament-registrations/${registrationId}/players/${player.body.id}`,
+			{ body: { photoMediaId: presigned.body.mediaId }, headers },
+		);
+		expect(withPhoto.status).toBe(200);
+
+		await call("POST", `/tournament-registrations/${registrationId}/submit`, {
+			headers,
+		});
+		const addAfterSubmit = await call(
+			"POST",
+			`/tournament-registrations/${registrationId}/players`,
+			{ body: { firstName: "Tarde", lastName: "Nunca" }, headers },
+		);
+		expect(addAfterSubmit.status).toBe(403);
+
+		const validated = await call(
+			"POST",
+			`/tournament-registrations/${registrationId}/review`,
+			{ body: { action: "validate" }, headers: await authHeaders(organizer) },
+		);
+		expect(validated.status).toBe(200);
+
+		const roster = await call(
+			"GET",
+			`/editions/${edition.id}/teams/${teamId}/roster`,
+		);
+		expect(roster.status).toBe(200);
+		expect(roster.body.total).toBe(1);
+		expect(roster.body.items[0].player.firstName).toBe("Ana");
+		expect(roster.body.items[0].roster.jerseyNumber).toBe(9);
+	});
+
 	it("pedir correcciones abre la edición; rechazar exige nota", async () => {
 		const { organizer, invitation } = await setup();
 		const created = await call(

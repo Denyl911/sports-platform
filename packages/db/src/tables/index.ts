@@ -13,6 +13,7 @@ export * from "./stage-standings";
 export * from "./stage-team-registrations";
 export * from "./teams";
 export * from "./tournament-editions";
+export * from "./tournament-registration-players";
 export * from "./tournament-registrations";
 export * from "./tournament-rosters";
 export * from "./tournament-stages";

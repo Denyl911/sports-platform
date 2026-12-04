@@ -1,4 +1,7 @@
-import { tournamentRegistrations } from "@sports/db/tables";
+import {
+	tournamentRegistrationPlayers,
+	tournamentRegistrations,
+} from "@sports/db/tables";
 import {
 	createInsertSchema,
 	createSelectSchema,
@@ -66,8 +69,47 @@ export const registrationCreatedSchema = t.Object({
 	editToken: t.String(),
 });
 
+// ==========================================
+// Jugadores de la inscripción (antes de validar)
+// ==========================================
+
+export const selectTournamentRegistrationPlayerSchema = createSelectSchema(
+	tournamentRegistrationPlayers,
+);
+export const insertTournamentRegistrationPlayerSchema = createInsertSchema(
+	tournamentRegistrationPlayers,
+);
+export const updateTournamentRegistrationPlayerSchema = createUpdateSchema(
+	tournamentRegistrationPlayers,
+);
+
+export const registrationPlayerCreateSchema = t.Omit(
+	insertTournamentRegistrationPlayerSchema,
+	["id", "registrationId", "playerId", "rosterId"],
+);
+
+export const registrationPlayerUpdateSchema = t.Omit(
+	updateTournamentRegistrationPlayerSchema,
+	["id", "registrationId", "playerId", "rosterId"],
+);
+
+export const registrationPlayerViewSchema = t.Object({
+	...selectTournamentRegistrationPlayerSchema.properties,
+	photoUrl: t.Optional(t.String()),
+});
+
+export type TournamentRegistrationPlayer = Static<
+	typeof selectTournamentRegistrationPlayerSchema
+>;
+export type RegistrationPlayerCreate = Static<
+	typeof registrationPlayerCreateSchema
+>;
+export type RegistrationUpdate = Static<typeof registrationUpdateSchema>;
+export type RegistrationReview = Static<typeof registrationReviewSchema>;
+
 export const registrationDetailSchema = t.Object({
 	...registrationWithTeamSchema.properties,
+	players: t.Array(registrationPlayerViewSchema),
 	edition: t.Pick(selectTournamentEditionSchema, [
 		"id",
 		"name",

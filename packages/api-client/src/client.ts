@@ -212,3 +212,21 @@ export function getApiErrorMessage(
 	if (e instanceof Error) return e.message;
 	return fallback;
 }
+
+/** Sube un archivo a la URL prefirmada sin exponer fetch a la UI (ADR 003). */
+export async function uploadToPresignedUrl(
+	uploadUrl: string,
+	file: File,
+	mimeType?: string,
+): Promise<void> {
+	const response = await fetch(uploadUrl, {
+		method: "PUT",
+		headers: {
+			"Content-Type": mimeType ?? file.type ?? "application/octet-stream",
+		},
+		body: file,
+	});
+	if (!response.ok) {
+		throw new Error(`Upload failed with status ${response.status}`);
+	}
+}
