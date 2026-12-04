@@ -23,10 +23,7 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
-import {
-	TournamentField,
-	useAdminTournaments,
-} from "../../../components/TournamentField";
+import { useActiveTournament } from "../../../components/admin-tournament";
 import {
 	type AdminListSearch,
 	adminListFilters,
@@ -46,13 +43,8 @@ function AdminClubsPage() {
 		});
 	};
 	const search = Route.useSearch() as AdminListSearch;
-	const tournaments = useAdminTournaments();
-	const [tournamentId, setTournamentId] = React.useState("");
-	React.useEffect(() => {
-		if (tournaments.length && !tournamentId) {
-			setTournamentId(tournaments[0]!.id);
-		}
-	}, [tournaments, tournamentId]);
+	const { activeTournamentId: tournamentId, activeTournament } =
+		useActiveTournament();
 	const { data: clubsData, isPending } = useClubs(
 		api,
 		tournamentId,
@@ -105,20 +97,28 @@ function AdminClubsPage() {
 	return (
 		<div className="space-y-6">
 			<h1 className="demo-title">Clubes</h1>
+			{activeTournament && (
+				<p className="m-0 text-sm text-muted-foreground">
+					Torneo activo:{" "}
+					<span className="font-semibold text-foreground">
+						{activeTournament.name}
+					</span>
+				</p>
+			)}
 			<p className="text-sm text-muted-foreground">
 				Los clubes son instituciones que agrupan equipos. Cada club puede tener
 				múltiples equipos en diferentes categorías.
 			</p>
+
+			{!tournamentId && (
+				<p className="rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+					Elegí un torneo en la barra lateral para ver y crear elementos de su
+					catálogo.
+				</p>
+			)}
 			<Card className="p-4">
 				<h3 className="font-bold">Crear club</h3>
 				<form onSubmit={onCreate} className="mt-2 flex flex-wrap gap-2">
-					<TournamentField
-						id="club-tournament"
-						tournaments={tournaments}
-						value={tournamentId}
-						onChange={setTournamentId}
-						className="w-56"
-					/>
 					<Field
 						label="Nombre"
 						htmlFor="club-name"
@@ -137,7 +137,7 @@ function AdminClubsPage() {
 						type="submit"
 						icon={Plus}
 						className="self-end"
-						disabled={create.isPending}
+						disabled={create.isPending || !tournamentId}
 					>
 						Crear
 					</Button>

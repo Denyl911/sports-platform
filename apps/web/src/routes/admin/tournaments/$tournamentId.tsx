@@ -26,6 +26,7 @@ import {
 	Field,
 	FuseButton,
 	Input,
+	Layers,
 	Pencil,
 	Plus,
 	Save,
@@ -41,6 +42,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
 import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
+import { AdminNextStep } from "../../../components/AdminNextStep";
 import CategoryField from "../../../components/CategoryField";
 import { api } from "../../../lib/api";
 import {
@@ -192,6 +194,43 @@ function AdminTournamentDetailPage() {
 				]}
 			/>
 			<AdminFlowSteps current="edition" tournamentId={tournamentId} />
+			{editions.length === 0 ? (
+				<AdminNextStep
+					icon={CalendarDays}
+					title="Creá la edición"
+					description="Es la temporada del torneo: habilita etapas, grupos y partidos."
+					action={
+						<Button
+							size="sm"
+							icon={Plus}
+							onClick={() => {
+								document.getElementById("edition-name")?.focus();
+								document
+									.getElementById("edition-name")
+									?.scrollIntoView({ behavior: "smooth", block: "center" });
+							}}
+						>
+							Ir al formulario
+						</Button>
+					}
+				/>
+			) : (
+				<AdminNextStep
+					icon={Layers}
+					title="Abrí la edición"
+					description={`«${editions[0]?.name}» espera sus etapas y equipos.`}
+					action={
+						<Link
+							to="/admin/editions/$editionId"
+							params={{ editionId: editions[0]!.id }}
+							search={{ tournamentId }}
+							className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"
+						>
+							Abrir edición
+						</Link>
+					}
+				/>
+			)}
 			<Card className="p-4">
 				<CardHeader className="p-0 pb-2">
 					<CardTitle>{t.name}</CardTitle>

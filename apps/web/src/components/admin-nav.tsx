@@ -15,6 +15,7 @@ import {
 import { Link, useMatches } from "@tanstack/react-router";
 import * as React from "react";
 import { useAuth } from "../lib/auth";
+import { useActiveTournament } from "./admin-tournament";
 
 /**
  * Nav admin en una sola fuente: la sidebar (≥sm) y las pills (<sm)
@@ -35,29 +36,44 @@ export interface AdminNavGroup {
 	items: AdminNavItem[];
 }
 
-export const ADMIN_NAV: AdminNavGroup[] = [
-	{
-		title: "Competencia",
+/** La nav depende del torneo activo: catálogo dentro del torneo, global aparte. */
+function buildAdminNav(activeTournamentId: string): AdminNavGroup[] {
+	const groups: AdminNavGroup[] = [
+		{
+			title: "Competencia",
+			items: [
+				{ to: "/admin", label: "Dashboard", icon: Gauge, exact: true },
+				{ to: "/admin/tournaments", label: "Torneos", icon: Trophy },
+			],
+		},
+	];
+
+	if (activeTournamentId) {
+		groups.push({
+			title: "Torneo activo",
+			items: [
+				{
+					to: `/admin/tournaments/${activeTournamentId}`,
+					label: "Ficha del torneo",
+					icon: Trophy,
+				},
+				{ to: "/admin/teams", label: "Equipos", icon: Users },
+				{ to: "/admin/players", label: "Jugadores", icon: UserRound },
+				{ to: "/admin/venues", label: "Sedes", icon: MapPin },
+				{ to: "/admin/clubs", label: "Clubes", icon: Building2 },
+			],
+		});
+	}
+
+	groups.push({
+		title: "Global",
 		items: [
-			{ to: "/admin", label: "Dashboard", icon: Gauge, exact: true },
-			{ to: "/admin/tournaments", label: "Torneos", icon: Trophy },
-		],
-	},
-	{
-		title: "Catálogo",
-		items: [
-			{ to: "/admin/venues", label: "Sedes", icon: MapPin },
-			{ to: "/admin/clubs", label: "Clubes", icon: Building2 },
-			{ to: "/admin/teams", label: "Equipos", icon: Users },
-			{ to: "/admin/players", label: "Jugadores", icon: UserRound },
 			{ to: "/admin/sports", label: "Deportes", icon: Dumbbell },
+			{ to: "/admin/users", label: "Usuarios", icon: UserCog },
 		],
-	},
-	{
-		title: "Acceso",
-		items: [{ to: "/admin/users", label: "Usuarios", icon: UserCog }],
-	},
-];
+	});
+	return groups;
+}
 
 const sidebarActive = "bg-accent font-semibold text-foreground";
 const sidebarIdle =
@@ -103,6 +119,8 @@ export function AdminSidebar() {
 	const { hasRole } = useAuth();
 	const canAdmin = hasRole("admin", "super_admin");
 	const canOrganize = canAdmin || hasRole("organizer");
+	const { activeTournamentId } = useActiveTournament();
+	const groups = buildAdminNav(activeTournamentId);
 	// El pathname del match llega con barra final ("/admin/venues/"): sin
 	// normalizar, el `to` del nav nunca coincide y el grupo de la sección
 	// activa no se reabre.
@@ -132,7 +150,7 @@ export function AdminSidebar() {
 
 	return (
 		<nav className="flex flex-col gap-1 text-sm">
-			{ADMIN_NAV.map((group) => {
+			{groups.map((group) => {
 				const items = group.items.filter((item) =>
 					canSeeItem(item.to, canAdmin, canOrganize),
 				);
@@ -188,9 +206,11 @@ export function AdminMobileNav() {
 	const { hasRole } = useAuth();
 	const canAdmin = hasRole("admin", "super_admin");
 	const canOrganize = canAdmin || hasRole("organizer");
+	const { activeTournamentId } = useActiveTournament();
+	const groups = buildAdminNav(activeTournamentId);
 	return (
 		<nav className="-mx-1 mb-5 flex snap-x gap-1.5 overflow-x-auto pb-1 text-xs sm:hidden">
-			{ADMIN_NAV.map((group) =>
+			{groups.map((group) =>
 				group.items
 					.filter((item) => canSeeItem(item.to, canAdmin, canOrganize))
 					.map((item) => (

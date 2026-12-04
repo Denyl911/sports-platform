@@ -24,6 +24,7 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
+import { useActiveTournament } from "../../../components/admin-tournament";
 import { FirstTournamentGuide } from "../../../components/FirstTournamentGuide";
 import {
 	type AdminListSearch,
@@ -40,6 +41,7 @@ function AdminTournamentsPage() {
 	const navigate = useNavigate();
 	const { hasRole } = useAuth();
 	const canAdmin = hasRole("admin", "super_admin");
+	const { setActiveTournamentId } = useActiveTournament();
 	const search = Route.useSearch() as AdminListSearch;
 	const setAdminSearch = (patch: Partial<AdminListSearch>) => {
 		navigate({
@@ -93,11 +95,12 @@ function AdminTournamentsPage() {
 			setNameError(null);
 			toast.success(
 				"Torneo creado",
-				`«${name.trim()}» está listo en la lista.`,
+				`«${name.trim()}» está listo; seguí con su edición.`,
 			);
-			// El primer torneo lleva directo a su ficha: ahí está el paso
-			// siguiente (la edición). Con la lista en marcha, no se interrumpe.
-			if (total === 0 && created?.id) {
+			// Crear un torneo abre su workspace: ahí vive el próximo paso
+			// (la edición) y el torneo queda activo para el resto del admin.
+			if (created?.id) {
+				setActiveTournamentId(created.id);
 				navigate({
 					to: "/admin/tournaments/$tournamentId",
 					params: { tournamentId: created.id },
@@ -136,7 +139,10 @@ function AdminTournamentsPage() {
 						crearle la <strong>edición</strong> (la temporada) y, dentro, las
 						etapas y los partidos.
 					</p>
-					<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-3">
+					<form
+						onSubmit={onCreate}
+						className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end"
+					>
 						<Field
 							label="Nombre"
 							htmlFor="t-name"
@@ -166,7 +172,6 @@ function AdminTournamentsPage() {
 						<Button
 							type="submit"
 							icon={Plus}
-							className="self-end"
 							disabled={create.isPending || !sportId}
 						>
 							{create.isPending ? "Creando…" : "Crear"}

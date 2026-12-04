@@ -26,11 +26,8 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
+import { useActiveTournament } from "../../../components/admin-tournament";
 import CategoryField from "../../../components/CategoryField";
-import {
-	TournamentField,
-	useAdminTournaments,
-} from "../../../components/TournamentField";
 import {
 	type AdminListSearch,
 	adminListFilters,
@@ -55,13 +52,8 @@ function AdminTeamsPage() {
 	const clubFilter = (
 		Route.useSearch() as AdminListSearch & { clubId?: string }
 	).clubId;
-	const tournaments = useAdminTournaments();
-	const [tournamentId, setTournamentId] = React.useState("");
-	React.useEffect(() => {
-		if (tournaments.length && !tournamentId) {
-			setTournamentId(tournaments[0]!.id);
-		}
-	}, [tournaments, tournamentId]);
+	const { activeTournamentId: tournamentId, activeTournament } =
+		useActiveTournament();
 	const { data: teamsData, isPending } = useTeams(
 		api,
 		tournamentId,
@@ -105,22 +97,9 @@ function AdminTeamsPage() {
 	const [category, setCategory] = React.useState("open");
 	const [nameError, setNameError] = React.useState<string | null>(null);
 
-	React.useEffect(() => {
-		if (tournaments.length && !tournamentId) {
-			setTournamentId(tournaments[0]!.id);
-		}
-	}, [tournaments, tournamentId]);
-
 	const tenantClubs = clubs.filter(
 		(club) => club.tournamentId === tournamentId,
 	);
-	const previousTenant = React.useRef(tournamentId);
-
-	React.useEffect(() => {
-		if (previousTenant.current === tournamentId) return;
-		previousTenant.current = tournamentId;
-		setClubId("");
-	}, [tournamentId]);
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -147,21 +126,28 @@ function AdminTeamsPage() {
 	return (
 		<div className="space-y-6">
 			<h1 className="demo-title">Equipos</h1>
+			{activeTournament && (
+				<p className="m-0 text-sm text-muted-foreground">
+					Torneo activo:{" "}
+					<span className="font-semibold text-foreground">
+						{activeTournament.name}
+					</span>
+				</p>
+			)}
 			<p className="text-sm text-muted-foreground">
 				Los equipos son los grupos que compiten en los torneos. Cada equipo
 				pertenece a un club y puede tener diferentes categorías (ej: 2015, 2016,
 				etc.).
 			</p>
+			{!tournamentId && (
+				<p className="rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+					Elegí un torneo en la barra lateral para ver y crear elementos de su
+					catálogo.
+				</p>
+			)}
 			<Card className="p-4">
 				<h3 className="font-bold">Crear equipo</h3>
 				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-2">
-					<TournamentField
-						id="team-tournament"
-						tournaments={tournaments}
-						value={tournamentId}
-						onChange={setTournamentId}
-						className="w-56"
-					/>
 					<Field
 						label="Nombre"
 						htmlFor="team-name"
@@ -213,7 +199,7 @@ function AdminTeamsPage() {
 						type="submit"
 						icon={Plus}
 						className="self-end"
-						disabled={create.isPending}
+						disabled={create.isPending || !tournamentId}
 					>
 						Crear
 					</Button>

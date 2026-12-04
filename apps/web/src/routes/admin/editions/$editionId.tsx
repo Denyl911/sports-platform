@@ -18,12 +18,14 @@ import {
 	Input,
 	JellyRadio,
 	Label,
+	Layers,
 	Plus,
 	Save,
 	Skeleton,
+	Swords,
 	toast,
 } from "@sports/ui";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import * as React from "react";
 import {
 	AdminBreadcrumbs,
@@ -31,6 +33,7 @@ import {
 	useTournamentName,
 } from "../../../components/AdminBreadcrumbs";
 import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
+import { AdminNextStep } from "../../../components/AdminNextStep";
 import {
 	SortableStageList,
 	StageTypeLabels,
@@ -142,6 +145,43 @@ function AdminEditionDetailPage() {
 				tournamentId={tournamentId}
 				editionId={editionId}
 			/>
+			{stages.length === 0 ? (
+				<AdminNextStep
+					icon={Layers}
+					title="Creá la primera etapa"
+					description="Elegí el formato (liguilla, eliminación, grupos)."
+					action={
+						<Button
+							size="sm"
+							icon={Plus}
+							onClick={() => {
+								document.getElementById("stage-name")?.focus();
+								document
+									.getElementById("stage-name")
+									?.scrollIntoView({ behavior: "smooth", block: "center" });
+							}}
+						>
+							Ir al formulario
+						</Button>
+					}
+				/>
+			) : (
+				<AdminNextStep
+					icon={Swords}
+					title="Abrí una etapa"
+					description={`«${stages[0]?.name}» ya tiene ${stages.length} etapa${stages.length === 1 ? "" : "s"}.`}
+					action={
+						<Link
+							to="/admin/stages/$stageId"
+							params={{ stageId: stages[0]!.id }}
+							search={{ editionId, tournamentId: tournamentId ?? undefined }}
+							className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"
+						>
+							Abrir etapa
+						</Link>
+					}
+				/>
+			)}
 			<Card className="p-4">
 				<h3 className="font-bold">Etapas de la edición {editionName}</h3>
 				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">

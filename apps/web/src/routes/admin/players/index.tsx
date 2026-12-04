@@ -23,10 +23,7 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
-import {
-	TournamentField,
-	useAdminTournaments,
-} from "../../../components/TournamentField";
+import { useActiveTournament } from "../../../components/admin-tournament";
 import {
 	type AdminListSearch,
 	adminListFilters,
@@ -46,13 +43,8 @@ function AdminPlayersPage() {
 		});
 	};
 	const search = Route.useSearch() as AdminListSearch;
-	const tournaments = useAdminTournaments();
-	const [tournamentId, setTournamentId] = React.useState("");
-	React.useEffect(() => {
-		if (tournaments.length && !tournamentId) {
-			setTournamentId(tournaments[0]!.id);
-		}
-	}, [tournaments, tournamentId]);
+	const { activeTournamentId: tournamentId, activeTournament } =
+		useActiveTournament();
 	const { data: playersData, isPending } = usePlayers(
 		api,
 		tournamentId,
@@ -125,16 +117,23 @@ function AdminPlayersPage() {
 	return (
 		<div className="space-y-6">
 			<h1 className="demo-title">Jugadores</h1>
+			{activeTournament && (
+				<p className="m-0 text-sm text-muted-foreground">
+					Torneo activo:{" "}
+					<span className="font-semibold text-foreground">
+						{activeTournament.name}
+					</span>
+				</p>
+			)}
+			{!tournamentId && (
+				<p className="rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+					Elegí un torneo en la barra lateral para ver y crear elementos de su
+					catálogo.
+				</p>
+			)}
 			<Card className="p-4">
 				<h3 className="font-bold">Crear jugador</h3>
 				<form onSubmit={onCreate} className="mt-3 flex flex-wrap gap-2">
-					<TournamentField
-						id="player-tournament"
-						tournaments={tournaments}
-						value={tournamentId}
-						onChange={setTournamentId}
-						className="w-56"
-					/>
 					<Field
 						label="Nombre"
 						htmlFor="player-first-name"
@@ -177,7 +176,7 @@ function AdminPlayersPage() {
 						type="submit"
 						icon={Plus}
 						className="self-end"
-						disabled={create.isPending}
+						disabled={create.isPending || !tournamentId}
 					>
 						Crear
 					</Button>

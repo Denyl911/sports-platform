@@ -6,14 +6,6 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ---
 
-## P1
-
-**El admin no tiene un torneo activo: cada catálogo vuelve a pedirlo.** El sidebar enlaza a listas globales (`/admin/venues`, `/admin/clubs`, `/admin/teams`, `/admin/players`) y cada página resuelve el tenant con su propio selector; no hay contexto persistido entre vistas ni enlaces que hereden el torneo desde una edición o etapa.
-Needs: un torneo activo en el shell (selector en sidebar/topbar, persistido en URL/cookie), catálogo enlazado dentro de ese torneo (`/admin/tournaments/:id/...` o `?tournamentId=`), páginas sin selector propio y estado vacío cuando no hay torneo; what would settle it is entrar una vez al torneo y recorrer Dashboard → Equipos → Jugadores → Sedes sin volver a elegirlo, con breadcrumbs que lo nombren.
-
-**La creación de torneo no guía ni confirma el siguiente paso.** El alta es un form inline de nombre y deporte dentro de un `Card p-4`; al crear se llega a la ficha con los steps sin contexto (arreglados), sin checklist persistente ni CTA de "crear la edición", y el texto explica la cadena en prosa.
-Needs: cabecera de workspace con checklist (Torneo → Edición → Etapa → Inscripciones), CTA del próximo paso visible en cada pantalla, form con jerarquía y validación; what would settle it is un admin nuevo creando torneo, edición y etapa sin leer párrafos, guiado por el próximo paso.
-
 ## P2
 
 **Cards y formularios del admin no comparten ritmo.** Las tarjetas de edición usan `p-3` y amontonan nombre, badges, fechas y acciones; las de creación usan `p-4`; los forms mezclan `gap-3`, `self-end` y campos de anchos distintos. `apps/web/src/routes/admin/tournaments/index.tsx`, `.../$tournamentId.tsx` y `.../editions/$editionId.tsx`.
