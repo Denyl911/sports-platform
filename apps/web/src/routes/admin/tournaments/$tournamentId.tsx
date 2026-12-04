@@ -48,7 +48,11 @@ import {
 	EDITION_STATUS,
 	type EditionStatus,
 } from "../../../lib/categories";
-import { dateOnlyInput, formatDateOnly } from "../../../lib/fixture-date";
+import {
+	dateOnlyInput,
+	formatDateOnly,
+	localDateTimeInput,
+} from "../../../lib/fixture-date";
 import { ROLE_INFO } from "../../../lib/roles";
 
 export const Route = createFileRoute("/admin/tournaments/$tournamentId")({
@@ -81,6 +85,8 @@ function AdminTournamentDetailPage() {
 							category: string;
 							startDate?: string | null;
 							endDate?: string | null;
+							registrationOpensAt?: string | Date | null;
+							registrationClosesAt?: string | Date | null;
 						}>;
 						total: number;
 				  }
@@ -93,8 +99,11 @@ function AdminTournamentDetailPage() {
 	const [eStatus, setEStatus] = React.useState<EditionStatus>("draft");
 	const [eStartDate, setEStartDate] = React.useState("");
 	const [eEndDate, setEEndDate] = React.useState("");
+	const [eRegOpens, setERegOpens] = React.useState("");
+	const [eRegCloses, setERegCloses] = React.useState("");
 	const [eNameError, setENameError] = React.useState<string | null>(null);
 	const [eDatesError, setEDatesError] = React.useState<string | null>(null);
+	const [eWindowError, setEWindowError] = React.useState<string | null>(null);
 	const [eFormError, setEFormError] = React.useState<string | null>(null);
 	const [editingEdition, setEditingEdition] = React.useState<
 		(typeof editions)[number] | null
@@ -128,6 +137,7 @@ function AdminTournamentDetailPage() {
 		const trimmed = eName.trim();
 		setENameError(null);
 		setEDatesError(null);
+		setEWindowError(null);
 		setEFormError(null);
 		if (!trimmed) {
 			setENameError("Poné un nombre para la edición.");
@@ -135,6 +145,10 @@ function AdminTournamentDetailPage() {
 		}
 		if (eStartDate && eEndDate && eStartDate > eEndDate) {
 			setEDatesError("La fecha de fin no puede ser anterior al inicio.");
+			return;
+		}
+		if (eRegOpens && eRegCloses && eRegOpens > eRegCloses) {
+			setEWindowError("La inscripción no puede cerrar antes de abrir.");
 			return;
 		}
 		try {
@@ -146,12 +160,16 @@ function AdminTournamentDetailPage() {
 					status: eStatus,
 					...(eStartDate ? { startDate: eStartDate } : {}),
 					...(eEndDate ? { endDate: eEndDate } : {}),
+					registrationOpensAt: eRegOpens ? new Date(eRegOpens) : null,
+					registrationClosesAt: eRegCloses ? new Date(eRegCloses) : null,
 				},
 			});
 			setEName("");
 			setEStatus("draft");
 			setEStartDate("");
 			setEEndDate("");
+			setERegOpens("");
+			setERegCloses("");
 			toast.success("Edición creada", `«${trimmed}» está lista.`);
 		} catch (err) {
 			const message = getApiErrorMessage(err);
@@ -287,6 +305,33 @@ function AdminTournamentDetailPage() {
 							{createEdition.isPending ? "Creando…" : "Crear edición"}
 						</Button>
 					</div>
+					<div className="flex flex-wrap items-start gap-3">
+						<Field
+							label="Inscripción desde"
+							htmlFor="edition-reg-opens"
+							className="w-52"
+						>
+							<Input
+								id="edition-reg-opens"
+								type="datetime-local"
+								value={eRegOpens}
+								onChange={(e) => setERegOpens(e.target.value)}
+							/>
+						</Field>
+						<Field
+							label="Inscripción hasta"
+							htmlFor="edition-reg-closes"
+							error={eWindowError}
+							className="w-52"
+						>
+							<Input
+								id="edition-reg-closes"
+								type="datetime-local"
+								value={eRegCloses}
+								onChange={(e) => setERegCloses(e.target.value)}
+							/>
+						</Field>
+					</div>
 					{eFormError && (
 						<p role="alert" className="m-0 text-sm text-destructive">
 							{eFormError}
@@ -340,6 +385,22 @@ function AdminTournamentDetailPage() {
 													: "Sin fechas"}
 											{ed.endDate && ` – ${formatDateOnly(ed.endDate)}`}
 										</div>
+										{ed.registrationOpensAt && (
+											<div className="mt-1 text-xs text-muted-foreground">
+												Inscripción:{" "}
+												{new Date(ed.registrationOpensAt).toLocaleString(
+													"es-AR",
+													{ dateStyle: "short", timeStyle: "short" },
+												)}
+												{ed.registrationClosesAt &&
+													` – ${new Date(
+														ed.registrationClosesAt,
+													).toLocaleString("es-AR", {
+														dateStyle: "short",
+														timeStyle: "short",
+													})}`}
+											</div>
+										)}
 									</div>
 									<div className="flex shrink-0 gap-1">
 										<Button
@@ -620,6 +681,8 @@ function EditionEditDialog({
 		category: string;
 		startDate?: string | null;
 		endDate?: string | null;
+		registrationOpensAt?: string | Date | null;
+		registrationClosesAt?: string | Date | null;
 	};
 	onClose: () => void;
 }) {
@@ -633,8 +696,15 @@ function EditionEditDialog({
 		dateOnlyInput(edition.startDate),
 	);
 	const [endDate, setEndDate] = React.useState(dateOnlyInput(edition.endDate));
+	const [regOpens, setRegOpens] = React.useState(
+		localDateTimeInput(edition.registrationOpensAt),
+	);
+	const [regCloses, setRegCloses] = React.useState(
+		localDateTimeInput(edition.registrationClosesAt),
+	);
 	const [nameError, setNameError] = React.useState<string | null>(null);
 	const [datesError, setDatesError] = React.useState<string | null>(null);
+	const [windowError, setWindowError] = React.useState<string | null>(null);
 	const [formError, setFormError] = React.useState<string | null>(null);
 
 	const onSubmit = async (e: React.SyntheticEvent) => {
@@ -642,6 +712,7 @@ function EditionEditDialog({
 		const trimmed = name.trim();
 		setNameError(null);
 		setDatesError(null);
+		setWindowError(null);
 		setFormError(null);
 		if (!trimmed) {
 			setNameError("Poné un nombre para la edición.");
@@ -649,6 +720,10 @@ function EditionEditDialog({
 		}
 		if (startDate && endDate && startDate > endDate) {
 			setDatesError("La fecha de fin no puede ser anterior al inicio.");
+			return;
+		}
+		if (regOpens && regCloses && regOpens > regCloses) {
+			setWindowError("La inscripción no puede cerrar antes de abrir.");
 			return;
 		}
 		try {
@@ -660,6 +735,8 @@ function EditionEditDialog({
 					status,
 					...(startDate ? { startDate } : {}),
 					...(endDate ? { endDate } : {}),
+					registrationOpensAt: regOpens ? new Date(regOpens) : null,
+					registrationClosesAt: regCloses ? new Date(regCloses) : null,
 				},
 			});
 			toast.success("Edición guardada");
@@ -745,6 +822,28 @@ function EditionEditDialog({
 							type="date"
 							value={endDate}
 							onChange={(e) => setEndDate(e.target.value)}
+						/>
+					</Field>
+				</div>
+				<div className="grid gap-3 sm:grid-cols-2">
+					<Field label="Inscripción desde" htmlFor="edition-edit-reg-opens">
+						<Input
+							id="edition-edit-reg-opens"
+							type="datetime-local"
+							value={regOpens}
+							onChange={(e) => setRegOpens(e.target.value)}
+						/>
+					</Field>
+					<Field
+						label="Inscripción hasta"
+						htmlFor="edition-edit-reg-closes"
+						error={windowError}
+					>
+						<Input
+							id="edition-edit-reg-closes"
+							type="datetime-local"
+							value={regCloses}
+							onChange={(e) => setRegCloses(e.target.value)}
 						/>
 					</Field>
 				</div>

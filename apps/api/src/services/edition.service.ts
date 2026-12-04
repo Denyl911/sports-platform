@@ -46,18 +46,70 @@ export async function findEditionById(id: string) {
 	return edition;
 }
 
-export async function createEdition(data: InsertTournamentEdition) {
+type EditionInstant = Date | string | null;
+type EditionWindow = {
+	registrationOpensAt?: EditionInstant;
+	registrationClosesAt?: EditionInstant;
+};
+type CreateEditionInput = Omit<
+	InsertTournamentEdition,
+	"registrationOpensAt" | "registrationClosesAt"
+> &
+	EditionWindow;
+type UpdateEditionInput = Omit<
+	UpdateTournamentEdition,
+	"registrationOpensAt" | "registrationClosesAt"
+> &
+	EditionWindow;
+
+function toInstant(value: EditionInstant | undefined): Date | null | undefined {
+	if (value === undefined) return undefined;
+	if (value === null) return null;
+	const date = value instanceof Date ? value : new Date(value);
+	if (Number.isNaN(date.getTime())) {
+		throw DomainError.badRequest("La fecha de inscripción no es válida.");
+	}
+	return date;
+}
+
+function validateRegistrationWindow(
+	opensAt: Date | null,
+	closesAt: Date | null,
+) {
+	if (opensAt && closesAt && opensAt > closesAt) {
+		throw DomainError.badRequest(
+			"La inscripción no puede cerrar antes de abrir.",
+		);
+	}
+}
+
+function normalizeWindow(data: EditionWindow): {
+	registrationOpensAt: Date | null | undefined;
+	registrationClosesAt: Date | null | undefined;
+} {
+	return {
+		registrationOpensAt: toInstant(data.registrationOpensAt),
+		registrationClosesAt: toInstant(data.registrationClosesAt),
+	};
+}
+
+export async function createEdition(data: CreateEditionInput) {
 	await assertTournamentExists(data.tournamentId);
 	validateDates(data.startDate ?? null, data.endDate ?? null);
+	const window = normalizeWindow(data);
+	validateRegistrationWindow(
+		window.registrationOpensAt ?? null,
+		window.registrationClosesAt ?? null,
+	);
 
 	const [created] = await db
 		.insert(tournamentEditions)
-		.values(data)
+		.values({ ...data, ...window })
 		.returning();
 	return created;
 }
 
-export async function updateEdition(id: string, data: UpdateTournamentEdition) {
+export async function updateEdition(id: string, data: UpdateEditionInput) {
 	const edition = await findEditionById(id);
 
 	if (data.status && data.status !== edition.status) {
@@ -68,9 +120,20 @@ export async function updateEdition(id: string, data: UpdateTournamentEdition) {
 	const endDate = data.endDate ?? edition.endDate;
 	validateDates(startDate, endDate);
 
+	const window = normalizeWindow(data);
+	const opensAt =
+		window.registrationOpensAt === undefined
+			? edition.registrationOpensAt
+			: window.registrationOpensAt;
+	const closesAt =
+		window.registrationClosesAt === undefined
+			? edition.registrationClosesAt
+			: window.registrationClosesAt;
+	validateRegistrationWindow(opensAt, closesAt);
+
 	const [updated] = await db
 		.update(tournamentEditions)
-		.set(data)
+		.set({ ...data, ...window })
 		.where(eq(tournamentEditions.id, id))
 		.returning();
 

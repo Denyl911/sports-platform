@@ -253,7 +253,19 @@ export const tournamentsRoutes = new Elysia({
 		{
 			auth: true,
 			params: tournamentRefParamsSchema,
-			body: t.Omit(insertTournamentEditionSchema, ["tournamentId"]),
+			body: t.Object({
+				...t.Omit(insertTournamentEditionSchema, [
+					"tournamentId",
+					"registrationOpensAt",
+					"registrationClosesAt",
+				]).properties,
+				registrationOpensAt: t.Optional(
+					t.Union([t.String({ format: "date-time" }), t.Date(), t.Null()]),
+				),
+				registrationClosesAt: t.Optional(
+					t.Union([t.String({ format: "date-time" }), t.Date(), t.Null()]),
+				),
+			}),
 			response: {
 				200: selectTournamentEditionSchema,
 				400: errorMessageSchema,
@@ -276,7 +288,18 @@ export const tournamentsRoutes = new Elysia({
 		{
 			auth: true,
 			params: editionRefParamsSchema,
-			body: updateTournamentEditionSchema,
+			body: t.Object({
+				...t.Omit(updateTournamentEditionSchema, [
+					"registrationOpensAt",
+					"registrationClosesAt",
+				]).properties,
+				registrationOpensAt: t.Optional(
+					t.Union([t.String({ format: "date-time" }), t.Date(), t.Null()]),
+				),
+				registrationClosesAt: t.Optional(
+					t.Union([t.String({ format: "date-time" }), t.Date(), t.Null()]),
+				),
+			}),
 			response: {
 				200: selectTournamentEditionSchema,
 				400: errorMessageSchema,

@@ -85,6 +85,34 @@ describe("tournaments - CRUD y validaciones base", () => {
 		expect(missing.data.total).toBe(0);
 	});
 
+	it("PATCH edición acepta la ventana de inscripción ISO y valida el orden", async () => {
+		const admin = await seedUser({ role: "admin" });
+		const headers = await authHeaders(admin);
+		const tournament = await seedTournament();
+		const edition = await seedEdition(tournament.id);
+
+		const ok = await api.tournaments.editions({ editionId: edition.id }).patch(
+			{
+				registrationOpensAt: "2027-03-01T10:00:00Z",
+				registrationClosesAt: "2027-03-10T18:00:00Z",
+			} as never,
+			{ headers },
+		);
+		expect(ok.status).toBe(200);
+		expect(ok.data?.registrationOpensAt).toBeTruthy();
+
+		const invalid = await api.tournaments
+			.editions({ editionId: edition.id })
+			.patch(
+				{
+					registrationOpensAt: "2027-03-10T18:00:00Z",
+					registrationClosesAt: "2027-03-01T10:00:00Z",
+				} as never,
+				{ headers },
+			);
+		expect(invalid.status).toBe(400);
+	});
+
 	it("POST genera un slug único y el PATCH no lo cambia", async () => {
 		const admin = await seedUser({ role: "admin" });
 		const sport = await seedSport();
