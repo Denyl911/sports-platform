@@ -191,7 +191,7 @@ function AdminTournamentDetailPage() {
 					{ label: t.name },
 				]}
 			/>
-			<AdminFlowSteps current="edition" />
+			<AdminFlowSteps current="edition" tournamentId={tournamentId} />
 			<Card className="p-4">
 				<CardHeader className="p-0 pb-2">
 					<CardTitle>{t.name}</CardTitle>

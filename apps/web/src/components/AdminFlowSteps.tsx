@@ -49,34 +49,112 @@ type FlowContext = {
 	stageId?: string | null;
 };
 
+type StepTarget =
+	| { kind: "tournaments" }
+	| { kind: "tournament"; tournamentId: string }
+	| { kind: "edition"; editionId: string; tournamentId?: string }
+	| {
+			kind: "stage";
+			stageId: string;
+			editionId?: string;
+			tournamentId?: string;
+			tab?: string;
+	  };
+
 /**
- * Cada paso apunta a la página donde vive su dato. Cuando el contexto no
- * llega (la página no pasa los ids), cae a la página conocida más cercana de
- * la cadena: el badge siempre navega a algún lugar real.
+ * Cada paso apunta a la ruta donde vive su dato, con `params` y `search`
+ * separados: la query no viaja dentro de `to` (TanStack la descarta).
+ * Cuando falta el id de un nivel, cae al último nivel conocido.
  */
-function hrefFor(step: AdminFlowStep, ctx: FlowContext): string {
-	const tournamentHref = ctx.tournamentId
-		? `/admin/tournaments/${ctx.tournamentId}`
-		: "/admin/tournaments";
-	const editionHref = ctx.editionId
-		? `/admin/editions/${ctx.editionId}?tournamentId=${ctx.tournamentId ?? ""}`
-		: tournamentHref;
-	const stageHref = ctx.stageId
-		? `/admin/stages/${ctx.stageId}?editionId=${ctx.editionId ?? ""}&tournamentId=${ctx.tournamentId ?? ""}`
-		: editionHref;
-	switch (step) {
+function targetFor(step: AdminFlowStep, ctx: FlowContext): StepTarget {
+	const tournament: StepTarget = ctx.tournamentId
+		? { kind: "tournament", tournamentId: ctx.tournamentId }
+		: { kind: "tournaments" };
+	if (step === "tournament") return tournament;
+
+	const edition: StepTarget = ctx.editionId
+		? {
+				kind: "edition",
+				editionId: ctx.editionId,
+				tournamentId: ctx.tournamentId ?? undefined,
+			}
+		: tournament;
+	if (step === "edition") return edition;
+
+	const stage: StepTarget = ctx.stageId
+		? {
+				kind: "stage",
+				stageId: ctx.stageId,
+				editionId: ctx.editionId ?? undefined,
+				tournamentId: ctx.tournamentId ?? undefined,
+			}
+		: edition;
+	if (step === "stage") return stage;
+
+	const tab =
+		step === "registration" ? "teams" : step === "group" ? "groups" : "fixture";
+	return ctx.stageId
+		? { ...(stage as { kind: "stage"; stageId: string }), tab }
+		: edition;
+}
+
+function StepLink({
+	target,
+	className,
+	title,
+	ariaCurrent,
+	children,
+}: {
+	target: StepTarget;
+	className?: string;
+	title: string;
+	ariaCurrent?: "step";
+	children: React.ReactNode;
+}) {
+	const common = { title, "aria-current": ariaCurrent, className };
+	switch (target.kind) {
+		case "tournaments":
+			return (
+				<Link to="/admin/tournaments" {...common}>
+					{children}
+				</Link>
+			);
 		case "tournament":
-			return tournamentHref;
+			return (
+				<Link
+					to="/admin/tournaments/$tournamentId"
+					params={{ tournamentId: target.tournamentId }}
+					{...common}
+				>
+					{children}
+				</Link>
+			);
 		case "edition":
-			return editionHref;
+			return (
+				<Link
+					to="/admin/editions/$editionId"
+					params={{ editionId: target.editionId }}
+					search={{ tournamentId: target.tournamentId }}
+					{...common}
+				>
+					{children}
+				</Link>
+			);
 		case "stage":
-			return stageHref;
-		case "registration":
-			return ctx.stageId ? `${stageHref}&tab=teams` : editionHref;
-		case "group":
-			return ctx.stageId ? `${stageHref}&tab=groups` : editionHref;
-		case "match":
-			return ctx.stageId ? `${stageHref}&tab=fixture` : editionHref;
+			return (
+				<Link
+					to="/admin/stages/$stageId"
+					params={{ stageId: target.stageId }}
+					search={{
+						editionId: target.editionId,
+						tournamentId: target.tournamentId,
+						tab: target.tab,
+					}}
+					{...common}
+				>
+					{children}
+				</Link>
+			);
 	}
 }
 
@@ -108,10 +186,10 @@ export function AdminFlowSteps({
 				const done = step - 1 < currentIndex;
 				const active = step - 1 === currentIndex;
 				return (
-					<Link
-						to={hrefFor(entry.id, ctx)}
+					<StepLink
+						target={targetFor(entry.id, ctx)}
 						title={entry.hint}
-						aria-current={active ? "step" : undefined}
+						ariaCurrent={active ? "step" : undefined}
 						className="flex min-w-0 flex-1 items-center justify-center gap-1.5 no-underline"
 					>
 						<Badge variant={done ? "success" : active ? "default" : "outline"}>
@@ -120,7 +198,7 @@ export function AdminFlowSteps({
 							</span>
 							{entry.label}
 						</Badge>
-					</Link>
+					</StepLink>
 				);
 			}}
 		>

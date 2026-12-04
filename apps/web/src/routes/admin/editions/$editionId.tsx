@@ -137,7 +137,11 @@ function AdminEditionDetailPage() {
 					{ label: editionName },
 				]}
 			/>
-			<AdminFlowSteps current="stage" />
+			<AdminFlowSteps
+				current="stage"
+				tournamentId={tournamentId}
+				editionId={editionId}
+			/>
 			<Card className="p-4">
 				<h3 className="font-bold">Etapas de la edición {editionName}</h3>
 				<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
