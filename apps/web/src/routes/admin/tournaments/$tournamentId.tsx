@@ -17,6 +17,8 @@ import {
 	Button,
 	CalendarDays,
 	Card,
+	DatePicker,
+	DateTimePicker,
 	DECORATIVE,
 	EditDialog,
 	EmptyState,
@@ -315,11 +317,11 @@ function AdminTournamentDetailPage() {
 					</div>
 					<div className="flex flex-wrap items-start gap-3">
 						<Field label="Inicio" htmlFor="edition-start" className="w-44">
-							<Input
+							<DatePicker
 								id="edition-start"
-								type="date"
 								value={eStartDate}
-								onChange={(e) => setEStartDate(e.target.value)}
+								onChange={setEStartDate}
+								placeholder="Inicio"
 							/>
 						</Field>
 						<Field
@@ -328,11 +330,11 @@ function AdminTournamentDetailPage() {
 							error={eDatesError}
 							className="w-44"
 						>
-							<Input
+							<DatePicker
 								id="edition-end"
-								type="date"
 								value={eEndDate}
-								onChange={(e) => setEEndDate(e.target.value)}
+								onChange={setEEndDate}
+								placeholder="Fin"
 							/>
 						</Field>
 						<Button
@@ -350,11 +352,11 @@ function AdminTournamentDetailPage() {
 							htmlFor="edition-reg-opens"
 							className="w-52"
 						>
-							<Input
+							<DateTimePicker
 								id="edition-reg-opens"
-								type="datetime-local"
 								value={eRegOpens}
-								onChange={(e) => setERegOpens(e.target.value)}
+								onChange={setERegOpens}
+								placeholder="Apertura"
 							/>
 						</Field>
 						<Field
@@ -363,11 +365,11 @@ function AdminTournamentDetailPage() {
 							error={eWindowError}
 							className="w-52"
 						>
-							<Input
+							<DateTimePicker
 								id="edition-reg-closes"
-								type="datetime-local"
 								value={eRegCloses}
-								onChange={(e) => setERegCloses(e.target.value)}
+								onChange={setERegCloses}
+								placeholder="Cierre"
 							/>
 						</Field>
 					</div>
@@ -848,29 +850,29 @@ function EditionEditDialog({
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
 					<Field label="Inicio" htmlFor="edition-edit-start">
-						<Input
+						<DatePicker
 							id="edition-edit-start"
-							type="date"
 							value={startDate}
-							onChange={(e) => setStartDate(e.target.value)}
+							onChange={setStartDate}
+							placeholder="Inicio"
 						/>
 					</Field>
 					<Field label="Fin" htmlFor="edition-edit-end" error={datesError}>
-						<Input
+						<DatePicker
 							id="edition-edit-end"
-							type="date"
 							value={endDate}
-							onChange={(e) => setEndDate(e.target.value)}
+							onChange={setEndDate}
+							placeholder="Fin"
 						/>
 					</Field>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
 					<Field label="Inscripción desde" htmlFor="edition-edit-reg-opens">
-						<Input
+						<DateTimePicker
 							id="edition-edit-reg-opens"
-							type="datetime-local"
 							value={regOpens}
-							onChange={(e) => setRegOpens(e.target.value)}
+							onChange={setRegOpens}
+							placeholder="Apertura"
 						/>
 					</Field>
 					<Field
@@ -878,11 +880,11 @@ function EditionEditDialog({
 						htmlFor="edition-edit-reg-closes"
 						error={windowError}
 					>
-						<Input
+						<DateTimePicker
 							id="edition-edit-reg-closes"
-							type="datetime-local"
 							value={regCloses}
-							onChange={(e) => setRegCloses(e.target.value)}
+							onChange={setRegCloses}
+							placeholder="Cierre"
 						/>
 					</Field>
 				</div>

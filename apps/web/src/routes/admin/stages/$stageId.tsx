@@ -23,6 +23,7 @@ import {
 	Badge,
 	Button,
 	Card,
+	DateTimePicker,
 	EditDialog,
 	EmptyState,
 	Field,
@@ -1194,11 +1195,11 @@ function InviteDialog({
 						htmlFor="invite-expires"
 						hint="Si lo dejás vacío, vence en 7 días."
 					>
-						<Input
+						<DateTimePicker
 							id="invite-expires"
-							type="datetime-local"
 							value={expiresAt}
-							onChange={(e) => setExpiresAt(e.target.value)}
+							onChange={setExpiresAt}
+							placeholder="Vence"
 						/>
 					</Field>
 					<p className="text-sm text-muted-foreground">

@@ -18,6 +18,8 @@ import {
 	Button,
 	CalendarClock,
 	Card,
+	DatePicker,
+	DateTimePicker,
 	EditDialog,
 	EmptyState,
 	ExternalLink,
@@ -746,12 +748,11 @@ function GenerateFixtureDialog({
 
 				<div className="grid gap-4 sm:grid-cols-2">
 					<Field label="Fecha de inicio" htmlFor="fixture-start-date">
-						<Input
+						<DatePicker
 							id="fixture-start-date"
-							type="date"
 							value={startDate}
-							onChange={(event) => setStartDate(event.target.value)}
-							required
+							onChange={setStartDate}
+							placeholder="Fecha de inicio"
 						/>
 					</Field>
 					<Field
@@ -1017,11 +1018,11 @@ function EditMatchDialog({
 					htmlFor="fixture-match-date"
 					hint="Déjalo vacío para dejar el partido sin fecha."
 				>
-					<Input
+					<DateTimePicker
 						id="fixture-match-date"
-						type="datetime-local"
 						value={scheduledAt}
-						onChange={(event) => setScheduledAt(event.target.value)}
+						onChange={setScheduledAt}
+						placeholder="Fecha y hora"
 					/>
 				</Field>
 				<Field label="Sede" htmlFor="fixture-match-venue">
@@ -1146,12 +1147,11 @@ function MoveMatchdayDialog({
 		>
 			<form id="fixture-move-form" onSubmit={onSubmit} className="space-y-4">
 				<Field label="Nueva fecha" htmlFor="fixture-move-date">
-					<Input
+					<DatePicker
 						id="fixture-move-date"
-						type="date"
 						value={date}
-						onChange={(event) => setDate(event.target.value)}
-						required
+						onChange={setDate}
+						placeholder="Nueva fecha"
 					/>
 				</Field>
 				{matchday.items.length > scheduled.length && (

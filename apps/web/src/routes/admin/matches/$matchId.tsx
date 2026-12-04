@@ -19,6 +19,7 @@ import {
 	Badge,
 	Button,
 	Card,
+	DateTimePicker,
 	Input,
 	Label,
 	MATCH_STATUS_LABELS,
@@ -629,11 +630,7 @@ function ScheduleTab({
 		<div className="space-y-3">
 			<div>
 				<Label>Fecha y hora (local)</Label>
-				<Input
-					type="datetime-local"
-					value={dt}
-					onChange={(e) => setDt(e.target.value)}
-				/>
+				<DateTimePicker value={dt} onChange={setDt} ariaLabel="Fecha y hora" />
 			</div>
 			<Button
 				icon={Save}

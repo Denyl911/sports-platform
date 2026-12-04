@@ -72,6 +72,7 @@ export {
 	Car,
 	Check,
 	ChevronDown,
+	ChevronLeft,
 	ChevronRight,
 	ChevronUp,
 	CircleAlert,

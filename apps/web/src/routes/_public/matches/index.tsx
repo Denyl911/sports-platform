@@ -3,9 +3,9 @@ import { useMatches, useTournaments } from "@sports/api-client/hooks";
 import {
 	Badge,
 	BlurText,
+	DatePicker,
 	EmptyState,
 	Field,
-	Input,
 	MATCH_STATUS_LABELS,
 	MatchCard,
 	type MatchStatus,
@@ -157,19 +157,19 @@ function MatchesPage() {
 					</Select>
 				</Field>
 				<Field label="Desde" htmlFor="match-from">
-					<Input
+					<DatePicker
 						id="match-from"
-						type="date"
 						value={search.from ?? ""}
-						onChange={(e) => setFilter({ from: e.target.value || undefined })}
+						onChange={(value) => setFilter({ from: value || undefined })}
+						placeholder="Desde"
 					/>
 				</Field>
 				<Field label="Hasta" htmlFor="match-to">
-					<Input
+					<DatePicker
 						id="match-to"
-						type="date"
 						value={search.to ?? ""}
-						onChange={(e) => setFilter({ to: e.target.value || undefined })}
+						onChange={(value) => setFilter({ to: value || undefined })}
+						placeholder="Hasta"
 					/>
 				</Field>
 			</div>
