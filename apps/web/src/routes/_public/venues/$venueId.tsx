@@ -10,6 +10,7 @@ import {
 	DECORATIVE,
 	EmptyState,
 	ExternalLink,
+	FadeContent,
 	MATCH_STATUS_LABELS,
 	MapPin,
 	type MatchStatus,
@@ -85,12 +86,14 @@ function VenueDetailPage() {
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
 				<div className="min-w-0 space-y-4">
 					{located && (
-						<VenueMap
-							latitude={v.latitude}
-							longitude={v.longitude}
-							name={v.name}
-							height="280px"
-						/>
+						<FadeContent effect="focus" duration={0.8} once>
+							<VenueMap
+								latitude={v.latitude}
+								longitude={v.longitude}
+								name={v.name}
+								height="280px"
+							/>
+						</FadeContent>
 					)}
 					<Card className="space-y-1 p-4 text-sm">
 						<div className="flex items-center gap-1.5">

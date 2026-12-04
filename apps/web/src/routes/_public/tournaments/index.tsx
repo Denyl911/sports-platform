@@ -4,8 +4,8 @@ import {
 	ArrowLeft,
 	ArrowRight,
 	Badge,
+	BlurText,
 	Button,
-	Card,
 	CardContent,
 	CardHeader,
 	CardTitle,
@@ -14,6 +14,7 @@ import {
 	Select,
 	Skeleton,
 	SportIcon,
+	SpotlightCard,
 	Trophy,
 } from "@sports/ui";
 import type { QueryClient } from "@tanstack/react-query";
@@ -146,7 +147,12 @@ function TournamentsPage() {
 	return (
 		<div className="demo-page space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h1 className="demo-title">Torneos</h1>
+				<BlurText
+					tag="h1"
+					text="Torneos"
+					className="demo-title"
+					animateBy="words"
+				/>
 				<Badge variant="secondary">{total} total</Badge>
 			</div>
 
@@ -197,7 +203,11 @@ function TournamentsPage() {
 						params={{ tournamentId: t.id }}
 						className="no-underline"
 					>
-						<Card className="h-full p-4 hover:border-(--lagoon-deep)">
+						<SpotlightCard
+							className="h-full rounded-[1.25rem] p-4"
+							spotlightColor="var(--primary)"
+							intensity={0.1}
+						>
 							<CardHeader className="flex flex-row items-center justify-between gap-2 p-0 pb-2">
 								<CardTitle className="text-base">{t.name}</CardTitle>
 								<ArrowRight
@@ -219,7 +229,7 @@ function TournamentsPage() {
 									</Badge>
 								</div>
 							</CardContent>
-						</Card>
+						</SpotlightCard>
 					</Link>
 				))}
 			</div>

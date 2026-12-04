@@ -1,19 +1,9 @@
 import { type HTMLMotionProps, motion } from "motion/react";
 import type * as React from "react";
 import { cn } from "../../lib/utils";
-import { Badge } from "../ui/badge";
+import StatusMark, { type StatusMarkStatus } from "../bits/StatusMark";
 import { Card } from "../ui/card";
-import {
-	CalendarDays,
-	CircleAlert,
-	CircleCheck,
-	DECORATIVE,
-	Flag,
-	type LucideIcon,
-	MapPin,
-	Pause,
-	Radio,
-} from "../ui/icon";
+import { CalendarDays, DECORATIVE, MapPin } from "../ui/icon";
 
 /** La tarjeta viva: lift muelle en hover (ADR 009 — runtime único motion). */
 const LiftCard = motion.create(Card);
@@ -73,13 +63,13 @@ export function matchStatusBadgeVariant(
  * (el mismo marcador vivo de la fase 2), así que `in_progress` queda aquí
  * solo para que el mapa sea total y el siguiente estado no se olvide.
  */
-const statusIcon: Record<MatchStatus, LucideIcon> = {
-	scheduled: CalendarDays,
-	in_progress: Radio,
-	paused: Pause,
-	finished: CircleCheck,
-	cancelled: CircleAlert,
-	walkover: Flag,
+const STATUS_MARK: Record<MatchStatus, StatusMarkStatus> = {
+	scheduled: "pending",
+	in_progress: "running",
+	paused: "running",
+	finished: "done",
+	cancelled: "cancelled",
+	walkover: "done",
 };
 
 export function MatchCard({
@@ -97,7 +87,6 @@ export function MatchCard({
 	...props
 }: MatchCardProps) {
 	const isLive = live ?? status === "in_progress";
-	const StatusIcon = statusIcon[status];
 	const showScore =
 		homeScore !== null &&
 		homeScore !== undefined &&
@@ -144,14 +133,13 @@ export function MatchCard({
 								: "—"}
 						</div>
 					)}
-					<Badge variant={matchStatusBadgeVariant(status)} className="gap-1">
-						{isLive ? (
-							<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-(--lagoon)" />
-						) : (
-							<StatusIcon {...DECORATIVE} className="size-3.5" />
-						)}
-						{MATCH_STATUS_LABELS[status]}
-					</Badge>
+					<StatusMark
+						status={STATUS_MARK[status]}
+						label={MATCH_STATUS_LABELS[status]}
+						size={16}
+						fontSize={12}
+						strokeWidth={2}
+					/>
 				</div>
 				<TeamMini team={awayTeam} align="right" />
 			</div>

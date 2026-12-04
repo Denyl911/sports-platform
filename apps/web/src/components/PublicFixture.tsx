@@ -8,11 +8,8 @@ import {
 	DECORATIVE,
 	EmptyState,
 	Field,
-	MATCH_STATUS_LABELS,
 	MapPin,
 	type MatchStatus,
-	matchStatusBadgeVariant,
-	Radio,
 	RubberSegment,
 	Select,
 	Swords,
@@ -29,6 +26,7 @@ import {
 	matchdayDateLabel,
 	toDate,
 } from "../lib/fixture-date";
+import { MatchStatusMark } from "./MatchStatusMark";
 
 type FixtureItem = StageFixture["items"][number];
 type GroupOption = { id: string; name: string };
@@ -311,12 +309,7 @@ function PublicMatchCard({
 							"Sin programar"
 						)}
 					</span>
-					<Badge variant={matchStatusBadgeVariant(status)} className="gap-1">
-						{status === "in_progress" && (
-							<Radio {...DECORATIVE} className="size-3.5 animate-pulse" />
-						)}
-						{MATCH_STATUS_LABELS[status]}
-					</Badge>
+					<MatchStatusMark status={status} />
 				</div>
 
 				<div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">

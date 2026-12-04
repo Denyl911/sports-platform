@@ -1,6 +1,7 @@
 import { type Player, queryKeys, unwrap } from "@sports/api-client";
 import {
 	ArrowRight,
+	BlurText,
 	Card,
 	CardHeader,
 	CardTitle,
@@ -82,7 +83,12 @@ function PlayersPage() {
 
 	return (
 		<div className="demo-page space-y-4">
-			<h1 className="demo-title">Jugadores</h1>
+			<BlurText
+				tag="h1"
+				text="Jugadores"
+				className="demo-title"
+				animateBy="words"
+			/>
 			<div className="relative">
 				<Search
 					{...DECORATIVE}

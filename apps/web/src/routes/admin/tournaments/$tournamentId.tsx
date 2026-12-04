@@ -24,6 +24,7 @@ import {
 	EditDialog,
 	EmptyState,
 	Field,
+	FuseButton,
 	Input,
 	Label,
 	Pencil,
@@ -48,6 +49,7 @@ import {
 	EDITION_STATUS,
 	type EditionStatus,
 } from "../../../lib/categories";
+import { dateOnlyInput, formatDateOnly } from "../../../lib/fixture-date";
 import { ROLE_INFO } from "../../../lib/roles";
 
 export const Route = createFileRoute("/admin/tournaments/$tournamentId")({
@@ -65,7 +67,6 @@ function AdminTournamentDetailPage() {
 	const update = useUpdateTournament(api);
 	const createEdition = useCreateEdition(api);
 	const deleteEdition = useDeleteEdition(api);
-	const confirm = useConfirm();
 
 	const t = tournamentData as
 		| { id: string; name: string; sportId: string; description?: string | null }
@@ -90,6 +91,12 @@ function AdminTournamentDetailPage() {
 	const [name, setName] = React.useState("");
 	const [eName, setEName] = React.useState("");
 	const [eCategory, setECategory] = React.useState("open");
+	const [eStatus, setEStatus] = React.useState<EditionStatus>("draft");
+	const [eStartDate, setEStartDate] = React.useState("");
+	const [eEndDate, setEEndDate] = React.useState("");
+	const [eNameError, setENameError] = React.useState<string | null>(null);
+	const [eDatesError, setEDatesError] = React.useState<string | null>(null);
+	const [eFormError, setEFormError] = React.useState<string | null>(null);
 	const [editingEdition, setEditingEdition] = React.useState<
 		(typeof editions)[number] | null
 	>(null);
@@ -119,15 +126,43 @@ function AdminTournamentDetailPage() {
 
 	const onCreateEdition = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
+		const trimmed = eName.trim();
+		setENameError(null);
+		setEDatesError(null);
+		setEFormError(null);
+		if (!trimmed) {
+			setENameError("Poné un nombre para la edición.");
+			return;
+		}
+		if (eStartDate && eEndDate && eStartDate > eEndDate) {
+			setEDatesError("La fecha de fin no puede ser anterior al inicio.");
+			return;
+		}
 		try {
 			await createEdition.mutateAsync({
 				tournamentId,
-				body: { name: eName, category: eCategory },
+				body: {
+					name: trimmed,
+					category: eCategory,
+					status: eStatus,
+					...(eStartDate ? { startDate: eStartDate } : {}),
+					...(eEndDate ? { endDate: eEndDate } : {}),
+				},
 			});
 			setEName("");
-			toast.success("Edición creada", `«${eName.trim()}» está lista.`);
+			setEStatus("draft");
+			setEStartDate("");
+			setEEndDate("");
+			toast.success("Edición creada", `«${trimmed}» está lista.`);
 		} catch (err) {
-			toast.error("No se pudo crear la edición", getApiErrorMessage(err));
+			const message = getApiErrorMessage(err);
+			if (/nombre|existe|duplic/i.test(message)) {
+				setENameError(message);
+			} else if (/fecha|rango|inicio|fin/i.test(message)) {
+				setEDatesError(message);
+			} else {
+				setEFormError(message);
+			}
 		}
 	};
 
@@ -176,35 +211,88 @@ function AdminTournamentDetailPage() {
 					u18…). Sin edición no hay etapas ni partidos, así que este es el paso
 					2: créala aquí y sigue con sus etapas.
 				</p>
-				<form onSubmit={onCreateEdition} className="mt-3 flex flex-wrap gap-3">
-					<Field
-						label="Nombre"
-						htmlFor="edition-name"
-						className="min-w-56 flex-1"
-					>
-						<Input
-							id="edition-name"
-							value={eName}
-							onChange={(e) => setEName(e.target.value)}
-							placeholder="2026"
-							required
-						/>
-					</Field>
-					<Field label="Categoría" htmlFor="edition-category" className="w-48">
-						<CategoryField
-							id="edition-category"
-							value={eCategory}
-							onChange={setECategory}
-						/>
-					</Field>
-					<Button
-						type="submit"
-						icon={Plus}
-						className="self-end"
-						disabled={createEdition.isPending}
-					>
-						{createEdition.isPending ? "Creando…" : "Crear edición"}
-					</Button>
+				<form onSubmit={onCreateEdition} className="mt-3 space-y-3">
+					<div className="flex flex-wrap items-start gap-3">
+						<Field
+							label="Nombre"
+							htmlFor="edition-name"
+							error={eNameError}
+							className="min-w-56 flex-1"
+						>
+							<Input
+								id="edition-name"
+								value={eName}
+								onChange={(e) => setEName(e.target.value)}
+								placeholder="2026"
+								required
+							/>
+						</Field>
+						<Field
+							label="Categoría"
+							htmlFor="edition-category"
+							className="w-48"
+						>
+							<CategoryField
+								id="edition-category"
+								value={eCategory}
+								onChange={setECategory}
+							/>
+						</Field>
+						<Field label="Estado" htmlFor="edition-status" className="w-44">
+							<Select
+								id="edition-status"
+								value={eStatus}
+								onChange={(e) => setEStatus(e.target.value as EditionStatus)}
+							>
+								{(
+									Object.entries(EDITION_STATUS) as [
+										EditionStatus,
+										(typeof EDITION_STATUS)[EditionStatus],
+									][]
+								).map(([value, { label }]) => (
+									<option key={value} value={value}>
+										{label}
+									</option>
+								))}
+							</Select>
+						</Field>
+					</div>
+					<div className="flex flex-wrap items-start gap-3">
+						<Field label="Inicio" htmlFor="edition-start" className="w-44">
+							<Input
+								id="edition-start"
+								type="date"
+								value={eStartDate}
+								onChange={(e) => setEStartDate(e.target.value)}
+							/>
+						</Field>
+						<Field
+							label="Fin"
+							htmlFor="edition-end"
+							error={eDatesError}
+							className="w-44"
+						>
+							<Input
+								id="edition-end"
+								type="date"
+								value={eEndDate}
+								onChange={(e) => setEEndDate(e.target.value)}
+							/>
+						</Field>
+						<Button
+							type="submit"
+							icon={Plus}
+							className="sm:mt-6"
+							disabled={createEdition.isPending}
+						>
+							{createEdition.isPending ? "Creando…" : "Crear edición"}
+						</Button>
+					</div>
+					{eFormError && (
+						<p role="alert" className="m-0 text-sm text-destructive">
+							{eFormError}
+						</p>
+					)}
 				</form>
 				{editionsPending ? (
 					<div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -241,6 +329,18 @@ function AdminTournamentDetailPage() {
 													?.label ?? ed.category}
 											</Badge>
 										</div>
+										<div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+											<CalendarDays
+												{...DECORATIVE}
+												className="size-3.5 shrink-0"
+											/>
+											{ed.startDate
+												? formatDateOnly(ed.startDate)
+												: ed.endDate
+													? "Sin inicio"
+													: "Sin fechas"}
+											{ed.endDate && ` – ${formatDateOnly(ed.endDate)}`}
+										</div>
 									</div>
 									<div className="flex shrink-0 gap-1">
 										<Button
@@ -251,29 +351,25 @@ function AdminTournamentDetailPage() {
 											title="Editar"
 											onClick={() => setEditingEdition(ed)}
 										/>
-										<Button
-											variant="destructive"
-											size="icon-sm"
-											icon={Trash2}
-											aria-label="Eliminar"
-											title="Eliminar"
-											onClick={async () => {
-												const ok = await confirm({
-													title: "Eliminar edición",
-													description: `Se elimina «${ed.name}» y sus etapas. No se puede deshacer.`,
-													confirmLabel: "Eliminar",
+										<FuseButton
+											label="Eliminar"
+											doneLabel="Eliminada"
+											undoLabel="Deshacer"
+											size="sm"
+											undoWindow={4000}
+											commitOn="fuseEnd"
+											icon={<Trash2 {...DECORATIVE} className="size-3.5" />}
+											onCommit={() => {
+												deleteEdition.mutate(ed.id, {
+													onSuccess: () => toast.success("Edición eliminada"),
+													onError: (err) =>
+														toast.error(
+															"No se pudo eliminar la edición",
+															getApiErrorMessage(err),
+														),
 												});
-												if (!ok) return;
-												try {
-													await deleteEdition.mutateAsync(ed.id);
-													toast.success("Edición eliminada");
-												} catch (err) {
-													toast.error(
-														"No se pudo eliminar la edición",
-														getApiErrorMessage(err),
-													);
-												}
 											}}
+											onUndo={() => toast.success("Eliminación cancelada")}
 										/>
 									</div>
 								</div>
@@ -534,8 +630,10 @@ function EditionEditDialog({
 	const [status, setStatus] = React.useState<EditionStatus>(
 		edition.status as EditionStatus,
 	);
-	const [startDate, setStartDate] = React.useState(edition.startDate ?? "");
-	const [endDate, setEndDate] = React.useState(edition.endDate ?? "");
+	const [startDate, setStartDate] = React.useState(
+		dateOnlyInput(edition.startDate),
+	);
+	const [endDate, setEndDate] = React.useState(dateOnlyInput(edition.endDate));
 
 	const onSubmit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();

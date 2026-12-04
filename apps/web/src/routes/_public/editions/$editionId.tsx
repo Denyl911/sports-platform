@@ -10,6 +10,7 @@ import {
 	type EditionStatus,
 	EmptyState,
 	Layers,
+	LogoLoop,
 	TournamentHeader,
 	Users,
 } from "@sports/ui";
@@ -264,6 +265,28 @@ function RosterSection({
 	return (
 		<div>
 			<h2 className="demo-section-title mb-2">Plantel</h2>
+			{byTeam.size > 0 && (
+				<div className="mb-4">
+					<LogoLoop
+						logos={Array.from(byTeam.values()).map(({ team }) => ({
+							node: (
+								<span className="rounded-full border border-border bg-card px-3 py-1 text-sm font-semibold text-foreground">
+									{team.name}
+								</span>
+							),
+							title: team.name,
+							href: `/teams/${team.id}?editionId=${editionId}&tournamentId=${tournamentId}`,
+						}))}
+						logoHeight={32}
+						gap={12}
+						speed={30}
+						pauseOnHover
+						fadeOut
+						fadeOutColor="var(--background)"
+						ariaLabel="Equipos de la edición"
+					/>
+				</div>
+			)}
 			{items.length === 0 ? (
 				<EmptyState
 					icon={Users}

@@ -2,7 +2,6 @@ import { queryKeys, unwrap } from "@sports/api-client";
 import {
 	Badge,
 	CalendarDays,
-	Card,
 	CardContent,
 	CardHeader,
 	CardTitle,
@@ -11,6 +10,7 @@ import {
 	type EditionStatus,
 	EmptyState,
 	PulseHeart,
+	SpotlightCard,
 	TournamentHeader,
 } from "@sports/ui";
 import type { QueryClient } from "@tanstack/react-query";
@@ -22,7 +22,7 @@ import {
 	subscribeFavorite,
 	useFavorite,
 } from "../../../lib/favorites";
-import { formatDay } from "../../../lib/fixture-date";
+import { formatDateOnly } from "../../../lib/fixture-date";
 
 export const Route = createFileRoute("/_public/tournaments/$tournamentId")({
 	loader: async ({ context, params }) => {
@@ -148,7 +148,11 @@ function TournamentDetailPage() {
 								params={{ editionId: e.id }}
 								className="no-underline"
 							>
-								<Card className="p-4 hover:border-primary">
+								<SpotlightCard
+									className="rounded-[1.25rem] p-4"
+									spotlightColor="var(--primary)"
+									intensity={0.1}
+								>
 									<CardHeader className="p-0 pb-2">
 										<CardTitle className="text-base">{e.name}</CardTitle>
 									</CardHeader>
@@ -162,14 +166,14 @@ function TournamentDetailPage() {
 												className="size-3.5 shrink-0"
 											/>
 											{e.startDate
-												? formatDay(e.startDate)
+												? formatDateOnly(e.startDate)
 												: e.endDate
 													? "Sin inicio"
 													: "Sin fechas"}
-											{e.endDate && ` – ${formatDay(e.endDate)}`}
+											{e.endDate && ` – ${formatDateOnly(e.endDate)}`}
 										</div>
 									</CardContent>
-								</Card>
+								</SpotlightCard>
 							</Link>
 						))}
 					</div>

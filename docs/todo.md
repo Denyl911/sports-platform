@@ -6,20 +6,6 @@ Every concrete item open in the repository, worth doing and not needed right now
 
 ---
 
-## P2
-
-**The migration ledger is empty.** `packages/db/drizzle/` has no generated migrations — `db:generate` has never been run — and every schema build today comes from `db:push` (tests, CI's service container). That is fine while nothing is deployed; the moment an environment exists that runs `db:migrate`, it has nothing to apply.
-Needs: the first `bun run db:generate` against the current schema, with the generated files committed and CI keeping `db:push` for its ephemeral base; what would settle it is `db:migrate` on a fresh instance producing the same schema `db:push` does.
-
-**CI's `check` gate is a mutating scan.** The workspace `check` scripts run `biome check --write`; in CI the fixes are written to a throwaway filesystem and the run can pass green over formatting drift that a local run would have fixed. A gate that quietly auto-repairs the thing it checks is weaker than the same check without the flag.
-Needs: a non-mutating variant for CI (`biome check` without `--write`, keeping the local `--write` ergonomics); what would settle it is a deliberately misformatted file landing in a PR and the gate going red on it.
-
-**Creating an edition carries its dates and status from the start.** The inline form creates only name+category (`apps/web/src/routes/admin/tournaments/$tournamentId.tsx:125,179`); dates and status live only in `EditionEditDialog`, forcing a second step for data known at creation time.
-Needs: start/end dates and status in the inline form with `Field` and inline error, on the same contract; what would settle it is creating an edition with its dates in one submit.
-
-**The remaining mapped react-bits enter with their surfaces.** Four bits landed with P2 (`RubberSegment`, `GlideSelect`, `PulseHeart`, `Stepper`); the rest of the probed catalog still maps to surfaces without them: `JellyRadio` (stage-type picker), `StatusMark` (match status badge), `WarmTooltip` (icon-only actions in dense tables), `BlurText`/`ScrollReveal` (public page titles, one of the two), `HoldButton`/`FuseButton` (destructive confirm and its undo window), `GradualBlur` (ticker edges), `LogoLoop` (participating clubs), `SpotlightCard` (tournament and edition cards), `AnimatedContent`/`FadeContent` (section and media reveals).
-Needs: each bit vendored into `packages/ui/src/components/bits/` with the token pass, its engine's dependencies declared in `packages/ui/package.json`, the bundle delta measured per bit, a `prefers-reduced-motion` variant and a tap/keyboard alternative for every gesture; what would settle it is each named surface carrying its bit with the gate green.
-
 ## P3
 
 **The last Eden payload casts live in two admin files.** The P3 pass removed every `as never` on an Eden mutation call except two writes in files under active edit: stage creation (`apps/web/src/routes/admin/stages/$stageId.tsx`) and team creation (`apps/web/src/routes/admin/teams/index.tsx`); the router-context cast in `apps/web/src/providers/AppProviders.tsx` is structural, not a contract cast, and stays with its biome-ignore.
@@ -39,3 +25,22 @@ Needs: nav and actions per role (referee to their matches, statistician to captu
 
 **The legacy token names leave the components: semantic utilities everywhere.** 81 files and ~570 occurrences still speak the alias bridge (`--sea-ink`, `--sea-ink-soft`, `--line`, `--chip-bg`, `--chip-line`, `--surface`, `--surface-strong`, `--lagoon`, `--lagoon-deep`, `--palm`, `--kicker`, `--foam`, `--header-bg`, `--inset-glint`); the bridge exists only so the theme swap landed without a visual regression, and it is a second vocabulary until it is paid.
 Needs: a mechanical pass per file to the semantic utilities (`text-foreground`, `text-muted-foreground`, `border-border`, `bg-accent`, `bg-card`, `bg-muted`, `bg-primary`/`text-primary`, `text-chart-2`, …), the alias block deleted from `packages/ui/src/styles.css` at the end, and both-mode screenshots per touched surface; what would settle it is a grep for the legacy names in `apps/web/src` and `packages/ui/src` at zero with the gate green.
+
+**Hace falta un script para hacer un seed de un super admin**
+Needs: un script idempotente que cree el super admin contra la base configurada (sin credenciales en el repo); what would settle it is correrlo sobre una instancia limpia e iniciar sesión con esa cuenta.
+
+## P4
+
+**Migrar a Elysia v2 y Eden** Evaluar primero, si es viable se realiza y se verifica que nada se rompa
+(https://next.elysiajs.com/quick-start/) Blog sobre migracion (https://elysiajs.com/blog/elysia-20.html)
+Eden (https://next.elysiajs.com/eden/installation/) (https://next.elysiajs.com/eden/treaty/legacy/)
+"Plugin versions
+Use plugin versions whose Elysia peer dependency matches your application. The Elysia 2 plugin branches use prerelease versions; older plugin releases can depend on removed Elysia 1 APIs. Community entries below are a directory, not a compatibility guarantee."
+Y revisar si nos sirve el plugin de tanstack query (https://github.com/xkelxmc/eden-tanstack-query)
+Needs: un spike en rama que confirme si Elysia 2 + Eden 2 conservan los contratos derivados y el treaty (ADR 001 y ADR 003) y si el plugin de TanStack Query es compatible; what would settle it is el informe del spike y un ADR de decisión, no un commit de migración sobre master.
+
+
+## P5
+
+**Adaptar app a un SaS** que todos los catalogos exeptuando el de deportes sean por torneo. que equipos o teams sean cidudadanos de primera clase dejando los clubes en segunda clase y opcionales. Adaptar RBAC. Cada torneo deberia de tener una url con su landing propia y toda la info del torneo.
+Needs: un ADR que decida la tenencia de catálogos (por torneo vs global), equipos de primera clase con clubes opcionales, el impacto en RBAC y en las URLs antes de mover código; what would settle it is ese ADR aceptado y los slices del plan en este archivo.

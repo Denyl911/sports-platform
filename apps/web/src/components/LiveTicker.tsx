@@ -1,4 +1,5 @@
 import { type MatchWithTeams, queryKeys, unwrap } from "@sports/api-client";
+import { GradualBlur } from "@sports/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { api } from "../lib/api";
@@ -23,13 +24,31 @@ export default function LiveTicker() {
 	if (!items?.length) return null;
 
 	return (
-		<section className="live-ticker" aria-label="Marcadores en vivo">
+		<section className="live-ticker relative" aria-label="Marcadores en vivo">
+			<GradualBlur
+				position="left"
+				height="100%"
+				width="5rem"
+				strength={1.4}
+				layers={4}
+				zIndex={2}
+				className="hidden sm:block"
+			/>
 			<div className="ticker-track">
 				<TickerCopy items={items} />
 				{/* Copia doble para el loop sin costura: fuera del foco y del
 				    lector, invisible bajo movimiento reducido. */}
 				<TickerCopy items={items} dup />
 			</div>
+			<GradualBlur
+				position="right"
+				height="100%"
+				width="5rem"
+				strength={1.4}
+				layers={4}
+				zIndex={2}
+				className="hidden sm:block"
+			/>
 		</section>
 	);
 }

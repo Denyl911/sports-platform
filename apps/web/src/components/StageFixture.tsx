@@ -23,9 +23,7 @@ import {
 	ExternalLink,
 	Field,
 	Input,
-	MATCH_STATUS_LABELS,
 	type MatchStatus,
-	matchStatusBadgeVariant,
 	Pencil,
 	Plus,
 	RefreshCw,
@@ -42,6 +40,7 @@ import {
 	TableRow,
 	Trash2,
 	toast,
+	WarmTooltip,
 } from "@sports/ui";
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
@@ -60,6 +59,7 @@ import {
 	toDate,
 	todayLocalDate,
 } from "../lib/fixture-date";
+import { MatchStatusMark } from "./MatchStatusMark";
 
 type FixtureItem = StageFixtureResponse["items"][number];
 type VenueOption = { id: string; name: string; fieldCount: number };
@@ -504,23 +504,19 @@ function MatchdayTable({
 									)}
 								</TableCell>
 								<TableCell>
-									<Badge
-										variant={matchStatusBadgeVariant(status)}
-										className="whitespace-nowrap"
-									>
-										{MATCH_STATUS_LABELS[status] ?? status}
-									</Badge>
+									<MatchStatusMark status={status} />
 								</TableCell>
 								<TableCell>
 									<div className="flex items-center justify-end gap-1">
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											icon={Pencil}
-											aria-label={`Editar ${teamName(match.homeTeam)} contra ${teamName(match.awayTeam)}`}
-											title="Editar fecha, sede y cancha"
-											onClick={() => onEdit(match)}
-										/>
+										<WarmTooltip content="Editar fecha, sede y cancha">
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												icon={Pencil}
+												aria-label={`Editar ${teamName(match.homeTeam)} contra ${teamName(match.awayTeam)}`}
+												onClick={() => onEdit(match)}
+											/>
+										</WarmTooltip>
 										<Link
 											to="/admin/matches/$matchId"
 											params={{ matchId: match.id }}
@@ -811,15 +807,17 @@ function GenerateFixtureDialog({
 									required
 								/>
 							</Field>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								icon={Trash2}
-								aria-label={`Quitar hora ${index + 1}`}
-								onClick={() => removeTimeAt(index)}
-								disabled={times.length === 1}
-							/>
+							<WarmTooltip content={`Quitar hora ${index + 1}`}>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									icon={Trash2}
+									aria-label={`Quitar hora ${index + 1}`}
+									onClick={() => removeTimeAt(index)}
+									disabled={times.length === 1}
+								/>
+							</WarmTooltip>
 						</div>
 					))}
 					<div className="flex flex-wrap items-center gap-2">

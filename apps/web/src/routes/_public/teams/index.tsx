@@ -2,6 +2,7 @@ import { type Club, queryKeys, type Team, unwrap } from "@sports/api-client";
 import {
 	ArrowRight,
 	Badge,
+	BlurText,
 	Building2,
 	Card,
 	CardHeader,
@@ -106,7 +107,12 @@ function TeamsPage() {
 
 	return (
 		<div className="demo-page space-y-4">
-			<h1 className="demo-title">Equipos</h1>
+			<BlurText
+				tag="h1"
+				text="Equipos"
+				className="demo-title"
+				animateBy="words"
+			/>
 			<div className="flex flex-wrap items-center gap-3">
 				<GlideSelect
 					ariaLabel="Filtrar por club"

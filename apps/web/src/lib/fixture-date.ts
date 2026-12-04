@@ -65,6 +65,32 @@ export function formatTime(value: Date | string | null | undefined): string {
 	return date ? TIME_FORMAT.format(date) : "";
 }
 
+/**
+ * Una fecha sin hora puede llegar como `YYYY-MM-DD` (columna `date`) o como
+ * instante ISO (respuesta de una mutación serializada). El input `date` y la
+ * etiqueta necesitan el día calendario, nunca un corrimiento de zona.
+ */
+export function dateOnlyInput(value: Date | string | null | undefined): string {
+	if (!value) return "";
+	// La columna `date` representa un día calendario: si viaja como instante
+	// (UTC midnight), sus componentes UTC son el día, no los locales.
+	if (value instanceof Date) {
+		if (Number.isNaN(value.getTime())) return "";
+		return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(
+			value.getUTCDate(),
+		)}`;
+	}
+	const match = /^(\d{4}-\d{2}-\d{2})/.exec(value);
+	return match?.[1] ?? localDateKey(value) ?? "";
+}
+
+export function formatDateOnly(
+	value: Date | string | null | undefined,
+): string {
+	const key = dateOnlyInput(value);
+	return key ? formatDateKey(key) : "Sin fecha";
+}
+
 export function formatDateKey(key: string): string {
 	const date = new Date(`${key}T12:00:00`);
 	return Number.isNaN(date.getTime()) ? key : DAY_FORMAT.format(date);

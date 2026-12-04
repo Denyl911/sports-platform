@@ -1,6 +1,7 @@
 import { queryKeys, unwrap } from "@sports/api-client";
 import {
 	ArrowRight,
+	BlurText,
 	Card,
 	CardHeader,
 	CardTitle,
@@ -43,7 +44,12 @@ function VenuesPage() {
 
 	return (
 		<div className="demo-page space-y-4">
-			<h1 className="demo-title">Sedes</h1>
+			<BlurText
+				tag="h1"
+				text="Sedes"
+				className="demo-title"
+				animateBy="words"
+			/>
 			<div className="grid gap-3 sm:grid-cols-2">
 				{venues.map((v) => (
 					<Link

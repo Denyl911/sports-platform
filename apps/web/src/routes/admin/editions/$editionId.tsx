@@ -12,10 +12,10 @@ import {
 	EditDialog,
 	Field,
 	Input,
+	JellyRadio,
 	Label,
 	Plus,
 	Save,
-	Select,
 	Skeleton,
 	toast,
 } from "@sports/ui";
@@ -153,18 +153,18 @@ function AdminEditionDetailPage() {
 							required
 						/>
 					</Field>
-					<Field label="Tipo" htmlFor="stage-type" className="w-64">
-						<Select
+					<Field label="Tipo" htmlFor="stage-type" className="w-full sm:w-auto">
+						<JellyRadio
 							id="stage-type"
+							items={STAGE_TYPES.map(([value, label]) => ({
+								value,
+								label,
+							}))}
 							value={stageType}
-							onChange={(e) => setStageType(e.target.value as StageType)}
-						>
-							{STAGE_TYPES.map(([value, label]) => (
-								<option key={value} value={value}>
-									{label}
-								</option>
-							))}
-						</Select>
+							onChange={(value) => setStageType(value as StageType)}
+							size="sm"
+							ariaLabel="Tipo de etapa"
+						/>
 					</Field>
 					<Field label="Orden" htmlFor="stage-order" className="w-24">
 						<Input
@@ -305,17 +305,19 @@ function StageEditDialog({
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
 					<div>
-						<Label>Tipo</Label>
-						<Select
+						<span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+							Tipo
+						</span>
+						<JellyRadio
+							items={STAGE_TYPES.map(([value, label]) => ({
+								value,
+								label,
+							}))}
 							value={stageType}
-							onChange={(e) => setStageType(e.target.value as StageType)}
-						>
-							{STAGE_TYPES.map(([value, label]) => (
-								<option key={value} value={value}>
-									{label}
-								</option>
-							))}
-						</Select>
+							onChange={(value) => setStageType(value as StageType)}
+							size="sm"
+							ariaLabel="Tipo de etapa"
+						/>
 					</div>
 					<div>
 						<Label>Orden</Label>

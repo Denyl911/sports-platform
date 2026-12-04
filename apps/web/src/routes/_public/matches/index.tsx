@@ -2,6 +2,7 @@ import { type MatchWithTeams, queryKeys, unwrap } from "@sports/api-client";
 import { useMatches, useTournaments } from "@sports/api-client/hooks";
 import {
 	Badge,
+	BlurText,
 	EmptyState,
 	Field,
 	Input,
@@ -110,7 +111,12 @@ function MatchesPage() {
 	return (
 		<div className="demo-page space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h1 className="demo-title">Partidos</h1>
+				<BlurText
+					tag="h1"
+					text="Partidos"
+					className="demo-title"
+					animateBy="words"
+				/>
 				<Badge variant="secondary">{total} partidos</Badge>
 			</div>
 			<div className="flex flex-wrap items-end gap-3">

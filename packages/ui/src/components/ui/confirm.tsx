@@ -1,4 +1,5 @@
 import * as React from "react";
+import HoldButton from "../bits/HoldButton";
 import { Button } from "./button";
 import { DECORATIVE, TriangleAlert } from "./icon";
 
@@ -87,18 +88,25 @@ export function ConfirmProvider({ children }: ConfirmProviderProps) {
 							>
 								{pending.options.cancelLabel ?? "Cancelar"}
 							</Button>
-							<Button
-								type="button"
-								variant={
-									pending.options.destructive === false
-										? "default"
-										: "destructive"
-								}
-								size="sm"
-								onClick={() => answer(true)}
-							>
-								{pending.options.confirmLabel ?? "Confirmar"}
-							</Button>
+							{pending.options.destructive === false ? (
+								<Button
+									type="button"
+									variant="default"
+									size="sm"
+									onClick={() => answer(true)}
+								>
+									{pending.options.confirmLabel ?? "Confirmar"}
+								</Button>
+							) : (
+								<HoldButton
+									size="sm"
+									holdTime={800}
+									onHold={() => answer(true)}
+									doneLabel="Confirmado"
+								>
+									{pending.options.confirmLabel ?? "Mantener para confirmar"}
+								</HoldButton>
+							)}
 						</div>
 					</div>
 				</div>

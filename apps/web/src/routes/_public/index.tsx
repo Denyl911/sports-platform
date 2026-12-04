@@ -1,5 +1,6 @@
 import { type MatchWithTeams, queryKeys, unwrap } from "@sports/api-client";
 import {
+	AnimatedContent,
 	AnimatedList,
 	ArrowRight,
 	Badge,
@@ -14,6 +15,7 @@ import {
 	Medal,
 	Radio,
 	SplitText,
+	SpotlightCard,
 	Swords,
 	Trophy,
 	Users,
@@ -204,167 +206,179 @@ function HomePage() {
 					</Link>
 				)}
 
-				<section>
-					<SectionHeader
-						icon={Trophy}
-						title="Torneos destacados"
-						subtitle="Competiciones abiertas y en curso."
-						action={
-							<Link
-								to="/tournaments"
-								className="inline-flex items-center gap-1 text-sm font-semibold text-primary no-underline hover:underline"
-							>
-								Ver todos
-								<ArrowRight {...DECORATIVE} className="size-4" />
-							</Link>
-						}
-					/>
-					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-						{tournaments.map((t) => (
-							<Link
-								key={t.id}
-								to="/tournaments/$tournamentId"
-								params={{ tournamentId: t.id }}
-								className="group relative block overflow-hidden rounded-[1.5rem] border border-border bg-card p-5 no-underline transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_24px_60px_-30px_var(--primary)]"
-							>
-								<div
-									aria-hidden
-									className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-primary/15 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
-								/>
-								<div className="relative flex items-start justify-between gap-3">
-									<div className="min-w-0">
-										<h3 className="m-0 truncate text-base font-bold text-foreground">
-											{t.name}
-										</h3>
-										<p className="m-0 mt-1 line-clamp-2 text-sm text-muted-foreground">
-											{t.description?.trim() ||
-												"Fixture, posiciones y resultados."}
-										</p>
-									</div>
-									<ArrowRight
-										{...DECORATIVE}
-										className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-									/>
-								</div>
-								<div className="relative mt-4">
-									<Badge
-										variant="outline"
-										className="gap-1.5 border-border bg-background/60"
-									>
-										<Dumbbell {...DECORATIVE} className="size-3.5" />
-										{sportNames.get(t.sportId) ?? t.sportId}
-									</Badge>
-								</div>
-							</Link>
-						))}
-					</div>
-					{tournaments.length === 0 && (
-						<EmptyState
+				<AnimatedContent distance={24} duration={0.8} once>
+					<section>
+						<SectionHeader
 							icon={Trophy}
-							title="Aún no hay torneos publicados"
-							description="Cuando se abra una competición aparece aquí."
+							title="Torneos destacados"
+							subtitle="Competiciones abiertas y en curso."
+							action={
+								<Link
+									to="/tournaments"
+									className="inline-flex items-center gap-1 text-sm font-semibold text-primary no-underline hover:underline"
+								>
+									Ver todos
+									<ArrowRight {...DECORATIVE} className="size-4" />
+								</Link>
+							}
 						/>
-					)}
-				</section>
+						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+							{tournaments.map((t) => (
+								<SpotlightCard
+									key={t.id}
+									className="h-full rounded-[1.5rem] p-0"
+									spotlightColor="var(--primary)"
+									intensity={0.1}
+								>
+									<Link
+										to="/tournaments/$tournamentId"
+										params={{ tournamentId: t.id }}
+										className="group relative block h-full p-5 no-underline"
+									>
+										<div
+											aria-hidden
+											className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-primary/15 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
+										/>
+										<div className="relative flex items-start justify-between gap-3">
+											<div className="min-w-0">
+												<h3 className="m-0 truncate text-base font-bold text-foreground">
+													{t.name}
+												</h3>
+												<p className="m-0 mt-1 line-clamp-2 text-sm text-muted-foreground">
+													{t.description?.trim() ||
+														"Fixture, posiciones y resultados."}
+												</p>
+											</div>
+											<ArrowRight
+												{...DECORATIVE}
+												className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+											/>
+										</div>
+										<div className="relative mt-4">
+											<Badge
+												variant="outline"
+												className="gap-1.5 border-border bg-background/60"
+											>
+												<Dumbbell {...DECORATIVE} className="size-3.5" />
+												{sportNames.get(t.sportId) ?? t.sportId}
+											</Badge>
+										</div>
+									</Link>
+								</SpotlightCard>
+							))}
+						</div>
+						{tournaments.length === 0 && (
+							<EmptyState
+								icon={Trophy}
+								title="Aún no hay torneos publicados"
+								description="Cuando se abra una competición aparece aquí."
+							/>
+						)}
+					</section>
+				</AnimatedContent>
 
-				<section>
-					<SectionHeader
-						icon={Radio}
-						title="En vivo ahora"
-						subtitle={
-							liveEnvelope.total > 0
-								? `${liveEnvelope.total} ${liveEnvelope.total === 1 ? "partido" : "partidos"} en juego.`
-								: "Sin partidos en juego en este momento."
-						}
-						action={
-							<Link
-								to="/matches"
-								className="inline-flex items-center gap-1 text-sm font-semibold text-primary no-underline hover:underline"
-							>
-								Ver fixture
-								<ArrowRight {...DECORATIVE} className="size-4" />
-							</Link>
-						}
-					/>
-					{liveMatches.length > 0 ? (
-						<AnimatedList
-							items={liveMatches.map((m) => ({
-								id: m.id,
-								icon: (
-									<span className="mt-1.5 h-2 w-2 rounded-full bg-primary" />
-								),
-								title: `${m.homeTeam?.name ?? "Por definir"} vs ${
-									m.awayTeam?.name ?? "Por definir"
-								}`,
-								description: MATCH_STATUS_LABELS[m.status] ?? m.status,
-								meta: (
-									<span className="inline-flex items-baseline gap-1 font-black text-foreground tabular-nums">
-										<CountUp to={m.homeScore} duration={1.2} />
-										<span className="text-xs text-muted-foreground">:</span>
-										<CountUp to={m.awayScore} duration={1.2} />
-									</span>
-								),
-							}))}
-							onItemSelect={(item) => {
-								if (typeof item === "object" && item && "id" in item) {
-									void navigate({
-										to: "/matches/$matchId",
-										params: { matchId: String(item.id) },
-									});
-								}
-							}}
-							width="100%"
-							maxHeight={400}
-							animation="pop"
-							stagger={0.06}
+				<AnimatedContent distance={24} duration={0.8} once>
+					<section>
+						<SectionHeader
+							icon={Radio}
+							title="En vivo ahora"
+							subtitle={
+								liveEnvelope.total > 0
+									? `${liveEnvelope.total} ${liveEnvelope.total === 1 ? "partido" : "partidos"} en juego.`
+									: "Sin partidos en juego en este momento."
+							}
+							action={
+								<Link
+									to="/matches"
+									className="inline-flex items-center gap-1 text-sm font-semibold text-primary no-underline hover:underline"
+								>
+									Ver fixture
+									<ArrowRight {...DECORATIVE} className="size-4" />
+								</Link>
+							}
 						/>
-					) : (
-						<EmptyState
-							icon={Swords}
-							title="Sin partidos en vivo ahora"
-							description="Cuando un partido empiece, su marcador aparece aquí en directo."
-						/>
-					)}
-				</section>
+						{liveMatches.length > 0 ? (
+							<AnimatedList
+								items={liveMatches.map((m) => ({
+									id: m.id,
+									icon: (
+										<span className="mt-1.5 h-2 w-2 rounded-full bg-primary" />
+									),
+									title: `${m.homeTeam?.name ?? "Por definir"} vs ${
+										m.awayTeam?.name ?? "Por definir"
+									}`,
+									description: MATCH_STATUS_LABELS[m.status] ?? m.status,
+									meta: (
+										<span className="inline-flex items-baseline gap-1 font-black text-foreground tabular-nums">
+											<CountUp to={m.homeScore} duration={1.2} />
+											<span className="text-xs text-muted-foreground">:</span>
+											<CountUp to={m.awayScore} duration={1.2} />
+										</span>
+									),
+								}))}
+								onItemSelect={(item) => {
+									if (typeof item === "object" && item && "id" in item) {
+										void navigate({
+											to: "/matches/$matchId",
+											params: { matchId: String(item.id) },
+										});
+									}
+								}}
+								width="100%"
+								maxHeight={400}
+								animation="pop"
+								stagger={0.06}
+							/>
+						) : (
+							<EmptyState
+								icon={Swords}
+								title="Sin partidos en vivo ahora"
+								description="Cuando un partido empiece, su marcador aparece aquí en directo."
+							/>
+						)}
+					</section>
+				</AnimatedContent>
 
-				<section>
-					<SectionHeader
-						icon={Clock}
-						title="Resultados recientes"
-						subtitle="Los últimos partidos finalizados."
-					/>
-					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-						{recentMatches.map((m) => (
-							<Link
-								key={m.id}
-								to="/matches/$matchId"
-								params={{ matchId: m.id }}
-								className="block no-underline"
-							>
-								<MatchCard
-									homeTeam={
-										m.homeTeam ?? { id: `${m.id}-home`, name: "Por definir" }
-									}
-									awayTeam={
-										m.awayTeam ?? { id: `${m.id}-away`, name: "Por definir" }
-									}
-									homeScore={m.homeScore}
-									awayScore={m.awayScore}
-									status={m.status}
-									scheduledAt={m.scheduledAt}
-									venueName={m.venue?.name}
-								/>
-							</Link>
-						))}
-					</div>
-					{recentMatches.length === 0 && (
-						<EmptyState
-							icon={Medal}
-							title="Aún no hay resultados"
-							description="Cuando los partidos se jueguen, sus marcadores se listan aquí."
+				<AnimatedContent distance={24} duration={0.8} once>
+					<section>
+						<SectionHeader
+							icon={Clock}
+							title="Resultados recientes"
+							subtitle="Los últimos partidos finalizados."
 						/>
-					)}
-				</section>
+						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+							{recentMatches.map((m) => (
+								<Link
+									key={m.id}
+									to="/matches/$matchId"
+									params={{ matchId: m.id }}
+									className="block no-underline"
+								>
+									<MatchCard
+										homeTeam={
+											m.homeTeam ?? { id: `${m.id}-home`, name: "Por definir" }
+										}
+										awayTeam={
+											m.awayTeam ?? { id: `${m.id}-away`, name: "Por definir" }
+										}
+										homeScore={m.homeScore}
+										awayScore={m.awayScore}
+										status={m.status}
+										scheduledAt={m.scheduledAt}
+										venueName={m.venue?.name}
+									/>
+								</Link>
+							))}
+						</div>
+						{recentMatches.length === 0 && (
+							<EmptyState
+								icon={Medal}
+								title="Aún no hay resultados"
+								description="Cuando los partidos se jueguen, sus marcadores se listan aquí."
+							/>
+						)}
+					</section>
+				</AnimatedContent>
 
 				<section className="rounded-[2rem] border border-border bg-card/60 px-6 py-8 text-center sm:px-10">
 					<UserCta />
