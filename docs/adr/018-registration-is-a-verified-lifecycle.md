@@ -1,0 +1,34 @@
+# Invitation registration is a verified lifecycle with a period and an edit token
+
+**Status:** accepted
+**Topic:** registration, authorization, state-machines
+
+## Context
+
+The invitation link currently registers a team in one stage in a single POST (`registerTeamWithInvitation`): it creates or selects a team, inserts `stage_team_registrations`, increments the token's uses and returns `{ success: true }`. There is no registration period, no players, no photos, no review, and no way for the captain to correct anything. The link is a bearer token with `maxUses` and `expiresAt`; anyone holding it can inscribe a team, and after that the registration is final. P5 asks for the full cycle: a captain inscribes team and players (with photos) during a registration period; an organizer validates the data or requests corrections; while unvalidated and inside the period the captain can edit; once validated the data is locked.
+
+## Decision
+
+**Registration becomes its own entity and state machine, owned by the tournament and reviewed inside the registration period.** Concretely:
+
+- **The period lives on the edition.** `tournament_editions` gains `registration_opens_at` and `registration_closes_at` (nullable = unrestricted for compatibility during the backfill). Creating or editing a registration is rejected outside the window by the service, not only the UI; an invitation token whose `expiresAt` falls after the window still stops at the window.
+- **One registration per team per edition**, not per stage. The invitation token still names the stage it inscribes into; the registration records that target stage. A token with `maxUses = N` creates up to N registrations, each with its own edit authority.
+- **New `tournament_registrations`** with: `id`, `tournamentId`, `editionId`, `stageId` (target), `teamId`, `status`, `createdBy` (nullable user), `editTokenHash`, `submittedAt`, `reviewedBy`, `reviewedAt`, `reviewNote`, `createdAt`, `updatedAt`. Statuses are explicit: `draft`, `submitted`, `changes_requested`, `validated`, `rejected`, with the allowed transitions in a service table (ADR 005 shape). The captain creates `draft` and submits; an organizer moves `submitted`/`changes_requested` to `validated`, `rejected` or back to `changes_requested`; `validated` can only be reopened by an organizer to `changes_requested` (the lock has an explicit key).
+- **Edits are allowed only in `draft` or `changes_requested` and only while the period is open.** `submitted`, `validated` and `rejected` are locked for the captain; the organizer can edit on behalf while reviewing. Closing the period locks captain edits even in `changes_requested`; the organizer may extend the period (an explicit action) or edit the pending registration themselves.
+- **The captain edits with a per-registration token, not with the invitation.** Creating a registration returns a one-time `editToken` (256-bit random, stored as a hash). The invitation token authorizes *creating* a registration; the edit token authorizes *reading and editing that registration* until validation. Losing it means asking the organizer to rotate it, which invalidates the old one. This avoids the obvious hole of a shared invitation link editing every registration made with it. No account is required; claiming a registration with a user account is out of scope for this decision.
+- **Validated publishes and materializes.** On `validated`, the service creates the `stage_team_registrations` row for the target stage and the roster entries from the registration's players in one transaction. Before validation nothing is visible publicly and no stage registration exists. Reopening to `changes_requested` keeps the published team but unlocks edits; a later validation updates the derived rows.
+- **Players and photos belong to the registration.** The team is created inside the tournament tenant (ADR 017) when it does not exist; players are created as tournament players; roster fields (jersey, position, captain) live on the registration players until validation. Team and player photos use `entity_media`, uploaded through a **registration-scoped presigned endpoint** authorized by the edit token (the existing `/media/presigned-url` requires a user session and stays for admin uploads). Files are bound to the registration's tournament; rejected registrations keep their files for audit but nothing is public.
+- **The review screen is per edition**: pending registrations with their team and players, the diff between submitted and current data, validate/reject/request-corrections with a note. The status is visible to the captain on the invitation page through the edit token; notifications are the status page itself (no mail infrastructure is added).
+- **The current immediate registration is removed** after backfill: existing `stage_team_registrations` become `validated` registrations with their team and the roster of that edition, so the new model explains the data it inherited.
+
+## What was rejected
+
+- **Keeping the immediate `registerTeamWithInvitation` and adding review afterwards.** It registers unverified data into the stage, so the fixture and standings consume whatever arrived; review cannot undo the side effects without a second state.
+- **Requiring an account for captains to edit.** The invitation flow's point is a low-friction link; requiring registration and email verification before a captain can correct a jersey number is a bigger product change than this decision, and the per-registration edit token gives the same authority.
+- **Using the invitation token itself as the edit credential.** A shared link (the normal case, `maxUses > 1`) would let every holder edit every registration made with it; separate creation and edit authority is the minimum.
+- **Editing after validation.** Validation is the organizer's statement that the roster is correct; allowing silent later edits makes the statement false. Corrections after validation are an explicit reopen by the organizer.
+- **Email notifications of the review outcome.** No mailer exists in the repo; adding one belongs to its own decision. The status page closes the loop for now.
+
+## Consequences
+
+The invitation feature ships as a breaking flow: the old endpoint is replaced, the invitation page becomes a multi-step form with team, players and media, and the organizer gets a review queue per edition. The schema change includes the registration table, the edition window and the edit-token hash; the backfill turns every existing stage registration into a validated registration. Tests pin the transitions (edit blocked when submitted/validated/closed, validation creates the stage registration and roster, token rotation invalidates the old edit token, media upload rejected without the edit token). The slices are in [`docs/todo.md`](../todo.md), after the tenancy slices because the registration writes a tournament team and players.
