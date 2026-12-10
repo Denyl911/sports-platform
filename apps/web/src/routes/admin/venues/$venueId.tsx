@@ -126,7 +126,7 @@ function AdminVenueDetailPage() {
 								setLatitude(lat);
 								setLongitude(lng);
 							}}
-							height="250px"
+							height="clamp(340px, 55vh, 520px)"
 						/>
 						<p className="text-xs text-muted-foreground">
 							{latitude != null && longitude != null

@@ -43,7 +43,6 @@ import {
 	TableHeader,
 	TableRow,
 	TimePicker,
-	Trash2,
 	toast,
 	WarmTooltip,
 } from "@sports/ui";
@@ -74,7 +73,6 @@ type RegistrationOption = {
 	registration: { groupId: string | null };
 	team: { id: string; name: string };
 };
-type TimeSlot = { id: string; value: string };
 
 function matchStatus(match: FixtureItem): MatchStatus {
 	return match.status as MatchStatus;
@@ -99,7 +97,6 @@ interface FixtureDefaults {
 	intervalDays: number;
 	times: string[];
 	venueId: string;
-	fieldNumbers: number[];
 	doubleRound: boolean;
 }
 
@@ -118,13 +115,6 @@ function buildFixtureDefaults(items: FixtureItem[]): FixtureDefaults {
 		.sort()
 		.slice(0, 12);
 	const venueId = scheduled.find((item) => item.venueId)?.venueId ?? "";
-	const fieldNumbers = Array.from(
-		new Set(
-			scheduled
-				.filter((item) => item.venueId === venueId && item.fieldNumber !== null)
-				.map((item) => item.fieldNumber as number),
-		),
-	).sort((a, b) => a - b);
 	const playedPairs = new Set<string>();
 	let doubleRound = false;
 	for (const item of items) {
@@ -141,7 +131,6 @@ function buildFixtureDefaults(items: FixtureItem[]): FixtureDefaults {
 		intervalDays: 7,
 		times: times.length > 0 ? times : ["09:00"],
 		venueId,
-		fieldNumbers,
 		doubleRound,
 	};
 }
@@ -653,65 +642,21 @@ function GenerateFixtureDialog({
 	onClose: () => void;
 }) {
 	const generate = useGenerateFixture(api);
-	const initialVenue =
-		venues.find((venue) => venue.id === defaults.venueId) ?? null;
-	const initialFields = defaults.fieldNumbers.filter(
-		(field) => field <= (initialVenue?.fieldCount ?? 0),
-	);
 	const [startDate, setStartDate] = React.useState(defaults.startDate);
 	const [intervalDays, setIntervalDays] = React.useState(
 		String(defaults.intervalDays),
 	);
-	const [times, setTimes] = React.useState<TimeSlot[]>(() =>
-		(defaults.times.length > 0 ? defaults.times : ["09:00"]).map(
-			(value, index) => ({ id: `time-${index}`, value }),
-		),
+	const [kickoffTime, setKickoffTime] = React.useState(
+		defaults.times[0] ?? "09:00",
 	);
-	const nextTimeId = React.useRef(Math.max(defaults.times.length, 1));
 	const [duration, setDuration] = React.useState("60");
 	const [venueId, setVenueId] = React.useState(defaults.venueId);
-	const [selectedFields, setSelectedFields] = React.useState<number[]>(
-		initialFields.length > 0 ? initialFields : fieldsOf(initialVenue),
-	);
 	const [doubleRound, setDoubleRound] = React.useState(defaults.doubleRound);
 	const [replaceExisting, setReplaceExisting] = React.useState(false);
 	const [error, setError] = React.useState<string | null>(null);
 
 	const selectedVenue = venues.find((venue) => venue.id === venueId) ?? null;
 	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-
-	const onVenueChange = (nextId: string) => {
-		setVenueId(nextId);
-		const venue = venues.find((item) => item.id === nextId) ?? null;
-		setSelectedFields(fieldsOf(venue));
-	};
-
-	const toggleField = (field: number) => {
-		setSelectedFields((current) =>
-			current.includes(field)
-				? current.filter((item) => item !== field)
-				: [...current, field].sort((a, b) => a - b),
-		);
-	};
-
-	const setTimeAt = (index: number, value: string) => {
-		setTimes((current) =>
-			current.map((slot, position) =>
-				position === index ? { ...slot, value } : slot,
-			),
-		);
-	};
-
-	const removeTimeAt = (index: number) => {
-		setTimes((current) => current.filter((_, position) => position !== index));
-	};
-
-	const addTime = () => {
-		setTimes((current) => [
-			...current,
-			{ id: `time-${nextTimeId.current++}`, value: "12:00" },
-		]);
-	};
 
 	const onSubmit = async (event: React.SyntheticEvent) => {
 		event.preventDefault();
@@ -720,13 +665,8 @@ function GenerateFixtureDialog({
 			setError("Elige la fecha de inicio.");
 			return;
 		}
-		if (times.length === 0 || times.some((slot) => !slot.value)) {
-			setError("Agrega al menos una hora de inicio.");
-			return;
-		}
-		const timeValues = times.map((slot) => slot.value);
-		if (new Set(timeValues).size !== timeValues.length) {
-			setError("Las horas de inicio no pueden repetirse.");
+		if (!kickoffTime) {
+			setError("Elige la primera hora del día.");
 			return;
 		}
 		const days = Number(intervalDays);
@@ -739,8 +679,8 @@ function GenerateFixtureDialog({
 			setError("La duración debe estar entre 15 y 240 minutos.");
 			return;
 		}
-		if (venueId && selectedFields.length === 0) {
-			setError("Elige al menos una cancha de la sede.");
+		if (venueId && selectedVenue && selectedVenue.fieldCount === 0) {
+			setError("La sede elegida no tiene canchas configuradas.");
 			return;
 		}
 		if (existingCount > 0 && !replaceExisting) {
@@ -750,12 +690,11 @@ function GenerateFixtureDialog({
 		const body: GenerateFixture = {
 			startDate,
 			intervalDays: days,
-			kickoffTimes: timeValues,
+			kickoffTimes: [kickoffTime],
 			matchDurationMinutes: minutes,
 			timeZone,
 			doubleRound,
 			venueId: venueId || null,
-			fieldNumbers: venueId ? selectedFields : undefined,
 		};
 		try {
 			const result = (await generate.mutateAsync({
@@ -858,6 +797,15 @@ function GenerateFixtureDialog({
 							onChange={(event) => setDuration(event.target.value)}
 						/>
 					</Field>
+					<Field label="Primera hora" htmlFor="fixture-kickoff">
+						<TimePicker
+							id="fixture-kickoff"
+							value={kickoffTime}
+							onChange={setKickoffTime}
+							ariaLabel="Primera hora del día"
+							className="w-full justify-between"
+						/>
+					</Field>
 					<Field
 						label="Sede"
 						htmlFor="fixture-venue"
@@ -870,7 +818,7 @@ function GenerateFixtureDialog({
 						<Select
 							id="fixture-venue"
 							value={venueId}
-							onChange={(event) => onVenueChange(event.target.value)}
+							onChange={(event) => setVenueId(event.target.value)}
 						>
 							<option value="">Sin sede</option>
 							{venues.map((venue) => (
@@ -882,80 +830,18 @@ function GenerateFixtureDialog({
 					</Field>
 				</div>
 
-				<div className="space-y-2">
-					<p className="text-sm font-semibold text-foreground">
-						Horas de inicio
+				<div className="rounded-xl border border-border bg-accent/50 p-3 text-sm text-muted-foreground">
+					<p className="m-0">
+						Los partidos del día arrancan a las {kickoffTime} y siguen cada{" "}
+						{duration || "60"} minutos.
+						{selectedVenue
+							? selectedVenue.fieldCount > 0
+								? ` Se reparten entre las ${selectedVenue.fieldCount} cancha(s) de ${selectedVenue.name}.`
+								: ` ${selectedVenue.name} no tiene canchas configuradas.`
+							: " Sin sede elegida, se programan por hora y sin cancha."}
 					</p>
-					{times.map((slot, index) => (
-						<div key={slot.id} className="flex items-end gap-2">
-							<Field
-								label={`Hora ${index + 1}`}
-								htmlFor={`fixture-time-${slot.id}`}
-								className="flex-1"
-							>
-								<TimePicker
-									id={`fixture-time-${slot.id}`}
-									value={slot.value}
-									onChange={(value) => setTimeAt(index, value)}
-									ariaLabel={`Hora ${index + 1}`}
-									className="w-full justify-between"
-								/>
-							</Field>
-							<WarmTooltip content={`Quitar hora ${index + 1}`}>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									icon={Trash2}
-									aria-label={`Quitar hora ${index + 1}`}
-									onClick={() => removeTimeAt(index)}
-									disabled={times.length === 1}
-								/>
-							</WarmTooltip>
-						</div>
-					))}
-					<div className="flex flex-wrap items-center gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							icon={Plus}
-							onClick={addTime}
-							disabled={times.length >= 12}
-						>
-							Agregar hora
-						</Button>
-						<span className="text-xs text-muted-foreground">
-							Se usan en orden; si no alcanzan, el fixture repite el día
-							siguiente. Zona horaria: {timeZone}.
-						</span>
-					</div>
+					<p className="m-0 mt-1 text-xs">Zona horaria: {timeZone}.</p>
 				</div>
-
-				{venueId && selectedVenue && selectedVenue.fieldCount > 0 && (
-					<div className="space-y-2">
-						<p className="text-sm font-semibold text-foreground">
-							Canchas de {selectedVenue.name}
-						</p>
-						<div className="flex flex-wrap gap-1.5">
-							{fieldsOf(selectedVenue).map((field) => {
-								const active = selectedFields.includes(field);
-								return (
-									<Button
-										key={field}
-										type="button"
-										variant={active ? "default" : "outline"}
-										size="sm"
-										aria-pressed={active}
-										onClick={() => toggleField(field)}
-									>
-										Cancha {field}
-									</Button>
-								);
-							})}
-						</div>
-					</div>
-				)}
 
 				<label className="flex items-start gap-2 text-sm text-foreground">
 					<input

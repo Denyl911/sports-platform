@@ -32,6 +32,7 @@ import {
 	Input,
 	Label,
 	Layers,
+	ListOrdered,
 	Plus,
 	Save,
 	Select,
@@ -61,6 +62,7 @@ import {
 	type BoardGroup,
 	StageGroupsBoard,
 } from "../../../components/StageGroupsBoard";
+import { StandingsBoard } from "../../../components/StandingsBoard";
 import { api } from "../../../lib/api";
 
 /**
@@ -68,11 +70,12 @@ import { api } from "../../../lib/api";
  * viaja en la URL (?tab=fixture) junto al editionId/tournamentId que ya
  * trae la página: un deep-link abre en la sección pedida sin perder contexto.
  */
-type StageTab = "teams" | "groups" | "advance" | "fixture";
+type StageTab = "teams" | "groups" | "standings" | "advance" | "fixture";
 
 const STAGE_TABS: ReadonlyArray<AdminTabItem<StageTab>> = [
 	{ id: "teams", label: "Inscripciones", icon: Users },
 	{ id: "groups", label: "Grupos", icon: Table2 },
+	{ id: "standings", label: "Posiciones", icon: ListOrdered },
 	{ id: "advance", label: "Avance", icon: Trophy },
 	{ id: "fixture", label: "Fixture", icon: Swords },
 ];
@@ -108,7 +111,10 @@ function AdminStageDetailPage() {
 		api,
 		stageId,
 	);
-	const { data: regsData } = useRegistrationsByStage(api, stageId);
+	const { data: regsData, isPending: regsPending } = useRegistrationsByStage(
+		api,
+		stageId,
+	);
 	const { data: teamsData } = useTeams(api, tournamentId ?? "", undefined, {
 		enabled: !!tournamentId,
 	});
@@ -160,14 +166,18 @@ function AdminStageDetailPage() {
 		(item) => item.registration.groupId === null,
 	).length;
 
-	// Sin ?tab=, la página abre en la sección que el estado pide.
-	const defaultTab: StageTab =
-		registrations.length < 2
-			? "teams"
-			: groups.length === 0
-				? "groups"
-				: "fixture";
-	const activeTab = readStageTab(search.tab) ?? defaultTab;
+	// Sin ?tab=, la página abre en la sección que el estado pide **al entrar**:
+	// después de la primera lectura la elección queda fija. Antes, inscribir al
+	// segundo equipo cambiaba el default y saltaba a Grupos sin que nadie lo
+	// pidiera.
+	const defaultTabRef = React.useRef<StageTab | null>(null);
+	if (defaultTabRef.current === null && !groupsPending && !regsPending) {
+		// Los grupos son opcionales: con equipos suficientes el paso natural es
+		// el fixture. Grupos queda como tab y como sugerencia, no como desvío.
+		defaultTabRef.current = registrations.length < 2 ? "teams" : "fixture";
+	}
+	const activeTab =
+		readStageTab(search.tab) ?? defaultTabRef.current ?? "teams";
 	const { can: canManage } = useCanTournamentRole(
 		tournamentId ?? null,
 		"organizer",
@@ -480,6 +490,15 @@ function AdminStageDetailPage() {
 		}
 	};
 
+	const suggestGroups = (count: number) => {
+		if (count < 2 || groups.length > 0 || activeTab === "groups") return;
+		toast.info(
+			"Ya hay equipos suficientes",
+			"Armá grupos o generá el fixture para continuar.",
+			{ label: "Ir a Grupos", onClick: () => setTab("groups") },
+		);
+	};
+
 	const onRegister = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		if (!teamId) {
@@ -489,6 +508,7 @@ function AdminStageDetailPage() {
 		try {
 			await registerTeam.mutateAsync({ stageId, body: { teamId } });
 			toast.success("Equipo inscrito");
+			suggestGroups(registrations.length + 1);
 		} catch (err) {
 			toast.error("No se pudo inscribir el equipo", getApiErrorMessage(err));
 		}
@@ -508,7 +528,8 @@ function AdminStageDetailPage() {
 			})) as { id: string };
 			// Inscribir automáticamente el equipo recién creado
 			await registerTeam.mutateAsync({ stageId, body: { teamId: team.id } });
-			toast.success("Equipo creado e inscribe equipos para crear el fixture");
+			toast.success("Equipo creado e inscripto");
+			suggestGroups(registrations.length + 1);
 			setShowCreateTeam(false);
 			setNewTeamName("");
 			setNewTeamClubId("");
@@ -759,8 +780,8 @@ function AdminStageDetailPage() {
 					<h3 className="font-bold">Grupos</h3>
 					<p className="mt-1 text-sm text-muted-foreground">
 						El grupo es la unidad de la tabla y los cruces (Grupo A, Grupo B…).
-						Crea los grupos a mano o deja que la app los arme al azar; después
-						arrastra los equipos para moverlos.
+						Son opcionales: creálos a mano o dejá que la app los arme al azar;
+						después arrastrá los equipos para moverlos.
 					</p>
 					<div className="mt-3 grid gap-3 lg:grid-cols-2">
 						<form
@@ -869,9 +890,18 @@ function AdminStageDetailPage() {
 					) : groups.length === 0 ? (
 						<EmptyState
 							icon={Table2}
-							title="Sin grupos todavía"
-							description="Los grupos son opcionales. Crea uno solo si tu etapa necesita fase de grupos o tablas separadas."
+							title="Sin grupos (opcional)"
+							description="Los grupos son opcionales: sin grupos, la etapa juega una liguilla única y su tabla general es la de la etapa. Creá grupos solo si querés tablas separadas."
 							className="mt-3"
+							action={
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => setTab("fixture")}
+								>
+									Jugar sin grupos
+								</Button>
+							}
 						/>
 					) : (
 						<div className="mt-3">
@@ -888,7 +918,30 @@ function AdminStageDetailPage() {
 				</Card>
 			)}
 
-			{activeTab === "advance" &&
+			{effectiveTab === "standings" && (
+				<StandingsBoard
+					items={qualifiers}
+					showQualified
+					renderTeamName={(team) => (
+						<Link
+							to="/admin/teams/$teamId"
+							params={{ teamId: team.id }}
+							search={editionId ? { editionId } : {}}
+							className="font-semibold no-underline hover:underline"
+						>
+							{team.name}
+						</Link>
+					)}
+					onOpenGroup={(groupId) => {
+						void navigate({
+							to: "/admin/standings/$groupId",
+							params: { groupId },
+						});
+					}}
+				/>
+			)}
+
+			{effectiveTab === "advance" &&
 				(showAdvanceSection && currentStage ? (
 					<Card className="p-4">
 						<h3 className="font-bold">Avance a la etapa siguiente</h3>

@@ -6,16 +6,19 @@ import {
 	DECORATIVE,
 	Dumbbell,
 	Gauge,
+	ListOrdered,
 	type LucideIcon,
 	MapPin,
 	Menu,
 	Sheet,
+	Swords,
+	Table2,
 	Trophy,
 	UserCog,
 	UserRound,
 	Users,
 } from "@sports/ui";
-import { Link, useMatches } from "@tanstack/react-router";
+import { Link, useMatches, useRouterState } from "@tanstack/react-router";
 import * as React from "react";
 import { useAuth } from "../lib/auth";
 import { useActiveTournament } from "./admin-tournament";
@@ -32,6 +35,9 @@ export interface AdminNavItem {
 	label: string;
 	icon: LucideIcon;
 	exact?: boolean;
+	/** Sección de la etapa a la que lleva el link, para marcar la activa. */
+	tab?: string;
+	search?: Record<string, unknown>;
 }
 
 export interface AdminNavGroup {
@@ -39,8 +45,11 @@ export interface AdminNavGroup {
 	items: AdminNavItem[];
 }
 
-/** La nav depende del torneo activo: catálogo dentro del torneo, global aparte. */
-function buildAdminNav(activeTournamentId: string): AdminNavGroup[] {
+/** La nav depende del torneo activo y, dentro, de la etapa activa. */
+function buildAdminNav(
+	activeTournamentId: string,
+	stage?: { id: string; editionId: string } | null,
+): AdminNavGroup[] {
 	const groups: AdminNavGroup[] = [
 		{
 			title: "Competencia",
@@ -64,6 +73,54 @@ function buildAdminNav(activeTournamentId: string): AdminNavGroup[] {
 				{ to: "/admin/players", label: "Jugadores", icon: UserRound },
 				{ to: "/admin/venues", label: "Sedes", icon: MapPin },
 				{ to: "/admin/clubs", label: "Clubes", icon: Building2 },
+			],
+		});
+	}
+
+	if (activeTournamentId && stage) {
+		const base = `/admin/stages/${stage.id}`;
+		const search = {
+			editionId: stage.editionId,
+			tournamentId: activeTournamentId,
+		};
+		groups.push({
+			title: "Etapa activa",
+			items: [
+				{
+					to: base,
+					label: "Inscripciones",
+					icon: Users,
+					tab: "teams",
+					search: { ...search, tab: "teams" },
+				},
+				{
+					to: base,
+					label: "Grupos",
+					icon: Table2,
+					tab: "groups",
+					search: { ...search, tab: "groups" },
+				},
+				{
+					to: base,
+					label: "Posiciones",
+					icon: ListOrdered,
+					tab: "standings",
+					search: { ...search, tab: "standings" },
+				},
+				{
+					to: base,
+					label: "Avance",
+					icon: Trophy,
+					tab: "advance",
+					search: { ...search, tab: "advance" },
+				},
+				{
+					to: base,
+					label: "Fixture",
+					icon: Swords,
+					tab: "fixture",
+					search: { ...search, tab: "fixture" },
+				},
 			],
 		});
 	}
@@ -120,13 +177,15 @@ function useAdminNavGroups() {
 	const { hasRole } = useAuth();
 	const canAdmin = hasRole("admin", "super_admin");
 	const canOrganize = canAdmin || hasRole("organizer");
-	const { activeTournamentId } = useActiveTournament();
-	const groups = buildAdminNav(activeTournamentId).map((group) => ({
-		...group,
-		items: group.items.filter((item) =>
-			canSeeItem(item.to, canAdmin, canOrganize),
-		),
-	}));
+	const { activeTournamentId, activeStage } = useActiveTournament();
+	const groups = buildAdminNav(activeTournamentId, activeStage).map(
+		(group) => ({
+			...group,
+			items: group.items.filter((item) =>
+				canSeeItem(item.to, canAdmin, canOrganize),
+			),
+		}),
+	);
 	return groups.filter((group) => group.items.length > 0);
 }
 
@@ -135,6 +194,14 @@ function useActivePath(): string {
 	// El pathname del match llega con barra final ("/admin/venues/"): sin
 	// normalizar, el `to` del nav nunca coincide.
 	return (matches.at(-1)?.pathname ?? "").replace(/\/+$/, "");
+}
+
+/** Tab pedida en la URL de la etapa activa (para marcar su link). */
+function useActiveStageTab(): string {
+	const search = useRouterState({
+		select: (state) => state.location.searchStr ?? "",
+	});
+	return new URLSearchParams(search).get("tab") ?? "";
 }
 
 function isActiveItem(item: AdminNavItem, pathname: string): boolean {
@@ -147,6 +214,7 @@ export function AdminSidebar() {
 	const [collapsed, setCollapsed] = React.useState<string[]>([]);
 	const groups = useAdminNavGroups();
 	const pathname = useActivePath();
+	const currentTab = useActiveStageTab();
 
 	React.useEffect(() => {
 		setCollapsed(readCollapsed());
@@ -194,18 +262,24 @@ export function AdminSidebar() {
 						</button>
 						{isOpen && (
 							<div className="flex flex-col gap-0.5">
-								{group.items.map((item) => (
-									<Link
-										key={item.to}
-										to={item.to}
-										className={`${sidebarIdle} ${
-											isActiveItem(item, pathname) ? sidebarActive : ""
-										} flex items-center gap-2 whitespace-nowrap`}
-									>
-										<item.icon {...DECORATIVE} className="size-4 shrink-0" />
-										{item.label}
-									</Link>
-								))}
+								{group.items.map((item) => {
+									const itemActive = item.tab
+										? pathname === item.to && currentTab === item.tab
+										: isActiveItem(item, pathname);
+									return (
+										<Link
+											key={`${item.to}-${item.tab ?? ""}`}
+											to={item.to}
+											search={item.search}
+											className={`${sidebarIdle} ${
+												itemActive ? sidebarActive : ""
+											} flex items-center gap-2 whitespace-nowrap`}
+										>
+											<item.icon {...DECORATIVE} className="size-4 shrink-0" />
+											{item.label}
+										</Link>
+									);
+								})}
 							</div>
 						)}
 					</div>
@@ -219,6 +293,7 @@ export function AdminMobileNav() {
 	const [open, setOpen] = React.useState(false);
 	const groups = useAdminNavGroups();
 	const pathname = useActivePath();
+	const currentTab = useActiveStageTab();
 
 	return (
 		<div className="mb-5 lg:hidden">
@@ -243,21 +318,27 @@ export function AdminMobileNav() {
 								{group.title}
 							</div>
 							<div className="flex flex-col gap-0.5">
-								{group.items.map((item) => (
-									<Link
-										key={item.to}
-										to={item.to}
-										onClick={() => setOpen(false)}
-										className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
-											isActiveItem(item, pathname)
-												? "bg-accent font-semibold text-foreground"
-												: "text-muted-foreground hover:bg-accent hover:text-foreground"
-										}`}
-									>
-										<item.icon {...DECORATIVE} className="size-4 shrink-0" />
-										{item.label}
-									</Link>
-								))}
+								{group.items.map((item) => {
+									const itemActive = item.tab
+										? pathname === item.to && currentTab === item.tab
+										: isActiveItem(item, pathname);
+									return (
+										<Link
+											key={`${item.to}-${item.tab ?? ""}`}
+											to={item.to}
+											search={item.search}
+											onClick={() => setOpen(false)}
+											className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
+												itemActive
+													? "bg-accent font-semibold text-foreground"
+													: "text-muted-foreground hover:bg-accent hover:text-foreground"
+											}`}
+										>
+											<item.icon {...DECORATIVE} className="size-4 shrink-0" />
+											{item.label}
+										</Link>
+									);
+								})}
 							</div>
 						</div>
 					))}

@@ -16,7 +16,7 @@ const OPTIONS: Array<{
 		value: "round_robin",
 		label: "Liguilla",
 		description:
-			"Todos contra todos; clasificación por puntos. Ideal para una fase regular.",
+			"Todos contra todos; clasificación por puntos. Los grupos son opcionales.",
 	},
 	{
 		value: "single_elimination",

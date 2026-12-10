@@ -154,21 +154,40 @@ function SortableStageCard({
 					/>
 				</div>
 			</div>
-			<Link
-				to="/admin/stages/$stageId"
-				params={{ stageId: stage.id }}
-				search={{
-					editionId,
-					tournamentId: tournamentId ?? undefined,
-				}}
-				className="mt-3 inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
-			>
-				Grupos y equipos
-				<ArrowRight
-					{...DECORATIVE}
-					className="size-4 transition-transform group-hover:translate-x-0.5"
-				/>
-			</Link>
+			<div className="mt-3 flex flex-wrap items-center gap-3">
+				<Link
+					to="/admin/stages/$stageId"
+					params={{ stageId: stage.id }}
+					search={{
+						editionId,
+						tournamentId: tournamentId ?? undefined,
+						tab: "teams",
+					}}
+					className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
+				>
+					Inscripciones
+					<ArrowRight
+						{...DECORATIVE}
+						className="size-4 transition-transform group-hover:translate-x-0.5"
+					/>
+				</Link>
+				<Link
+					to="/admin/stages/$stageId"
+					params={{ stageId: stage.id }}
+					search={{
+						editionId,
+						tournamentId: tournamentId ?? undefined,
+						tab: "fixture",
+					}}
+					className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-muted-foreground no-underline hover:text-foreground"
+				>
+					Fixture
+					<ArrowRight
+						{...DECORATIVE}
+						className="size-4 transition-transform group-hover:translate-x-0.5"
+					/>
+				</Link>
+			</div>
 		</Card>
 	);
 }

@@ -165,7 +165,7 @@ function AdminVenuesPage() {
 								setLatitude(lat);
 								setLongitude(lng);
 							}}
-							height="200px"
+							height="clamp(300px, 48vh, 460px)"
 						/>
 						<p className="mt-1 text-xs text-muted-foreground">
 							{latitude != null && longitude != null

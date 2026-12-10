@@ -7,13 +7,7 @@ import {
 	Badge,
 	DECORATIVE,
 	type EditionStatus,
-	Table,
 	Table2,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
 	TournamentHeader,
 	Users,
 } from "@sports/ui";
@@ -27,6 +21,7 @@ import {
 	PublicFixture,
 } from "../../../components/PublicFixture";
 import { StageTypeLabels } from "../../../components/SortableStageList";
+import { StandingsBoard } from "../../../components/StandingsBoard";
 import { api } from "../../../lib/api";
 import { normalizeFilterText } from "../../../lib/public-list";
 
@@ -399,68 +394,30 @@ function StageDetailPage() {
 					)}
 				</div>
 			</div>
-			{!hasBracket && groups.length === 0 && qualifiers.length > 0 && (
+			{!hasBracket && qualifiers.length > 0 && (
 				<div>
-					<h2 className="demo-section-title mb-2">Tabla general</h2>
-					<div className="overflow-x-auto rounded-xl border border-border">
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead className="w-10">#</TableHead>
-									<TableHead>Equipo</TableHead>
-									<TableHead className="text-right">PJ</TableHead>
-									<TableHead className="text-right">G</TableHead>
-									<TableHead className="text-right">E</TableHead>
-									<TableHead className="text-right">P</TableHead>
-									<TableHead className="text-right">DG</TableHead>
-									<TableHead className="text-right">Pts</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{qualifiers.map((qualifier) => (
-									<TableRow key={qualifier.team.id}>
-										<TableCell className="text-muted-foreground">
-											{qualifier.position}
-										</TableCell>
-										<TableCell>
-											<Link
-												to="/teams/$teamId"
-												params={{ teamId: qualifier.team.id }}
-												search={{ editionId, tournamentId }}
-												className="font-semibold no-underline"
-											>
-												{qualifier.team.name}
-											</Link>
-											{qualifier.qualified && (
-												<Badge variant="success" className="ml-2">
-													clasifica
-												</Badge>
-											)}
-										</TableCell>
-										<TableCell className="text-right tabular-nums">
-											{qualifier.stats?.played ?? 0}
-										</TableCell>
-										<TableCell className="text-right tabular-nums">
-											{qualifier.stats?.won ?? 0}
-										</TableCell>
-										<TableCell className="text-right tabular-nums">
-											{qualifier.stats?.drawn ?? 0}
-										</TableCell>
-										<TableCell className="text-right tabular-nums">
-											{qualifier.stats?.lost ?? 0}
-										</TableCell>
-										<TableCell className="text-right tabular-nums">
-											{(qualifier.stats?.scoreFor ?? 0) -
-												(qualifier.stats?.scoreAgainst ?? 0)}
-										</TableCell>
-										<TableCell className="text-right font-bold tabular-nums">
-											{qualifier.stats?.points ?? 0}
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
+					<h2 className="demo-section-title mb-2">Tabla de posiciones</h2>
+					<StandingsBoard
+						items={qualifiers}
+						showQualified
+						renderTeamName={(team) => (
+							<Link
+								to="/teams/$teamId"
+								params={{ teamId: team.id }}
+								search={{ editionId, tournamentId }}
+								className="font-semibold no-underline hover:underline"
+							>
+								{team.name}
+							</Link>
+						)}
+						onOpenGroup={(groupId) => {
+							void navigate({
+								to: "/standings/$groupId",
+								params: { groupId },
+								search: { stageId, editionId, tournamentId },
+							});
+						}}
+					/>
 				</div>
 			)}
 			<div>
