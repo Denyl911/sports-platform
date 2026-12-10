@@ -50,6 +50,22 @@ function readSearch(raw: Record<string, unknown>): StageSearch {
 	};
 }
 
+/**
+ * Rondas reales de la llave. Una ronda puede no tener partidos (todos byes),
+ * así que el total viaja en `metadata.bracketRounds` y no se deduce del
+ * máximo `roundNumber` presente.
+ */
+function bracketRoundsOf(items: Array<{ metadata?: unknown }>): number | null {
+	for (const item of items) {
+		const meta = item.metadata;
+		if (meta && typeof meta === "object" && !Array.isArray(meta)) {
+			const value = (meta as Record<string, unknown>).bracketRounds;
+			if (typeof value === "number" && value > 0) return value;
+		}
+	}
+	return null;
+}
+
 interface StageRow {
 	id: string;
 	name: string;
@@ -188,10 +204,9 @@ function StageDetailPage() {
 	const registrations = regsEnvelope.items;
 	const groupNames = new Map(groups.map((g) => [g.id, g.name]));
 	const hasBracket = matches.some((match) => match.nextMatchId);
-	const maxRound = Math.max(
-		0,
-		...matches.map((match) => match.roundNumber ?? 1),
-	);
+	const maxRound =
+		bracketRoundsOf(matches) ??
+		Math.max(0, ...matches.map((match) => match.roundNumber ?? 1));
 
 	// Contexto público: los nombres salen del cache que el loader precargó;
 	// un deep-link sin search dispara las lecturas una vez (useQuery).

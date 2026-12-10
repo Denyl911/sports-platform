@@ -357,14 +357,14 @@ describe("avance - generación de llave", () => {
 		return { organizer, target, teams };
 	}
 
-	it("genera la llave con byes para cupos no potencia de 2", async () => {
+	it("genera la llave con byes sembrados, sin partidos fantasma", async () => {
 		const { organizer, target } = await setup(6);
 		const res = await api
 			.stages({ stageId: target.id })
 			.bracket.post(undefined, { headers: await h(organizer) });
 		expect(res.status).toBe(200);
 		if (!res.data) throw new Error("no data");
-		expect(res.data.created).toBe(7);
+		expect(res.data.created).toBe(5);
 		expect(res.data.byes).toBe(2);
 		expect(res.data.rounds).toBe(3);
 
@@ -373,22 +373,55 @@ describe("avance - generación de llave", () => {
 		});
 		expect(matches.status).toBe(200);
 		if (!matches.data) throw new Error("no data");
-		const r1 = matches.data.items.filter((m) => m.roundNumber === 1);
-		expect(r1).toHaveLength(4);
-		const byes = r1.filter(
-			(m) => m.homeTeamId === null || m.awayTeamId === null,
-		);
-		expect(byes).toHaveLength(2);
-		expect(byes.every((m) => m.winnerTeamId !== null)).toBe(true);
-		const r2 = matches.data.items.filter((m) => m.roundNumber === 2);
-		expect(r2).toHaveLength(2);
+		const all = matches.data.items;
+		// Ningún bye se disfraza de partido jugado: todo cruce nace programado.
 		expect(
-			r2.every((m) => m.homeTeamId !== null || m.awayTeamId !== null),
+			all.every((m) => m.status === "scheduled" && m.winnerTeamId === null),
 		).toBe(true);
-		const r3 = matches.data.items.filter((m) => m.roundNumber === 3);
+		const r1 = all.filter((m) => m.roundNumber === 1);
+		expect(r1).toHaveLength(2);
+		expect(
+			r1.every((m) => m.homeTeamId !== null && m.awayTeamId !== null),
+		).toBe(true);
+		const r2 = all.filter((m) => m.roundNumber === 2);
+		expect(r2).toHaveLength(2);
+		const r3 = all.filter((m) => m.roundNumber === 3);
 		expect(r3).toHaveLength(1);
 		expect(r3[0]!.homeTeamId).toBeNull();
 		expect(r3[0]!.awayTeamId).toBeNull();
+		// Los 6 equipos quedaron sembrados en algún cruce real o esperando.
+		const named = new Set(
+			all.flatMap((m) => [m.homeTeamId, m.awayTeamId]).filter(Boolean),
+		);
+		expect(named.size).toBe(6);
+	});
+
+	it("un bye encadenado se siembra en la ronda real siguiente", async () => {
+		const { organizer, target } = await setup(5);
+		const res = await api
+			.stages({ stageId: target.id })
+			.bracket.post(undefined, { headers: await h(organizer) });
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		expect(res.data.created).toBe(4);
+		expect(res.data.byes).toBe(3);
+		expect(res.data.rounds).toBe(3);
+
+		const matches = await api.matches.get({
+			query: { stageId: target.id } as never,
+		});
+		if (!matches.data) throw new Error("no data");
+		const all = matches.data.items;
+		expect(
+			all.every((m) => m.status === "scheduled" && m.winnerTeamId === null),
+		).toBe(true);
+		expect(all.filter((m) => m.roundNumber === 1)).toHaveLength(1);
+		expect(all.filter((m) => m.roundNumber === 2)).toHaveLength(2);
+		expect(all.filter((m) => m.roundNumber === 3)).toHaveLength(1);
+		const named = new Set(
+			all.flatMap((m) => [m.homeTeamId, m.awayTeamId]).filter(Boolean),
+		);
+		expect(named.size).toBe(5);
 	});
 
 	it("rechaza si ya hay partidos (sin force)", async () => {

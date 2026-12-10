@@ -184,6 +184,8 @@ function AdminTeamsPage() {
 							id="team-club"
 							value={clubId}
 							onChange={setClubId}
+							allowEmptyValue
+							clearable
 							options={[
 								{ value: "", label: "Sin club" },
 								...tenantClubs.map((c) => ({

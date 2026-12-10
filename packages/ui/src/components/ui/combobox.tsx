@@ -1,10 +1,12 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { cn } from "../../lib/utils";
-import { Check, ChevronDown, DECORATIVE } from "./icon";
+import { Check, ChevronDown, DECORATIVE, LoaderCircle, X } from "./icon";
 
 export interface ComboboxOption {
 	value: string;
 	label: string;
+	/** Línea secundaria: el deporte con sus periodos, el club con su torneo… */
+	description?: string;
 	disabled?: boolean;
 }
 
@@ -12,6 +14,10 @@ export interface ComboboxOption {
  * Select searchable (patrón combobox de shadcn sobre Base UI): el input
  * filtra por etiqueta y el popup se posiciona solo. Reemplaza al `<select>`
  * en listas largas como deportes, torneos o clubes.
+ *
+ * `value: ""` significa "sin selección" salvo que `allowEmptyValue` lo declare
+ * como una opción real (por ejemplo "Sin club"): mezclar ambos sentidos hacía
+ * que esa opción nunca se pudiera mostrar elegida.
  */
 export function SearchableSelect({
 	id,
@@ -22,6 +28,11 @@ export function SearchableSelect({
 	ariaLabel,
 	emptyText = "Sin resultados",
 	className,
+	allowEmptyValue = false,
+	clearable = false,
+	disabled = false,
+	loading = false,
+	required = false,
 }: {
 	id?: string;
 	value: string;
@@ -31,19 +42,28 @@ export function SearchableSelect({
 	ariaLabel?: string;
 	emptyText?: string;
 	className?: string;
+	allowEmptyValue?: boolean;
+	clearable?: boolean;
+	disabled?: boolean;
+	loading?: boolean;
+	required?: boolean;
 }) {
 	const byValue = new Map(options.map((option) => [option.value, option]));
+	const resolvedValue = value === "" && !allowEmptyValue ? null : value;
 
 	return (
 		<BaseCombobox.Root
 			items={options.map((option) => option.value)}
-			value={value || null}
+			value={resolvedValue}
 			onValueChange={(next) => onChange(typeof next === "string" ? next : "")}
 			itemToStringLabel={(item) => byValue.get(item)?.label ?? item}
+			disabled={disabled}
+			required={required}
 		>
 			<BaseCombobox.InputGroup
 				className={cn(
 					"flex h-9 w-full items-center gap-1 rounded-xl border border-border bg-card pr-1 pl-3 text-sm text-foreground focus-within:ring-2 focus-within:ring-ring",
+					disabled && "opacity-50",
 					className,
 				)}
 			>
@@ -53,11 +73,31 @@ export function SearchableSelect({
 					placeholder={placeholder}
 					className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
 				/>
+				{clearable && value !== "" && !disabled && (
+					<button
+						type="button"
+						aria-label="Limpiar selección"
+						onMouseDown={(event) => event.preventDefault()}
+						onClick={() => onChange("")}
+						className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+					>
+						<X {...DECORATIVE} className="size-3.5" />
+					</button>
+				)}
 				<BaseCombobox.Trigger
 					aria-label="Abrir opciones"
-					className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+					disabled={disabled}
+					className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none"
 				>
-					<ChevronDown {...DECORATIVE} className="size-4" />
+					{loading ? (
+						<LoaderCircle
+							{...DECORATIVE}
+							className="size-4 animate-spin"
+							aria-label="Cargando"
+						/>
+					) : (
+						<ChevronDown {...DECORATIVE} className="size-4" />
+					)}
 				</BaseCombobox.Trigger>
 			</BaseCombobox.InputGroup>
 			<BaseCombobox.Portal>
@@ -76,9 +116,18 @@ export function SearchableSelect({
 										disabled={option?.disabled}
 										className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm outline-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-accent data-[disabled]:opacity-50"
 									>
-										<span className="truncate">{option?.label ?? item}</span>
+										<span className="min-w-0">
+											<span className="block truncate">
+												{option?.label ?? item}
+											</span>
+											{option?.description && (
+												<span className="block truncate text-xs text-muted-foreground">
+													{option.description}
+												</span>
+											)}
+										</span>
 										<BaseCombobox.ItemIndicator>
-											<Check {...DECORATIVE} className="size-4" />
+											<Check {...DECORATIVE} className="size-4 shrink-0" />
 										</BaseCombobox.ItemIndicator>
 									</BaseCombobox.Item>
 								);

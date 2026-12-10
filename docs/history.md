@@ -37,6 +37,8 @@ Not what shipped, which is [`CHANGELOG.md`](../CHANGELOG.md), and not what is co
 
 **A token alias must map by polarity, not by name — and only both-mode screenshots catch the inversion.** Swapping the palette to the shadcn semantic set, `--chip-bg → --secondary` looked right in light and went white-on-white in dark: the new theme defines `--secondary` light in dark (an inverted chip), while every old chip paired `--chip-bg` with light text — the theme toggle's label disappeared. Remapping the chip surfaces to `--accent` (dark in dark, light in light) restored every pair at once. The gate stayed green through the whole defect; what caught it was a screenshot in each mode, read pixel by pixel ([`styles.css`](../packages/ui/src/styles.css) alias block).
 
+**A placeholder that reads as a result is a result to every consumer.** A bye in a bracket was stored as a `finished` match with a winner and a 0-0 score, so the bracket, the public recent-results list and anything counting played matches treated it as a game nobody played; hiding the score in the UI did not make the row less of a result. Seeding the team into the next round and not creating the match removed the special cases instead of adding them. When a row exists only to preserve a shape, the shape is the thing to fix ([`decided.md`](./decided.md)).
+
 ## Health
 **A field duplicated at two levels drifts into a second source of truth.** The team carried `category` while the edition already owned it; the admin let both be edited and the public surfaces printed the team copy. Removing the team column, its filters and form fields left category where the domain defines it. When a field describes a competition level, it belongs to the edition, not to each participant.
 

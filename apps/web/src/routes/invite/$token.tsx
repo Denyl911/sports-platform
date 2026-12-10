@@ -299,6 +299,8 @@ function RegistrationCreate({
 								id="registration-club"
 								value={clubId}
 								onChange={setClubId}
+								allowEmptyValue
+								clearable
 								options={[
 									{ value: "", label: "Sin club" },
 									...clubs.map((club) => ({
@@ -486,6 +488,8 @@ function RegistrationWizard({
 							id="wizard-club"
 							value={clubId}
 							onChange={setClubId}
+							allowEmptyValue
+							clearable
 							options={[
 								{ value: "", label: "Sin club" },
 								...clubs.map((club) => ({

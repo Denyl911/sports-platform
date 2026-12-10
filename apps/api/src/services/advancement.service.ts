@@ -285,7 +285,6 @@ export async function generateBracket(
 				"La etapa ya tiene partidos; usa force para regenerar",
 			);
 		}
-		await db.delete(matches).where(eq(matches.stageId, stageId));
 	}
 
 	entrants.sort((a, b) => a.seed - b.seed);
@@ -312,72 +311,100 @@ export async function generateBracket(
 
 	// La llave se arma completa en memoria (ids incluidos) para insertarla en
 	// una sola transacción: un fallo a mitad no deja rondas huérfanas.
-	const roundIds: string[][] = Array.from({ length: rounds + 1 }, () => []);
-	const rows: Array<typeof matches.$inferInsert> = [];
+	//
+	// Un cruce con un solo participante no crea partido: el equipo (o el
+	// ganador pendiente del cruce hijo) pasa directo a la ronda siguiente. Si
+	// una rama entera queda vacía, el hijo se enlaza al primer ancestro real,
+	// no a un partido fantasma.
+	type Outcome =
+		| { kind: "empty" }
+		| { kind: "team"; teamId: string }
+		| { kind: "match"; matchId: string };
 
-	for (let r = rounds; r >= 1; r--) {
+	const outcomes: Outcome[][] = Array.from({ length: rounds + 1 }, () => []);
+	const rows: Array<typeof matches.$inferInsert> = [];
+	const links: Array<{
+		childId: string;
+		parentId: string;
+		slot: "home" | "away";
+	}> = [];
+
+	for (let r = 1; r <= rounds; r++) {
 		const numMatches = S / 2 ** r;
 		for (let j = 0; j < numMatches; j++) {
-			let homeTeamId: string | null = null;
-			let awayTeamId: string | null = null;
-			let status: "scheduled" | "finished" = "scheduled";
-			let winnerTeamId: string | null = null;
-
+			let home: Outcome;
+			let away: Outcome;
 			if (r === 1) {
 				const left = leaves[2 * j];
 				const right = leaves[2 * j + 1];
-				homeTeamId = left;
-				awayTeamId = right;
-				if (left && !right) {
-					status = "finished";
-					winnerTeamId = left;
-				} else if (!left && right) {
-					status = "finished";
-					winnerTeamId = right;
-				} else if (!left && !right) {
-					// Doble bye: no hay partido.
-					continue;
-				}
+				home = left ? { kind: "team", teamId: left } : { kind: "empty" };
+				away = right ? { kind: "team", teamId: right } : { kind: "empty" };
+			} else {
+				home = outcomes[r - 1]?.[2 * j] ?? { kind: "empty" };
+				away = outcomes[r - 1]?.[2 * j + 1] ?? { kind: "empty" };
+			}
+
+			const filled = [home, away].filter((entry) => entry.kind !== "empty");
+			if (filled.length === 0) {
+				outcomes[r]![j] = { kind: "empty" };
+				continue;
+			}
+			if (filled.length === 1) {
+				outcomes[r]![j] = filled[0]!;
+				continue;
 			}
 
 			const id = crypto.randomUUID();
-			roundIds[r][j] = id;
-			const nextMatchId =
-				r < rounds ? (roundIds[r + 1][Math.floor(j / 2)] ?? null) : null;
-			const nextMatchSlot = r < rounds ? (j % 2 === 0 ? "home" : "away") : null;
-
 			rows.push({
 				id,
 				stageId,
 				roundNumber: r,
 				matchNumber: j + 1,
-				homeTeamId,
-				awayTeamId,
-				status,
-				winnerTeamId,
+				homeTeamId: home.kind === "team" ? home.teamId : null,
+				awayTeamId: away.kind === "team" ? away.teamId : null,
+				status: "scheduled",
+				winnerTeamId: null,
 				homeScore: 0,
 				awayScore: 0,
-				nextMatchId,
-				nextMatchSlot: nextMatchSlot as "home" | "away" | null,
+				nextMatchId: null,
+				nextMatchSlot: null,
+				// La ronda real no se deduce de los partidos presentes: con
+				// byes puede faltar una ronda entera y la etiqueta de la llave
+				// (Final, Semifinal…) tiene que seguir siendo la correcta.
+				metadata: { bracketRound: r, bracketRounds: rounds },
 			});
-
-			if (r === 1 && winnerTeamId && nextMatchId && nextMatchSlot) {
-				// El padre ya está en `rows` (se recorre de la final hacia atrás).
-				const parent = rows.find((row) => row.id === nextMatchId);
-				if (parent) {
-					if (nextMatchSlot === "home") parent.homeTeamId = winnerTeamId;
-					else parent.awayTeamId = winnerTeamId;
-				}
+			outcomes[r]![j] = { kind: "match", matchId: id };
+			if (home.kind === "match") {
+				links.push({ childId: home.matchId, parentId: id, slot: "home" });
+			}
+			if (away.kind === "match") {
+				links.push({ childId: away.matchId, parentId: id, slot: "away" });
 			}
 		}
 	}
+
+	// El enlace se escribe al final: un hijo puede aterrizar en un ancestro
+	// que no es su padre inmediato (byes en el medio).
+	const rowById = new Map(rows.map((row) => [row.id, row]));
+	for (const link of links) {
+		const child = rowById.get(link.childId);
+		if (!child) continue;
+		child.nextMatchId = link.parentId;
+		child.nextMatchSlot = link.slot;
+	}
+
+	// Los padres se insertan antes que sus hijos (la final primero): el FK
+	// self-referencial nunca apunta a una fila que todavía no existe.
+	const insertRows = [...rows].sort(
+		(a, b) => (b.roundNumber ?? 0) - (a.roundNumber ?? 0),
+	);
 
 	await db.transaction(async (tx) => {
 		if (existing.length > 0) {
 			await tx.delete(matches).where(eq(matches.stageId, stageId));
 		}
-		if (rows.length > 0) {
-			await tx.insert(matches).values(rows);
+		if (insertRows.length > 0) {
+			await tx.insert(matches).values(insertRows);
 		}
 	});
 

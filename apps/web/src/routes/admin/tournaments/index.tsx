@@ -15,7 +15,6 @@ import {
 	Field,
 	Input,
 	Plus,
-	SearchableSelect,
 	Select,
 	Skeleton,
 	Trash2,
@@ -28,6 +27,7 @@ import { AdminListPager } from "../../../components/AdminListPager";
 import { useActiveTournament } from "../../../components/admin-tournament";
 import { AdminPanel } from "../../../components/admin-ui";
 import { FirstTournamentGuide } from "../../../components/FirstTournamentGuide";
+import { SportPicker } from "../../../components/SportPicker";
 import {
 	type AdminListSearch,
 	adminListFilters,
@@ -78,10 +78,7 @@ function AdminTournamentsPage() {
 				| { items: Array<{ id: string; name: string }>; total: number }
 				| undefined
 		)?.items ?? [];
-
-	React.useEffect(() => {
-		if (sports.length && !sportId) setSportId(sports[0]!.id);
-	}, [sports, sportId]);
+	const sportNames = new Map(sports.map((sport) => [sport.id, sport.name]));
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -138,43 +135,32 @@ function AdminTournamentsPage() {
 					title="Crear torneo"
 					description="Un torneo es la competición. Al crearlo se abre su ficha para crear la edición y, dentro, las etapas y los partidos."
 				>
-					<form
-						onSubmit={onCreate}
-						className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end"
-					>
-						<Field
-							label="Nombre"
-							htmlFor="t-name"
-							error={nameError}
-							className="min-w-56 flex-1"
-						>
-							<Input
-								id="t-name"
-								value={name}
-								onChange={(e) => setName(e.target.value)}
-								placeholder="Copa Apertura"
-							/>
-						</Field>
-						<Field label="Deporte" htmlFor="t-sport" className="w-56">
-							<SearchableSelect
-								id="t-sport"
-								value={sportId}
-								onChange={setSportId}
-								options={sports.map((s) => ({
-									value: s.id,
-									label: s.name,
-								}))}
-								placeholder="Buscar deporte…"
-								ariaLabel="Deporte"
-							/>
-						</Field>
-						<Button
-							type="submit"
-							icon={Plus}
-							disabled={create.isPending || !sportId || !name.trim()}
-						>
-							{create.isPending ? "Creando…" : "Crear"}
-						</Button>
+					<form onSubmit={onCreate} className="mt-3 space-y-4">
+						<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+							<SportPicker value={sportId} onChange={setSportId} />
+							<div className="space-y-3">
+								<Field label="Nombre" htmlFor="t-name" error={nameError}>
+									<Input
+										id="t-name"
+										value={name}
+										onChange={(e) => setName(e.target.value)}
+										placeholder="Copa Apertura"
+									/>
+								</Field>
+								<Button
+									type="submit"
+									icon={Plus}
+									className="w-full"
+									disabled={create.isPending || !sportId || !name.trim()}
+								>
+									{create.isPending ? "Creando…" : "Crear torneo"}
+								</Button>
+								<p className="m-0 text-xs text-muted-foreground">
+									Al crearlo se abre su ficha para cargar la edición y, dentro,
+									las etapas y los partidos.
+								</p>
+							</div>
+						</div>
 					</form>
 				</AdminPanel>
 			)}
@@ -230,7 +216,7 @@ function AdminTournamentsPage() {
 								<div className="min-w-0">
 									<CardTitle className="truncate text-base">{t.name}</CardTitle>
 									<Badge variant="outline" className="mt-2">
-										{t.sportId}
+										{sportNames.get(t.sportId) ?? t.sportId}
 									</Badge>
 								</div>
 								{canAdmin && (
