@@ -152,6 +152,150 @@ describe("avance - previa de clasificados", () => {
 	});
 });
 
+describe("avance - etapas sin grupos", () => {
+	async function setup(stageType: "round_robin" | "single_elimination") {
+		await resetDb();
+		const organizer = await seedUser({ role: "organizer" });
+		const sport = await seedSport();
+		const tournament = await seedTournament(sport.id);
+		const edition = await seedEdition(tournament.id);
+		const source = await seedStage(edition.id, 1, stageType);
+		const target = await seedStage(edition.id, 2, "single_elimination");
+		await seedMember(tournament.id, organizer.id, "organizer");
+		return { organizer, source, target };
+	}
+
+	async function finishedStageMatch(
+		stageId: string,
+		home: { id: string },
+		away: { id: string },
+		homeScore: number,
+		awayScore: number,
+	) {
+		const match = await seedMatch(stageId, {
+			homeTeamId: home.id,
+			awayTeamId: away.id,
+			status: "finished",
+		});
+		await db
+			.update(matches)
+			.set({
+				homeScore,
+				awayScore,
+				winnerTeamId:
+					homeScore > awayScore
+						? home.id
+						: awayScore > homeScore
+							? away.id
+							: null,
+			})
+			.where(eq(matches.id, match.id));
+		return match;
+	}
+
+	it("una liguilla sin grupos se rankea en una tabla general", async () => {
+		const { organizer, source } = await setup("round_robin");
+		const a = await seedTeam("A");
+		const b = await seedTeam("B");
+		const c = await seedTeam("C");
+		for (const team of [a, b, c]) {
+			await seedRegistration(source.id, team.id);
+		}
+		await finishedStageMatch(source.id, a, b, 2, 0);
+		await finishedStageMatch(source.id, b, c, 1, 0);
+		await finishedStageMatch(source.id, a, c, 3, 0);
+		await api.tournaments
+			.stages({ stageId: source.id })
+			.patch({ advancementRules: { qualifyTop: 2 } } as never, {
+				headers: await h(organizer),
+			});
+
+		const res = await api.stages({ stageId: source.id }).qualifiers.get();
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		expect(res.data.rule?.qualifyTop).toBe(2);
+		expect(res.data.items).toHaveLength(3);
+		expect(res.data.items.every((i) => i.groupId === null)).toBe(true);
+		expect(res.data.items.every((i) => i.groupName === "General")).toBe(true);
+		expect(res.data.items[0]!.team.name).toBe(a.name);
+		expect(res.data.items.filter((i) => i.qualified)).toHaveLength(2);
+	});
+
+	it("desde una llave clasifican los ganadores de la última ronda cerrada", async () => {
+		const { organizer, source } = await setup("single_elimination");
+		for (let index = 0; index < 4; index++) {
+			const team = await seedTeam(`T${index}`);
+			await seedRegistration(source.id, team.id);
+		}
+		await api.stages({ stageId: source.id }).bracket.post(undefined, {
+			headers: await h(organizer),
+		});
+		await api.tournaments
+			.stages({ stageId: source.id })
+			.patch({ advancementRules: { qualifyTop: 2 } } as never, {
+				headers: await h(organizer),
+			});
+
+		const bracket = await db
+			.select()
+			.from(matches)
+			.where(eq(matches.stageId, source.id));
+		const firstRound = bracket.filter((m) => m.roundNumber === 1);
+		expect(firstRound).toHaveLength(2);
+		for (const match of firstRound) {
+			await db
+				.update(matches)
+				.set({
+					status: "finished",
+					homeScore: 1,
+					awayScore: 0,
+					winnerTeamId: match.homeTeamId,
+				})
+				.where(eq(matches.id, match.id));
+		}
+
+		const res = await api.stages({ stageId: source.id }).qualifiers.get();
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		expect(res.data.items.filter((i) => i.qualified)).toHaveLength(2);
+		// Primero los dos ganadores, después los perdedores.
+		expect(res.data.items[0]!.qualified).toBe(true);
+		expect(res.data.items[1]!.qualified).toBe(true);
+		expect(res.data.items[2]!.qualified).toBe(false);
+	});
+
+	it("POST /advance materializa clasificados de una etapa sin grupos", async () => {
+		const { organizer, source, target } = await setup("round_robin");
+		const a = await seedTeam("A");
+		const b = await seedTeam("B");
+		const c = await seedTeam("C");
+		for (const team of [a, b, c]) {
+			await seedRegistration(source.id, team.id);
+		}
+		await finishedStageMatch(source.id, a, b, 2, 0);
+		await finishedStageMatch(source.id, a, c, 1, 0);
+		await api.tournaments
+			.stages({ stageId: source.id })
+			.patch({ advancementRules: { qualifyTop: 2 } } as never, {
+				headers: await h(organizer),
+			});
+
+		const res = await api
+			.stages({ stageId: source.id })
+			.advance.post(undefined, { headers: await h(organizer) });
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		expect(res.data.synced).toBe(true);
+		expect(res.data.registered).toBe(2);
+
+		const targetRegs = await api
+			.stages({ stageId: target.id })
+			.registrations.get();
+		if (!targetRegs.data) throw new Error("no data");
+		expect(targetRegs.data.items).toHaveLength(2);
+	});
+});
+
 describe("avance - materialización en la etapa siguiente", () => {
 	async function setup(opts: { targetStarted?: boolean } = {}) {
 		const organizer = await seedUser({ role: "organizer" });

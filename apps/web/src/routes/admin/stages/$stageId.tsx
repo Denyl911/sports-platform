@@ -201,7 +201,8 @@ function AdminStageDetailPage() {
 							stageType: string;
 							sequenceOrder: number;
 							advancementRules?: {
-								qualifyPerGroup?: number;
+								qualifyPerGroup?: number | null;
+								qualifyTop?: number | null;
 								seeding?: string;
 							} | null;
 						}>;
@@ -213,13 +214,16 @@ function AdminStageDetailPage() {
 	const nextStage = editionStages
 		.filter((s) => s.sequenceOrder > (currentStage?.sequenceOrder ?? 0))
 		.sort((a, b) => a.sequenceOrder - b.sequenceOrder)[0];
-	// El avance solo existe cuando hay a dónde avanzar y equipos repartidos en
-	// grupos (los clasificados se calculan de la tabla de cada grupo).
+	// El avance existe cuando hay a dónde avanzar y equipos suficientes para
+	// calcular una previa: con grupos hace falta que estén repartidos; sin
+	// grupos, alcanza con los inscriptos (tabla general o llave).
 	const hasGroupedTeams = registrations.some(
 		(item) => item.registration.groupId !== null,
 	);
 	const canAdvance =
-		!!currentStage && !!nextStage && groups.length > 0 && hasGroupedTeams;
+		!!currentStage &&
+		!!nextStage &&
+		(groups.length > 0 ? hasGroupedTeams : registrations.length > 0);
 	// La llave sí es de la propia etapa: no depende de la siguiente.
 	const canGenerateBracket = currentStage?.stageType === "single_elimination";
 	const showAdvanceSection = canAdvance || canGenerateBracket;
@@ -229,9 +233,13 @@ function AdminStageDetailPage() {
 		(
 			qualifiersData as
 				| {
-						rule: { qualifyPerGroup?: number; seeding?: string } | null;
+						rule: {
+							qualifyPerGroup?: number | null;
+							qualifyTop?: number | null;
+							seeding?: string;
+						} | null;
 						items: Array<{
-							groupId: string;
+							groupId: string | null;
 							groupName: string;
 							position: number;
 							qualified: boolean;
@@ -243,7 +251,13 @@ function AdminStageDetailPage() {
 	const qualifiersRule =
 		(
 			qualifiersData as
-				| { rule: { qualifyPerGroup?: number; seeding?: string } | null }
+				| {
+						rule: {
+							qualifyPerGroup?: number | null;
+							qualifyTop?: number | null;
+							seeding?: string;
+						} | null;
+				  }
 				| undefined
 		)?.rule ?? null;
 
@@ -252,12 +266,20 @@ function AdminStageDetailPage() {
 	const updateStage = useUpdateStage(api);
 
 	const [qualifyPerGroup, setQualifyPerGroup] = React.useState("");
+	const [qualifyTop, setQualifyTop] = React.useState("");
 	const [seeding, setSeeding] = React.useState("linear");
 
 	React.useEffect(() => {
-		if (currentStage?.advancementRules?.qualifyPerGroup) {
-			setQualifyPerGroup(String(currentStage.advancementRules.qualifyPerGroup));
-		}
+		setQualifyPerGroup(
+			currentStage?.advancementRules?.qualifyPerGroup
+				? String(currentStage.advancementRules.qualifyPerGroup)
+				: "",
+		);
+		setQualifyTop(
+			currentStage?.advancementRules?.qualifyTop
+				? String(currentStage.advancementRules.qualifyTop)
+				: "",
+		);
 		if (currentStage?.advancementRules?.seeding) {
 			setSeeding(currentStage.advancementRules.seeding);
 		}
@@ -270,9 +292,14 @@ function AdminStageDetailPage() {
 				stageId,
 				body: {
 					advancementRules: {
-						qualifyPerGroup: qualifyPerGroup
-							? Number(qualifyPerGroup)
-							: undefined,
+						// El campo que no aplica se limpia: una etapa que pasa de
+						// grupos a tabla general no debe conservar la regla vieja.
+						qualifyPerGroup:
+							groups.length > 0 && qualifyPerGroup
+								? Number(qualifyPerGroup)
+								: null,
+						qualifyTop:
+							groups.length === 0 && qualifyTop ? Number(qualifyTop) : null,
 						seeding: seeding as "cross" | "linear",
 					},
 				},
@@ -293,6 +320,29 @@ function AdminStageDetailPage() {
 			}
 		} catch (err) {
 			toast.error("No se pudo aplicar el avance", getApiErrorMessage(err));
+		}
+	};
+
+	const nextIsKnockout = nextStage?.stageType === "single_elimination";
+	const onAdvanceAndGenerate = async () => {
+		if (!nextStage) return;
+		try {
+			const r = await advanceStage.mutateAsync(stageId);
+			if (!r.synced) {
+				toast.info(`Sin cambios: ${r.reason}`);
+				return;
+			}
+			const bracket = await generateBracket.mutateAsync({
+				stageId: nextStage.id,
+			});
+			toast.success(
+				`${r.registered} clasificados · llave con ${bracket.created} partidos`,
+			);
+		} catch (err) {
+			toast.error(
+				"No se pudo aplicar el avance y generar la llave",
+				getApiErrorMessage(err),
+			);
 		}
 	};
 
@@ -832,26 +882,46 @@ function AdminStageDetailPage() {
 						{canAdvance && nextStage && (
 							<>
 								<p className="mt-1 text-sm text-muted-foreground">
-									Cuántos equipos por grupo pasan a «{nextStage.name}».
+									{groups.length > 0
+										? `Cuántos equipos por grupo pasan a «${nextStage.name}».`
+										: `Cuántos equipos de la tabla general pasan a «${nextStage.name}».`}
 								</p>
 								<form
 									onSubmit={onSaveAdvancement}
 									className="mt-3 flex flex-wrap items-end gap-3"
 								>
-									<Field
-										label="Clasifican por grupo"
-										htmlFor="adv-qualify"
-										className="w-32"
-									>
-										<Input
-											id="adv-qualify"
-											type="number"
-											min={1}
-											value={qualifyPerGroup}
-											onChange={(e) => setQualifyPerGroup(e.target.value)}
-											placeholder="2"
-										/>
-									</Field>
+									{groups.length > 0 ? (
+										<Field
+											label="Clasifican por grupo"
+											htmlFor="adv-qualify"
+											className="w-32"
+										>
+											<Input
+												id="adv-qualify"
+												type="number"
+												min={1}
+												value={qualifyPerGroup}
+												onChange={(e) => setQualifyPerGroup(e.target.value)}
+												placeholder="2"
+											/>
+										</Field>
+									) : (
+										<Field
+											label="Clasifican (top)"
+											htmlFor="adv-qualify-top"
+											className="w-32"
+											hint="Sobre la tabla general"
+										>
+											<Input
+												id="adv-qualify-top"
+												type="number"
+												min={1}
+												value={qualifyTop}
+												onChange={(e) => setQualifyTop(e.target.value)}
+												placeholder="2"
+											/>
+										</Field>
+									)}
 									<Field label="Cruce" htmlFor="adv-seeding" className="w-40">
 										<Select
 											id="adv-seeding"
@@ -869,7 +939,7 @@ function AdminStageDetailPage() {
 									>
 										{updateStage.isPending ? "Guardando…" : "Guardar regla"}
 									</Button>
-									{qualifiersRule?.qualifyPerGroup && (
+									{qualifiersRule && (
 										<Button
 											type="button"
 											variant="outline"
@@ -880,12 +950,26 @@ function AdminStageDetailPage() {
 											{advanceStage.isPending ? "Aplicando…" : "Aplicar avance"}
 										</Button>
 									)}
+									{nextIsKnockout && (
+										<Button
+											type="button"
+											icon={Sparkles}
+											disabled={
+												advanceStage.isPending || generateBracket.isPending
+											}
+											onClick={onAdvanceAndGenerate}
+										>
+											{advanceStage.isPending || generateBracket.isPending
+												? "Generando…"
+												: "Aplicar y generar llave"}
+										</Button>
+									)}
 								</form>
-								{qualifiers.length > 0 && (
+								{qualifiers.length > 0 ? (
 									<div className="mt-3 flex flex-col gap-1">
 										{qualifiers.map((q) => (
 											<div
-												key={`${q.groupId}-${q.team.id}`}
+												key={`${q.position}-${q.team.id}`}
 												className="flex items-center justify-between text-sm"
 											>
 												<span>
@@ -902,6 +986,13 @@ function AdminStageDetailPage() {
 											</div>
 										))}
 									</div>
+								) : (
+									<p className="mt-3 text-sm text-muted-foreground">
+										{currentStage.stageType === "single_elimination" ||
+										currentStage.stageType === "double_elimination"
+											? "La previa aparece cuando se cierra una ronda de la llave."
+											: "La previa aparece cuando hay equipos y partidos cargados."}
+									</p>
 								)}
 							</>
 						)}
@@ -926,7 +1017,7 @@ function AdminStageDetailPage() {
 					<EmptyState
 						icon={Layers}
 						title="Sin avance disponible"
-						description="El avance aparece cuando hay una etapa siguiente y equipos repartidos en grupos, o cuando la etapa es de eliminación directa y puedes generar su llave."
+						description="El avance aparece cuando hay una etapa siguiente y equipos suficientes: repartidos en grupos o inscriptos para la tabla general o la llave."
 					/>
 				))}
 

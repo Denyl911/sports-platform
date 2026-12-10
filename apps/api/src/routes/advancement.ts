@@ -32,7 +32,7 @@ export const advancementRoutes = new Elysia({
 			detail: {
 				summary: "Previa de clasificados de la etapa",
 				description:
-					"Lectura pública. La posición de cada equipo inscrito con grupo (puntos, diferencia, a favor, id) y la regla de avance aplicada: `qualified` marca a los que pasan a la etapa siguiente. La regla viaja en `rule` (`null` si la etapa no alimenta a nadie). 2 round trips, fijados por `query-budgets.test.ts` (ADR 008).",
+					"Lectura pública. La posición de cada equipo en la etapa y la regla de avance aplicada: `qualified` marca a los que pasan a la etapa siguiente. Con grupos se rankea por tabla de cada grupo (`qualifyPerGroup`); sin grupos, por una tabla general con los puntos del deporte (`qualifyTop`) o, desde una llave, por los ganadores de la última ronda cerrada. `groupId` es null en la tabla general. La regla viaja en `rule` (`null` si la etapa no alimenta a nadie). 2 round trips, fijados por `query-budgets.test.ts` (ADR 008).",
 				tags: ["Advancement"],
 			},
 		},
@@ -54,7 +54,7 @@ export const advancementRoutes = new Elysia({
 			detail: {
 				summary: "Materializar los clasificados en la etapa siguiente",
 				description:
-					"Requiere `organizer` de la etapa. Recomputa los clasificados (regla + tabla) y los inscribe en la etapa siguiente (la de menor `sequenceOrder` mayor), ajustando `seedNumber` y quitando los que ya no clasifican. No-op si la etapa no tiene regla, no hay etapa siguiente, o la etapa siguiente ya empezó (razón en `reason`).",
+					"Requiere `organizer` de la etapa. Recomputa los clasificados (regla + tabla de grupos, tabla general o ganadores de la llave) y los inscribe en la etapa siguiente (la de menor `sequenceOrder` mayor), ajustando `seedNumber` y quitando los que ya no clasifican. No-op si la etapa no tiene regla, no hay etapa siguiente, o la etapa siguiente ya empezó (razón en `reason`).",
 				tags: ["Advancement"],
 			},
 		},
@@ -81,7 +81,7 @@ export const advancementRoutes = new Elysia({
 			detail: {
 				summary: "Generar la llave de eliminación directa",
 				description:
-					"Requiere `organizer` de la etapa. Crea las rondas y enlaza nextMatchId/nextMatchSlot a partir de los clasificados (etapa anterior con regla) o de los inscritos. Byes para cupos que no son potencia de 2. 409 si ya hay partidos (usa ?force=true para regenerar, solo si no empezó).",
+					"Requiere `organizer` de la etapa. Crea las rondas y enlaza nextMatchId/nextMatchSlot a partir de los clasificados (etapa anterior con regla) o de los inscritos. Los byes se siembran directamente en la ronda siguiente: no se crean partidos fantasma. 409 si ya hay partidos (usa ?force=true para regenerar, solo si no empezó).",
 				tags: ["Advancement"],
 			},
 		},

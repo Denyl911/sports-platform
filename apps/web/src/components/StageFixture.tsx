@@ -15,6 +15,7 @@ import {
 } from "@sports/api-client/hooks";
 import {
 	Badge,
+	Bracket,
 	Button,
 	CalendarClock,
 	Card,
@@ -45,9 +46,10 @@ import {
 	toast,
 	WarmTooltip,
 } from "@sports/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { api } from "../lib/api";
+import { bracketMaxRound, bracketRoundLabel } from "../lib/bracket";
 import {
 	compareFixtureItems,
 	formatDateKey,
@@ -170,6 +172,7 @@ export function StageFixture({
 	readOnly?: boolean;
 }) {
 	const { data, isPending, isError } = useStageFixture(api, stageId);
+	const navigate = useNavigate();
 	const { data: venuesData } = useVenues(
 		api,
 		tournamentId ?? "",
@@ -331,6 +334,35 @@ export function StageFixture({
 							<Badge variant="outline">{unscheduledCount} sin fecha</Badge>
 						)}
 					</div>
+					{isKnockout && (
+						<div className="mt-4 rounded-xl border border-border bg-background/40 p-3">
+							<h4 className="text-sm font-bold">Llave</h4>
+							<Bracket
+								className="mt-2"
+								matches={fixture.map((match) => ({
+									id: match.id,
+									roundLabel: bracketRoundLabel(
+										match.roundNumber ?? 1,
+										bracketMaxRound(fixture),
+									),
+									homeTeam: match.homeTeam,
+									awayTeam: match.awayTeam,
+									homeScore: match.homeScore,
+									awayScore: match.awayScore,
+									status: match.status,
+									winnerTeamId: match.winnerTeamId,
+									nextMatchId: match.nextMatchId,
+									metadata: match.metadata,
+								}))}
+								onMatchClick={(match) => {
+									void navigate({
+										to: "/admin/matches/$matchId",
+										params: { matchId: match.id },
+									});
+								}}
+							/>
+						</div>
+					)}
 					<div className="mt-4 space-y-6">
 						{matchdays.map((matchday) => (
 							<MatchdayTable

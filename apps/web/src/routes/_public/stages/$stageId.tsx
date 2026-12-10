@@ -22,6 +22,7 @@ import {
 } from "../../../components/PublicFixture";
 import { StageTypeLabels } from "../../../components/SortableStageList";
 import { api } from "../../../lib/api";
+import { bracketMaxRound, bracketRoundLabel } from "../../../lib/bracket";
 import { normalizeFilterText } from "../../../lib/public-list";
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,23 +50,6 @@ function readSearch(raw: Record<string, unknown>): StageSearch {
 		venueId: normalizeFilterText(raw.venueId),
 	};
 }
-
-/**
- * Rondas reales de la llave. Una ronda puede no tener partidos (todos byes),
- * así que el total viaja en `metadata.bracketRounds` y no se deduce del
- * máximo `roundNumber` presente.
- */
-function bracketRoundsOf(items: Array<{ metadata?: unknown }>): number | null {
-	for (const item of items) {
-		const meta = item.metadata;
-		if (meta && typeof meta === "object" && !Array.isArray(meta)) {
-			const value = (meta as Record<string, unknown>).bracketRounds;
-			if (typeof value === "number" && value > 0) return value;
-		}
-	}
-	return null;
-}
-
 interface StageRow {
 	id: string;
 	name: string;
@@ -204,9 +188,7 @@ function StageDetailPage() {
 	const registrations = regsEnvelope.items;
 	const groupNames = new Map(groups.map((g) => [g.id, g.name]));
 	const hasBracket = matches.some((match) => match.nextMatchId);
-	const maxRound =
-		bracketRoundsOf(matches) ??
-		Math.max(0, ...matches.map((match) => match.roundNumber ?? 1));
+	const maxRound = bracketMaxRound(matches);
 
 	// Contexto público: los nombres salen del cache que el loader precargó;
 	// un deep-link sin search dispara las lecturas una vez (useQuery).
@@ -398,18 +380,7 @@ function StageDetailPage() {
 					<h2 className="demo-section-title mb-2">Llave</h2>
 					<Bracket
 						matches={matches.map((m) => {
-							const round = m.roundNumber ?? 1;
-							const distance = maxRound - round;
-							const label =
-								distance === 0
-									? "Final"
-									: distance === 1
-										? "Semifinal"
-										: distance === 2
-											? "Cuartos de final"
-											: distance === 3
-												? "Octavos de final"
-												: `Ronda ${round}`;
+							const label = bracketRoundLabel(m.roundNumber ?? 1, maxRound);
 							return {
 								id: m.id,
 								roundLabel: label,

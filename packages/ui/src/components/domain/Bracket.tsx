@@ -122,7 +122,7 @@ export function Bracket({
 			className={cn("flex gap-4 overflow-x-auto pb-4", className)}
 			{...props}
 		>
-			{rounds.map(([round, ms]) => (
+			{rounds.map(([round, ms], roundIndex) => (
 				<div key={round} className="min-w-65 flex-1">
 					<div className="mb-2 text-xs font-bold uppercase tracking-wide text-primary">
 						{round}
@@ -148,6 +148,10 @@ export function Bracket({
 									onClick={() => onMatchClick?.(m)}
 									className={cn(
 										"p-3",
+										// Conector al árbol anterior: la llave se lee como cuadro,
+										// no como columnas sueltas.
+										roundIndex > 0 &&
+											"relative before:absolute before:top-1/2 before:-left-4 before:h-px before:w-4 before:bg-border",
 										onMatchClick && "cursor-pointer hover:border-primary",
 									)}
 								>
@@ -158,7 +162,7 @@ export function Bracket({
 												homeLost && "opacity-60",
 											)}
 										>
-											{m.homeTeam?.name ?? "—"}
+											{m.homeTeam?.name ?? "Por definir"}
 										</span>
 										<span className="font-black tabular-nums">
 											{sideScore(m, "home")}
@@ -172,7 +176,7 @@ export function Bracket({
 												awayLost && "opacity-60",
 											)}
 										>
-											{m.awayTeam?.name ?? "—"}
+											{m.awayTeam?.name ?? "Por definir"}
 										</span>
 										<span className="font-black tabular-nums">
 											{sideScore(m, "away")}

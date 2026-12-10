@@ -15,8 +15,10 @@ import { tournamentEditions } from "./tournament-editions";
  * conoce "N por grupo" hacia una etapa de eliminación directa.
  */
 export interface AdvancementRules {
-	/** Cuántos equipos por grupo pasan. Ausente o 0: la etapa no alimenta a nadie. */
-	qualifyPerGroup?: number;
+	/** Cuántos equipos por grupo pasan. Ausente o null: no aplica. */
+	qualifyPerGroup?: number | null;
+	/** Cuántos equipos pasan en una etapa sin grupos (tabla general o llave). */
+	qualifyTop?: number | null;
 	/** Cómo se cruzan en la llave: `cross` = A1 vs B2 · `linear` = A1 vs B1. */
 	seeding?: "cross" | "linear";
 }

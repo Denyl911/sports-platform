@@ -37,7 +37,12 @@ export const updateStageGroupSchema = createUpdateSchema(stageGroups);
 // ==========================================
 
 export const advancementRulesSchema = t.Object({
-	qualifyPerGroup: t.Optional(t.Integer({ minimum: 1, maximum: 32 })),
+	qualifyPerGroup: t.Optional(
+		t.Union([t.Integer({ minimum: 1, maximum: 32 }), t.Null()]),
+	),
+	qualifyTop: t.Optional(
+		t.Union([t.Integer({ minimum: 1, maximum: 128 }), t.Null()]),
+	),
 	seeding: t.Optional(t.Union([t.Literal("cross"), t.Literal("linear")])),
 });
 
@@ -55,7 +60,8 @@ export const updateTournamentStageSchema = createUpdateSchema(
 );
 
 export const stageQualifierSchema = t.Object({
-	groupId: t.String({ format: "uuid" }),
+	// null en una etapa sin grupos: la posición es de la tabla general.
+	groupId: t.Union([t.String({ format: "uuid" }), t.Null()]),
 	groupName: t.String(),
 	position: t.Integer({ minimum: 1 }),
 	qualified: t.Boolean(),
