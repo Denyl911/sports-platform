@@ -240,10 +240,14 @@ export function useUpdateMatchScore(
 			unwrap(client.matches({ id }).score.patch(body)),
 		...((options as unknown as object) ?? ({} as object)),
 		onSuccess: (data, vars, onMutateResult, context) => {
-			qc.invalidateQueries({ queryKey: queryKeys.matches.detail(vars.id) });
-			qc.invalidateQueries({ queryKey: queryKeys.matches.lists() });
+			// matches.all cubre la ficha, las listas y el fixture/llave de la
+			// etapa: con lists() el marcador en vivo no movía la llave.
+			qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
 			// standings se recalcula en service si finished/walkover + groupId
 			qc.invalidateQueries({ queryKey: queryKeys.standings.all() });
+			// El avance reescribe inscripciones de la etapa siguiente.
+			qc.invalidateQueries({ queryKey: queryKeys.registrations.all() });
+			qc.invalidateQueries({ queryKey: queryKeys.stages.all() });
 			options?.onSuccess?.(data, vars, onMutateResult, context);
 		},
 	});
@@ -262,8 +266,9 @@ export function useRecordLiveEvent(
 			unwrap(client.matches({ id }).events.post(body)),
 		...((options as unknown as object) ?? ({} as object)),
 		onSuccess: (data, vars, onMutateResult, context) => {
-			qc.invalidateQueries({ queryKey: queryKeys.matches.detail(vars.id) });
+			qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
 			qc.invalidateQueries({ queryKey: queryKeys.standings.all() });
+			qc.invalidateQueries({ queryKey: queryKeys.stages.all() });
 			options?.onSuccess?.(data, vars, onMutateResult, context);
 		},
 	});

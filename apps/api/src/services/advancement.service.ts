@@ -310,7 +310,10 @@ export async function generateBracket(
 		leaves[positions[i]] = entrants[i].teamId;
 	}
 
-	const roundMatches: string[][] = Array.from({ length: rounds + 1 }, () => []);
+	// La llave se arma completa en memoria (ids incluidos) para insertarla en
+	// una sola transacción: un fallo a mitad no deja rondas huérfanas.
+	const roundIds: string[][] = Array.from({ length: rounds + 1 }, () => []);
+	const rows: Array<typeof matches.$inferInsert> = [];
 
 	for (let r = rounds; r >= 1; r--) {
 		const numMatches = S / 2 ** r;
@@ -337,43 +340,47 @@ export async function generateBracket(
 				}
 			}
 
+			const id = crypto.randomUUID();
+			roundIds[r][j] = id;
 			const nextMatchId =
-				r < rounds ? roundMatches[r + 1][Math.floor(j / 2)] : null;
+				r < rounds ? (roundIds[r + 1][Math.floor(j / 2)] ?? null) : null;
 			const nextMatchSlot = r < rounds ? (j % 2 === 0 ? "home" : "away") : null;
 
-			const [created] = await db
-				.insert(matches)
-				.values({
-					stageId,
-					roundNumber: r,
-					matchNumber: j + 1,
-					homeTeamId,
-					awayTeamId,
-					status,
-					winnerTeamId,
-					homeScore: 0,
-					awayScore: 0,
-					nextMatchId: nextMatchId ?? null,
-					nextMatchSlot: (nextMatchSlot as "home" | "away" | null) ?? null,
-				})
-				.returning();
-			roundMatches[r].push(created.id);
+			rows.push({
+				id,
+				stageId,
+				roundNumber: r,
+				matchNumber: j + 1,
+				homeTeamId,
+				awayTeamId,
+				status,
+				winnerTeamId,
+				homeScore: 0,
+				awayScore: 0,
+				nextMatchId,
+				nextMatchSlot: nextMatchSlot as "home" | "away" | null,
+			});
 
 			if (r === 1 && winnerTeamId && nextMatchId && nextMatchSlot) {
-				await db
-					.update(matches)
-					.set(
-						nextMatchSlot === "home"
-							? { homeTeamId: winnerTeamId }
-							: { awayTeamId: winnerTeamId },
-					)
-					.where(eq(matches.id, nextMatchId));
+				// El padre ya está en `rows` (se recorre de la final hacia atrás).
+				const parent = rows.find((row) => row.id === nextMatchId);
+				if (parent) {
+					if (nextMatchSlot === "home") parent.homeTeamId = winnerTeamId;
+					else parent.awayTeamId = winnerTeamId;
+				}
 			}
 		}
 	}
 
-	let created = 0;
-	for (let r = 1; r <= rounds; r++) created += roundMatches[r].length;
+	await db.transaction(async (tx) => {
+		if (existing.length > 0) {
+			await tx.delete(matches).where(eq(matches.stageId, stageId));
+		}
+		if (rows.length > 0) {
+			await tx.insert(matches).values(rows);
+		}
+	});
 
+	const created = rows.length;
 	return { created, rounds, byes };
 }

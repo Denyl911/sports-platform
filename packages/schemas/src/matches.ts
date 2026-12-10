@@ -106,7 +106,7 @@ export const matchDetailSchema = t.Object({
 	// La cadena del partido con nombre propio: el breadcrumb público no
 	// paga consultas client-side para saber de qué torneo es (ADR 008).
 	stage: t.Union([
-		t.Pick(selectTournamentStageSchema, ["id", "name"]),
+		t.Pick(selectTournamentStageSchema, ["id", "name", "stageType"]),
 		t.Null(),
 	]),
 	edition: t.Union([

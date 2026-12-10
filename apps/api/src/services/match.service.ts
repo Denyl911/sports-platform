@@ -101,7 +101,7 @@ const MATCH_RELATIONS = {
 	// dentro de la misma lectura: el detalle sigue pagando una consulta
 	// (ADR 008, `query-budgets.test.ts`). Se aplana al shape del contrato.
 	stage: {
-		columns: { id: true, name: true },
+		columns: { id: true, name: true, stageType: true },
 		with: {
 			edition: {
 				columns: { id: true, name: true },
@@ -217,7 +217,9 @@ export async function findMatchById(id: string) {
 	return {
 		...matchFields,
 		sportId,
-		stage: stage ? { id: stage.id, name: stage.name } : null,
+		stage: stage
+			? { id: stage.id, name: stage.name, stageType: stage.stageType }
+			: null,
 		edition: stage?.edition
 			? { id: stage.edition.id, name: stage.edition.name }
 			: null,
@@ -425,6 +427,27 @@ export async function updateMatchScore(id: string, payload: UpdateMatchScore) {
 			throw DomainError.badRequest(
 				"winnerTeamId is required when status is 'walkover'",
 			);
+		}
+
+		// En eliminación un empate no decide nada: sin ganador explícito la
+		// llave no sabría a quién hacer avanzar.
+		if (
+			payload.status === "finished" &&
+			payload.homeScore === payload.awayScore
+		) {
+			const [stage] = await tx
+				.select({ stageType: tournamentStages.stageType })
+				.from(tournamentStages)
+				.where(eq(tournamentStages.id, match.stageId))
+				.limit(1);
+			const isKnockout =
+				stage?.stageType === "single_elimination" ||
+				stage?.stageType === "double_elimination";
+			if (isKnockout && !payload.winnerTeamId) {
+				throw DomainError.badRequest(
+					"Un partido de eliminación no puede terminar empatado sin ganador: definí el ganador por penales",
+				);
+			}
 		}
 
 		if (payload.winnerTeamId) {

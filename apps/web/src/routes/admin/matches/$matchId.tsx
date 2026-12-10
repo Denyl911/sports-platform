@@ -58,6 +58,11 @@ function AdminMatchLivePage() {
 		: null;
 
 	const updateScore = useUpdateMatchScore(api);
+	// La regla del desempate solo aplica a eliminación; en grupos el empate
+	// es un resultado válido.
+	const isKnockout =
+		match?.stage?.stageType === "single_elimination" ||
+		match?.stage?.stageType === "double_elimination";
 	const live = useMatchLive(matchId, {
 		getToken: getStoredAccessToken,
 		updateCache: true,
@@ -66,6 +71,7 @@ function AdminMatchLivePage() {
 	const [homeScore, setHomeScore] = React.useState(0);
 	const [awayScore, setAwayScore] = React.useState(0);
 	const [status, setStatus] = React.useState<MatchStatus>("in_progress");
+	const [winnerTeamId, setWinnerTeamId] = React.useState("");
 	const [tab, setTab] = React.useState<
 		"score" | "events" | "venue" | "schedule" | "info"
 	>("score");
@@ -75,12 +81,28 @@ function AdminMatchLivePage() {
 			setHomeScore(match.homeScore);
 			setAwayScore(match.awayScore);
 			setStatus(match.status);
+			setWinnerTeamId(match.winnerTeamId ?? "");
 		}
 	}, [match]);
 
+	// El ganador solo viaja cuando el marcador queda empatado: en un partido
+	// con diferencia de goles lo resuelve el marcador.
+	const winnerForPayload =
+		isKnockout &&
+		status === "finished" &&
+		homeScore === awayScore &&
+		winnerTeamId
+			? { winnerTeamId }
+			: {};
+
 	const onSendLive = () => {
 		try {
-			live.sendScore({ homeScore, awayScore, status });
+			live.sendScore({
+				homeScore,
+				awayScore,
+				status,
+				...winnerForPayload,
+			});
 		} catch (err) {
 			toast.error(
 				"No se pudo enviar el marcador en vivo",
@@ -93,7 +115,7 @@ function AdminMatchLivePage() {
 		try {
 			await updateScore.mutateAsync({
 				id: matchId,
-				body: { homeScore, awayScore, status },
+				body: { homeScore, awayScore, status, ...winnerForPayload },
 			});
 			toast.success("Marcador guardado");
 		} catch (err) {
@@ -171,12 +193,17 @@ function AdminMatchLivePage() {
 							matchId={matchId}
 							homeName={match.homeTeam?.name ?? "Local"}
 							awayName={match.awayTeam?.name ?? "Visita"}
+							homeTeamId={match.homeTeam?.id ?? match.homeTeamId ?? ""}
+							awayTeamId={match.awayTeam?.id ?? match.awayTeamId ?? ""}
 							homeScore={homeScore}
 							awayScore={awayScore}
 							status={status}
+							winnerTeamId={winnerTeamId}
+							knockout={isKnockout}
 							setHomeScore={setHomeScore}
 							setAwayScore={setAwayScore}
 							setStatus={setStatus}
+							setWinnerTeamId={setWinnerTeamId}
 							live={live}
 							updateScore={updateScore}
 							onSendLive={onSendLive}
@@ -225,12 +252,17 @@ function AdminMatchLivePage() {
 function ScoreTab({
 	homeName,
 	awayName,
+	homeTeamId,
+	awayTeamId,
 	homeScore,
 	awayScore,
 	status,
+	winnerTeamId,
+	knockout,
 	setHomeScore,
 	setAwayScore,
 	setStatus,
+	setWinnerTeamId,
 	live,
 	updateScore,
 	onSendLive,
@@ -239,12 +271,17 @@ function ScoreTab({
 	matchId: string;
 	homeName: string;
 	awayName: string;
+	homeTeamId: string;
+	awayTeamId: string;
 	homeScore: number;
 	awayScore: number;
 	status: string;
+	winnerTeamId: string;
+	knockout: boolean;
 	setHomeScore: (n: number) => void;
 	setAwayScore: (n: number) => void;
 	setStatus: React.Dispatch<React.SetStateAction<MatchStatus>>;
+	setWinnerTeamId: (id: string) => void;
 	live: ReturnType<typeof useMatchLive>;
 	updateScore: ReturnType<typeof useUpdateMatchScore>;
 	onSendLive: () => void;
@@ -310,6 +347,26 @@ function ScoreTab({
 					))}
 				</div>
 			</div>
+
+			{knockout && status === "finished" && homeScore === awayScore && (
+				<div className="rounded-xl border border-border bg-accent p-3">
+					<Label htmlFor="match-winner">Ganador del desempate</Label>
+					<p className="mt-1 text-xs text-muted-foreground">
+						Si la etapa es de eliminación no alcanza con el empate: elegí quién
+						gana por penales. Sin ganador la llave no puede avanzar.
+					</p>
+					<Select
+						id="match-winner"
+						value={winnerTeamId}
+						onChange={(e) => setWinnerTeamId(e.target.value)}
+						className="mt-2"
+					>
+						<option value="">Sin ganador (empate)</option>
+						<option value={homeTeamId}>{homeName}</option>
+						<option value={awayTeamId}>{awayName}</option>
+					</Select>
+				</div>
+			)}
 
 			<div className="flex flex-wrap gap-2">
 				<Button onClick={onSendLive} disabled={!live.isOpen}>

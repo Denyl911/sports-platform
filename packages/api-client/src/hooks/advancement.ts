@@ -48,10 +48,10 @@ export function useAdvanceStage(
 		...((options as unknown as object) ?? ({} as object)),
 		onSuccess: (data, stageId, onMutateResult, context) => {
 			qc.invalidateQueries({
-				queryKey: queryKeys.registrations.byStage(stageId),
+				queryKey: queryKeys.registrations.all(),
 			});
 			qc.invalidateQueries({
-				queryKey: queryKeys.stages.qualifiers(stageId),
+				queryKey: queryKeys.stages.all(),
 			});
 			options?.onSuccess?.(data, stageId, onMutateResult, context);
 		},
@@ -82,9 +82,9 @@ export function useGenerateBracket(
 			) as Promise<GenerateBracketResult>,
 		...((options as unknown as object) ?? ({} as object)),
 		onSuccess: (data, variables, onMutateResult, context) => {
-			qc.invalidateQueries({
-				queryKey: queryKeys.matches.list({ stageId: variables.stageId }),
-			});
+			// La llave vive en el fixture de la etapa: invalidar solo
+			// matches.list dejaba la pantalla con la llave vieja hasta recargar.
+			qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
 			qc.invalidateQueries({
 				queryKey: queryKeys.registrations.byStage(variables.stageId),
 			});

@@ -405,6 +405,7 @@ function StageDetailPage() {
 								status: m.status,
 								winnerTeamId: m.winnerTeamId,
 								nextMatchId: m.nextMatchId,
+								metadata: m.metadata,
 							};
 						})}
 					/>

@@ -549,4 +549,35 @@ describe("avance - propagación del ganador", () => {
 			expect(slotHadFirst).toBe(false);
 		}
 	});
+
+	it("un empate en eliminación no se finaliza sin ganador", async () => {
+		const { referee, r1 } = await setup();
+		const m0 = r1[0]!;
+		if (!m0.homeTeamId) throw new Error("sin local");
+		await api
+			.matches({ id: m0.id })
+			.score.patch(
+				{ homeScore: 1, awayScore: 1, status: "in_progress" },
+				{ headers: await h(referee) },
+			);
+
+		const tied = await api
+			.matches({ id: m0.id })
+			.score.patch(
+				{ homeScore: 1, awayScore: 1, status: "finished" },
+				{ headers: await h(referee) },
+			);
+		expect(tied.status).toBe(400);
+
+		const withWinner = await api.matches({ id: m0.id }).score.patch(
+			{
+				homeScore: 1,
+				awayScore: 1,
+				status: "finished",
+				winnerTeamId: m0.homeTeamId,
+			},
+			{ headers: await h(referee) },
+		);
+		expect(withWinner.status).toBe(200);
+	});
 });
