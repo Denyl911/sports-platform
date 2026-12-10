@@ -246,6 +246,15 @@ function AdminStageDetailPage() {
 							position: number;
 							qualified: boolean;
 							team: { id: string; name: string };
+							stats?: {
+								played: number;
+								won: number;
+								drawn: number;
+								lost: number;
+								points: number;
+								scoreFor: number;
+								scoreAgainst: number;
+							};
 						}>;
 				  }
 				| undefined
@@ -979,7 +988,8 @@ function AdminStageDetailPage() {
 												<span>
 													{q.team.name}{" "}
 													<span className="text-muted-foreground">
-														({q.groupName} · pos. {q.position})
+														({q.groupName} · pos. {q.position} ·{" "}
+														{q.stats?.points ?? 0} pts)
 													</span>
 												</span>
 												{q.qualified ? (

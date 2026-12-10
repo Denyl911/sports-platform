@@ -3,6 +3,7 @@ import {
 	generateFixtureSchema,
 	stageFixtureSchema,
 	stageRefParamsSchema,
+	swissRoundResultSchema,
 } from "@sports/schemas";
 import { Elysia, t } from "elysia";
 import { errorMessageSchema } from "../lib/openapi-helpers";
@@ -12,6 +13,7 @@ import {
 	generateRoundRobinFixture,
 	listStageFixture,
 } from "../services/fixture.service";
+import { generateSwissRound } from "../services/swiss.service";
 
 export const fixtureRoutes = new Elysia({
 	prefix: "/stages",
@@ -60,6 +62,29 @@ export const fixtureRoutes = new Elysia({
 				summary: "Generar el fixture de una liguilla",
 				description:
 					"Requiere `organizer` de la etapa. Genera una liguilla por grupo (o una sola si no hay grupos) con el método del círculo, alternativa local/visitante y, si `doubleRound`, la vuelta invertida. `startDate` e `intervalDays` reparten las jornadas; `kickoffTimes`, `matchDurationMinutes`, `venueId` y `fieldNumbers` asignan fecha, hora y cancha. `timeZone` es la zona IANA del organizador (por defecto UTC). 409 si ya hay partidos; `?force=true` regenera solo si ninguno empezó. Solo etapas `round_robin`: la eliminación directa usa `POST /stages/:stageId/bracket`.",
+				tags: ["Fixture"],
+			},
+		},
+	)
+	.post(
+		"/:stageId/swiss/round",
+		async ({ params }) => generateSwissRound(params.stageId),
+		{
+			auth: true,
+			params: stageRefParamsSchema,
+			response: {
+				200: swissRoundResultSchema,
+				400: errorMessageSchema,
+				401: errorMessageSchema,
+				403: errorMessageSchema,
+				404: errorMessageSchema,
+				409: errorMessageSchema,
+			},
+			beforeHandle: requireStageRole("organizer"),
+			detail: {
+				summary: "Generar la siguiente ronda de un suizo",
+				description:
+					"Requiere `organizer` de la etapa. Empareja por récord (puntos del deporte, diferencia y a favor), evita revanchas cuando puede y alterna la localía. Solo avanza si la ronda anterior terminó; exige un número par de equipos inscriptos. La tabla general y el avance por `qualifyTop` salen de `GET /stages/:stageId/qualifiers`.",
 				tags: ["Fixture"],
 			},
 		},

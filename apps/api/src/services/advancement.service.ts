@@ -36,6 +36,7 @@ type StageMatchRow = {
 };
 
 type TeamStats = {
+	played: number;
 	won: number;
 	drawn: number;
 	lost: number;
@@ -79,6 +80,11 @@ export async function listStageQualifiers(
 			points: stageStandings.points,
 			scoreDifference: stageStandings.scoreDifference,
 			scoreFor: stageStandings.scoreFor,
+			scoreAgainst: stageStandings.scoreAgainst,
+			played: stageStandings.played,
+			won: stageStandings.won,
+			drawn: stageStandings.drawn,
+			lost: stageStandings.lost,
 		})
 		.from(tournamentStages)
 		.innerJoin(
@@ -136,6 +142,15 @@ export async function listStageQualifiers(
 				qualified:
 					rule?.qualifyPerGroup != null && position <= rule.qualifyPerGroup,
 				team: { id: row.teamId, name: row.teamName },
+				stats: {
+					played: row.played ?? 0,
+					won: row.won ?? 0,
+					drawn: row.drawn ?? 0,
+					lost: row.lost ?? 0,
+					points: row.points ?? 0,
+					scoreFor: row.scoreFor ?? 0,
+					scoreAgainst: row.scoreAgainst ?? 0,
+				},
 			});
 		}
 		return { rule, items };
@@ -164,25 +179,26 @@ export async function listStageQualifiers(
 		registered.map((row) => [row.teamId, row.teamName] as const),
 	);
 
+	const stats = buildTeamStats(
+		stageMatches,
+		teamNames,
+		head.scoringRules ?? {},
+		head.hasDraws,
+	);
+
 	if (
 		stage.stageType === "single_elimination" ||
 		stage.stageType === "double_elimination"
 	) {
 		return {
 			rule,
-			items: eliminationQualifiers(stageMatches, teamNames, rule),
+			items: eliminationQualifiers(stageMatches, teamNames, rule, stats),
 		};
 	}
 
 	return {
 		rule,
-		items: tableQualifiers(
-			stageMatches,
-			teamNames,
-			rule,
-			head.scoringRules ?? {},
-			head.hasDraws,
-		),
+		items: tableQualifiers(stats, teamNames, rule),
 	};
 }
 
@@ -191,6 +207,7 @@ function eliminationQualifiers(
 	stageMatches: StageMatchRow[],
 	teamNames: Map<string, string>,
 	rule: AdvancementRulesInput | null,
+	stats: Map<string, TeamStats>,
 ): StageQualifiers["items"] {
 	const byRound = new Map<number, StageMatchRow[]>();
 	for (const match of stageMatches) {
@@ -243,46 +260,53 @@ function eliminationQualifiers(
 			winnerSet.has(teamId) &&
 			(cap == null || index + 1 <= cap),
 		team: { id: teamId, name: teamNames.get(teamId) ?? teamId },
+		stats: statsOf(stats.get(teamId)),
 	}));
 }
 
-/** Tabla general de una etapa sin grupos, con los puntos del deporte. */
-function tableQualifiers(
+const EMPTY_TEAM_STATS: TeamStats = {
+	played: 0,
+	won: 0,
+	drawn: 0,
+	lost: 0,
+	points: 0,
+	scoreFor: 0,
+	scoreAgainst: 0,
+};
+
+/** Fila de tabla para el contrato; ceros si el equipo no tiene fila. */
+function statsOf(row: TeamStats | undefined) {
+	const value = row ?? EMPTY_TEAM_STATS;
+	return {
+		played: value.played,
+		won: value.won,
+		drawn: value.drawn,
+		lost: value.lost,
+		points: value.points,
+		scoreFor: value.scoreFor,
+		scoreAgainst: value.scoreAgainst,
+	};
+}
+
+/** Acumula la tabla de una etapa sin grupos a partir de sus partidos. */
+function buildTeamStats(
 	stageMatches: StageMatchRow[],
 	teamNames: Map<string, string>,
-	rule: AdvancementRulesInput | null,
 	scoringRules: Record<string, number>,
 	hasDraws: boolean,
-): StageQualifiers["items"] {
+): Map<string, TeamStats> {
 	const rules = {
 		win: scoringRules.win ?? 3,
 		draw: scoringRules.draw ?? 1,
 		loss: scoringRules.loss ?? 0,
 	};
 	const stats = new Map<string, TeamStats>(
-		[...teamNames.keys()].map((teamId) => [
-			teamId,
-			{
-				won: 0,
-				drawn: 0,
-				lost: 0,
-				points: 0,
-				scoreFor: 0,
-				scoreAgainst: 0,
-			},
-		]),
+		[...teamNames.keys()].map((teamId) => [teamId, { ...EMPTY_TEAM_STATS }]),
 	);
 	const ensure = (teamId: string): TeamStats => {
 		let row = stats.get(teamId);
 		if (!row) {
-			row = {
-				won: 0,
-				drawn: 0,
-				lost: 0,
-				points: 0,
-				scoreFor: 0,
-				scoreAgainst: 0,
-			};
+			row = { ...EMPTY_TEAM_STATS };
 			stats.set(teamId, row);
 		}
 		return row;
@@ -293,6 +317,8 @@ function tableQualifiers(
 		if (!match.homeTeamId || !match.awayTeamId) continue;
 		const home = ensure(match.homeTeamId);
 		const away = ensure(match.awayTeamId);
+		home.played++;
+		away.played++;
 		home.scoreFor += match.homeScore;
 		home.scoreAgainst += match.awayScore;
 		away.scoreFor += match.awayScore;
@@ -316,6 +342,15 @@ function tableQualifiers(
 		}
 	}
 
+	return stats;
+}
+
+/** Tabla general de una etapa sin grupos, ordenada con sus desempates. */
+function tableQualifiers(
+	stats: Map<string, TeamStats>,
+	teamNames: Map<string, string>,
+	rule: AdvancementRulesInput | null,
+): StageQualifiers["items"] {
 	const ranked = [...stats.entries()].sort(([idA, a], [idB, b]) => {
 		if (b.points !== a.points) return b.points - a.points;
 		const diffA = a.scoreFor - a.scoreAgainst;
@@ -325,12 +360,13 @@ function tableQualifiers(
 		return idA.localeCompare(idB);
 	});
 
-	return ranked.map(([teamId], index) => ({
+	return ranked.map(([teamId, row], index) => ({
 		groupId: null,
 		groupName: "General",
 		position: index + 1,
 		qualified: rule?.qualifyTop != null && index + 1 <= rule.qualifyTop,
 		team: { id: teamId, name: teamNames.get(teamId) ?? teamId },
+		stats: statsOf(row),
 	}));
 }
 

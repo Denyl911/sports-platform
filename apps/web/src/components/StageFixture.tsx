@@ -4,11 +4,13 @@ import {
 	type GenerateFixture,
 	getApiErrorMessage,
 	type StageFixture as StageFixtureResponse,
+	type SwissRoundResult,
 	type UpdateMatchInfo,
 } from "@sports/api-client";
 import {
 	useCreateMatch,
 	useGenerateFixture,
+	useGenerateSwissRound,
 	useStageFixture,
 	useUpdateMatch,
 	useVenues,
@@ -201,8 +203,9 @@ export function StageFixture({
 	const isKnockout =
 		resolvedStageType === "single_elimination" ||
 		resolvedStageType === "double_elimination";
+	const supportsSwissRound = resolvedStageType === "swiss";
 	const supportsManualAdd = !supportsAutoGeneration;
-	const roundLabel = isKnockout ? "Ronda" : "Jornada";
+	const roundLabel = isKnockout || supportsSwissRound ? "Ronda" : "Jornada";
 
 	const groupCounts = new Map<string, number>();
 	for (const item of registrations) {
@@ -225,6 +228,37 @@ export function StageFixture({
 					: null;
 	const canGenerate =
 		supportsAutoGeneration && generationBlockedReason === null;
+
+	const generateSwiss = useGenerateSwissRound(api);
+	const pendingSwissMatches = fixture.some((item) =>
+		["scheduled", "in_progress", "paused"].includes(item.status),
+	);
+	const nextSwissRound =
+		Math.max(0, ...fixture.map((item) => item.roundNumber ?? 0)) + 1;
+	const swissBlockedReason =
+		registrations.length < 2
+			? "Necesitas al menos 2 equipos inscritos para armar el suizo."
+			: registrations.length % 2 !== 0
+				? "El suizo necesita un número par de equipos inscriptos."
+				: pendingSwissMatches
+					? "Terminá los partidos de la ronda actual antes de generar la siguiente."
+					: null;
+	const onGenerateSwissRound = async () => {
+		try {
+			const result = (await generateSwiss.mutateAsync(
+				stageId,
+			)) as SwissRoundResult;
+			toast.success(
+				`Ronda ${result.round} generada`,
+				`${result.matches} partidos`,
+			);
+			for (const warning of result.warnings) {
+				toast.info("Revisá los cruces", warning);
+			}
+		} catch (err) {
+			toast.error("No se pudo generar la ronda", getApiErrorMessage(err));
+		}
+	};
 
 	const [generateOpen, setGenerateOpen] = React.useState(false);
 	const [editing, setEditing] = React.useState<FixtureItem | null>(null);
@@ -250,7 +284,9 @@ export function StageFixture({
 								: "Esta etapa de eliminación no tiene generación automática de llave. Agrega los cruces a mano y ajusta su fecha, sede y cancha."
 							: supportsAutoGeneration
 								? "El fixture se genera automáticamente por jornada y se agrupa por fecha. Ajusta la fecha, la sede y la cancha de cada partido cuando haga falta."
-								: "Esta etapa no genera fixture automático. Agrega los partidos a mano y después ajusta su fecha, sede y cancha desde la tabla."}
+								: supportsSwissRound
+									? "El suizo empareja ronda a ronda por récord. Generá la primera ronda y, cuando terminen sus partidos, la siguiente."
+									: "Esta etapa no genera fixture automático. Agrega los partidos a mano y después ajusta su fecha, sede y cancha desde la tabla."}
 					</p>
 				</div>
 				{!readOnly && (
@@ -280,6 +316,20 @@ export function StageFixture({
 								{fixture.length > 0 ? "Regenerar fixture" : "Generar fixture"}
 							</Button>
 						)}
+						{supportsSwissRound && (
+							<Button
+								icon={Sparkles}
+								onClick={onGenerateSwissRound}
+								disabled={
+									generateSwiss.isPending || swissBlockedReason !== null
+								}
+								title={swissBlockedReason ?? undefined}
+							>
+								{generateSwiss.isPending
+									? "Generando…"
+									: `Generar ronda ${nextSwissRound}`}
+							</Button>
+						)}
 					</div>
 				)}
 			</div>
@@ -289,7 +339,12 @@ export function StageFixture({
 					{generationBlockedReason}
 				</p>
 			)}
-			{!supportsAutoGeneration && !isKnockout && (
+			{!readOnly && supportsSwissRound && swissBlockedReason && (
+				<p className="mt-3 rounded-xl border border-border bg-accent p-3 text-sm text-muted-foreground">
+					{swissBlockedReason}
+				</p>
+			)}
+			{!supportsAutoGeneration && !isKnockout && !supportsSwissRound && (
 				<p className="mt-3 rounded-xl border border-border bg-accent p-3 text-sm text-muted-foreground">
 					Esta etapa no genera fixture automático. Agrega los partidos a mano y
 					después ajusta su fecha, sede y cancha desde la tabla.
@@ -319,7 +374,9 @@ export function StageFixture({
 								? supportsBracket
 									? "Genera la llave desde la sección Avance."
 									: "Agrega los cruces de esta etapa a mano."
-								: "Agrega los partidos de esta etapa a mano."
+								: supportsSwissRound
+									? "Generá la primera ronda para emparejar a los equipos por récord."
+									: "Agrega los partidos de esta etapa a mano."
 					}
 					icon={Swords}
 					className="mt-4"
@@ -329,7 +386,8 @@ export function StageFixture({
 					<div className="mt-3 flex flex-wrap items-center gap-2">
 						<Badge variant="secondary">{fixture.length} partidos</Badge>
 						<Badge variant="secondary">
-							{matchdays.length} {isKnockout ? "rondas" : "jornadas"}
+							{matchdays.length}{" "}
+							{isKnockout || supportsSwissRound ? "rondas" : "jornadas"}
 						</Badge>
 						{unscheduledCount > 0 && (
 							<Badge variant="outline">{unscheduledCount} sin fecha</Badge>

@@ -5,6 +5,7 @@ import type {
 	MatchScheduleUpdate,
 	MatchVenueUpdate,
 	RecordLiveEvent,
+	SwissRoundResult,
 	UpdateMatchInfo,
 	UpdateMatchScore,
 } from "@sports/schemas";
@@ -218,6 +219,27 @@ export function useGenerateFixture(
 		onSuccess: (data, vars, onMutateResult, context) => {
 			qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
 			options?.onSuccess?.(data, vars, onMutateResult, context);
+		},
+	});
+}
+
+export function useGenerateSwissRound(
+	client: ApiClient,
+	options?: Omit<
+		UseMutationOptions<SwissRoundResult, Error, string>,
+		"mutationFn"
+	>,
+) {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (stageId: string) =>
+			unwrap(
+				client.stages({ stageId }).swiss.round.post(),
+			) as Promise<SwissRoundResult>,
+		...((options as unknown as object) ?? ({} as object)),
+		onSuccess: (data, stageId, onMutateResult, context) => {
+			qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
+			options?.onSuccess?.(data, stageId, onMutateResult, context);
 		},
 	});
 }

@@ -239,6 +239,14 @@ export const fixtureGenerationResultSchema = t.Object({
 	warnings: t.Array(t.String()),
 });
 
+// Ronda de un suizo: el número de ronda generada, cuántos cruces y los
+// avisos de emparejamiento (revancha forzada, ronda fuera del rango ideal).
+export const swissRoundResultSchema = t.Object({
+	round: t.Integer({ minimum: 1 }),
+	matches: t.Integer({ minimum: 0 }),
+	warnings: t.Array(t.String()),
+});
+
 // El fixture de una etapa no se pagina: la pantalla lo necesita completo y
 // el tamaño está acotado por los equipos de la etapa.
 export const stageFixtureSchema = t.Object({
@@ -266,4 +274,5 @@ export type GenerateFixture = Static<typeof generateFixtureSchema>;
 export type FixtureGenerationResult = Static<
 	typeof fixtureGenerationResultSchema
 >;
+export type SwissRoundResult = Static<typeof swissRoundResultSchema>;
 export type StageFixture = Static<typeof stageFixtureSchema>;

@@ -59,6 +59,16 @@ export const updateTournamentStageSchema = createUpdateSchema(
 	},
 );
 
+export const stageQualifierStatsSchema = t.Object({
+	played: t.Integer({ minimum: 0 }),
+	won: t.Integer({ minimum: 0 }),
+	drawn: t.Integer({ minimum: 0 }),
+	lost: t.Integer({ minimum: 0 }),
+	points: t.Integer(),
+	scoreFor: t.Integer(),
+	scoreAgainst: t.Integer(),
+});
+
 export const stageQualifierSchema = t.Object({
 	// null en una etapa sin grupos: la posición es de la tabla general.
 	groupId: t.Union([t.String({ format: "uuid" }), t.Null()]),
@@ -66,6 +76,8 @@ export const stageQualifierSchema = t.Object({
 	position: t.Integer({ minimum: 1 }),
 	qualified: t.Boolean(),
 	team: t.Pick(selectTeamSchema, ["id", "name"]),
+	/** Fila de la tabla (la del grupo o la general calculada). */
+	stats: t.Optional(stageQualifierStatsSchema),
 });
 
 export const stageQualifiersSchema = t.Object({

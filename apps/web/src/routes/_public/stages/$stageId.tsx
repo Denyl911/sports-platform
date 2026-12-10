@@ -7,7 +7,13 @@ import {
 	Badge,
 	DECORATIVE,
 	type EditionStatus,
+	Table,
 	Table2,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
 	TournamentHeader,
 	Users,
 } from "@sports/ui";
@@ -90,6 +96,12 @@ export const Route = createFileRoute("/_public/stages/$stageId")({
 				queryFn: () =>
 					unwrap(api.stages({ stageId: params.stageId }).registrations.get()),
 			}),
+			qc.query({
+				staleTime: "static",
+				queryKey: queryKeys.stages.qualifiers(params.stageId),
+				queryFn: () =>
+					unwrap(api.stages({ stageId: params.stageId }).qualifiers.get()),
+			}),
 		]);
 
 		// La cadena se precarga con las mismas claves que lee la página: el
@@ -169,6 +181,10 @@ function StageDetailPage() {
 		queryKey: queryKeys.registrations.byStage(stageId),
 		queryFn: () => unwrap(api.stages({ stageId }).registrations.get()),
 	});
+	const { data: qualifiersData } = useSuspenseQuery({
+		queryKey: queryKeys.stages.qualifiers(stageId),
+		queryFn: () => unwrap(api.stages({ stageId }).qualifiers.get()),
+	});
 
 	const groupsEnvelope = groupsData as {
 		items: Array<{ id: string; name: string }>;
@@ -185,6 +201,29 @@ function StageDetailPage() {
 		total: number;
 	};
 	const registrations = regsEnvelope.items;
+	const qualifiers =
+		(
+			qualifiersData as
+				| {
+						items: Array<{
+							groupId: string | null;
+							groupName: string;
+							position: number;
+							qualified: boolean;
+							team: { id: string; name: string };
+							stats?: {
+								played: number;
+								won: number;
+								drawn: number;
+								lost: number;
+								points: number;
+								scoreFor: number;
+								scoreAgainst: number;
+							};
+						}>;
+				  }
+				| undefined
+		)?.items ?? [];
 	const groupNames = new Map(groups.map((g) => [g.id, g.name]));
 	const hasBracket = matches.some((match) => match.nextMatchId);
 
@@ -360,6 +399,70 @@ function StageDetailPage() {
 					)}
 				</div>
 			</div>
+			{!hasBracket && groups.length === 0 && qualifiers.length > 0 && (
+				<div>
+					<h2 className="demo-section-title mb-2">Tabla general</h2>
+					<div className="overflow-x-auto rounded-xl border border-border">
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead className="w-10">#</TableHead>
+									<TableHead>Equipo</TableHead>
+									<TableHead className="text-right">PJ</TableHead>
+									<TableHead className="text-right">G</TableHead>
+									<TableHead className="text-right">E</TableHead>
+									<TableHead className="text-right">P</TableHead>
+									<TableHead className="text-right">DG</TableHead>
+									<TableHead className="text-right">Pts</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{qualifiers.map((qualifier) => (
+									<TableRow key={qualifier.team.id}>
+										<TableCell className="text-muted-foreground">
+											{qualifier.position}
+										</TableCell>
+										<TableCell>
+											<Link
+												to="/teams/$teamId"
+												params={{ teamId: qualifier.team.id }}
+												search={{ editionId, tournamentId }}
+												className="font-semibold no-underline"
+											>
+												{qualifier.team.name}
+											</Link>
+											{qualifier.qualified && (
+												<Badge variant="success" className="ml-2">
+													clasifica
+												</Badge>
+											)}
+										</TableCell>
+										<TableCell className="text-right tabular-nums">
+											{qualifier.stats?.played ?? 0}
+										</TableCell>
+										<TableCell className="text-right tabular-nums">
+											{qualifier.stats?.won ?? 0}
+										</TableCell>
+										<TableCell className="text-right tabular-nums">
+											{qualifier.stats?.drawn ?? 0}
+										</TableCell>
+										<TableCell className="text-right tabular-nums">
+											{qualifier.stats?.lost ?? 0}
+										</TableCell>
+										<TableCell className="text-right tabular-nums">
+											{(qualifier.stats?.scoreFor ?? 0) -
+												(qualifier.stats?.scoreAgainst ?? 0)}
+										</TableCell>
+										<TableCell className="text-right font-bold tabular-nums">
+											{qualifier.stats?.points ?? 0}
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
+				</div>
+			)}
 			<div>
 				<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 					<h2 className="demo-section-title">Fixture</h2>
