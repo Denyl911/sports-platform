@@ -1,6 +1,5 @@
 import { getApiErrorMessage } from "@sports/api-client";
 import {
-	useCreateTournament,
 	useDeleteTournament,
 	useSports,
 	useTournaments,
@@ -12,8 +11,6 @@ import {
 	Card,
 	CardTitle,
 	DECORATIVE,
-	Field,
-	Input,
 	Plus,
 	Select,
 	Skeleton,
@@ -24,10 +21,9 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
-import { useActiveTournament } from "../../../components/admin-tournament";
 import { AdminPanel } from "../../../components/admin-ui";
+import { CreateTournamentWizard } from "../../../components/CreateTournamentWizard";
 import { FirstTournamentGuide } from "../../../components/FirstTournamentGuide";
-import { SportPicker } from "../../../components/SportPicker";
 import {
 	type AdminListSearch,
 	adminListFilters,
@@ -43,7 +39,6 @@ function AdminTournamentsPage() {
 	const navigate = useNavigate();
 	const { hasRole } = useAuth();
 	const canAdmin = hasRole("admin", "super_admin");
-	const { setActiveTournamentId } = useActiveTournament();
 	const search = Route.useSearch() as AdminListSearch;
 	const setAdminSearch = (patch: Partial<AdminListSearch>) => {
 		navigate({
@@ -56,13 +51,9 @@ function AdminTournamentsPage() {
 		adminListFilters(search),
 	);
 	const { data: sportsData } = useSports(api);
-	const create = useCreateTournament(api);
 	const del = useDeleteTournament(api);
 	const confirm = useConfirm();
-
-	const [name, setName] = React.useState("");
-	const [sportId, setSportId] = React.useState("");
-	const [nameError, setNameError] = React.useState<string | null>(null);
+	const [wizardOpen, setWizardOpen] = React.useState(false);
 
 	const envelope = tournamentsData as
 		| {
@@ -79,37 +70,6 @@ function AdminTournamentsPage() {
 				| undefined
 		)?.items ?? [];
 	const sportNames = new Map(sports.map((sport) => [sport.id, sport.name]));
-
-	const onCreate = async (e: React.SyntheticEvent) => {
-		e.preventDefault();
-		if (!name.trim()) {
-			setNameError("El nombre es obligatorio.");
-			return;
-		}
-		try {
-			const created = (await create.mutateAsync({ name, sportId })) as
-				| { id?: string }
-				| undefined;
-			setName("");
-			setNameError(null);
-			toast.success(
-				"Torneo creado",
-				`«${name.trim()}» está listo; seguí con su edición.`,
-			);
-			// Crear un torneo abre su workspace: ahí vive el próximo paso
-			// (la edición) y el torneo queda activo para el resto del admin.
-			if (created?.id) {
-				setActiveTournamentId(created.id);
-				navigate({
-					to: "/admin/tournaments/$tournamentId",
-					params: { tournamentId: created.id },
-				});
-			}
-		} catch (err) {
-			setNameError(getApiErrorMessage(err));
-			toast.error("No se pudo crear el torneo", getApiErrorMessage(err));
-		}
-	};
 
 	const onDelete = async (id: string, name: string) => {
 		const ok = await confirm({
@@ -133,35 +93,11 @@ function AdminTournamentsPage() {
 			{canAdmin && (
 				<AdminPanel
 					title="Crear torneo"
-					description="Un torneo es la competición. Al crearlo se abre su ficha para crear la edición y, dentro, las etapas y los partidos."
+					description="Deporte, torneo, edición y primera etapa en un solo flujo guiado."
 				>
-					<form onSubmit={onCreate} className="mt-3 space-y-4">
-						<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-							<SportPicker value={sportId} onChange={setSportId} />
-							<div className="space-y-3">
-								<Field label="Nombre" htmlFor="t-name" error={nameError}>
-									<Input
-										id="t-name"
-										value={name}
-										onChange={(e) => setName(e.target.value)}
-										placeholder="Copa Apertura"
-									/>
-								</Field>
-								<Button
-									type="submit"
-									icon={Plus}
-									className="w-full"
-									disabled={create.isPending || !sportId || !name.trim()}
-								>
-									{create.isPending ? "Creando…" : "Crear torneo"}
-								</Button>
-								<p className="m-0 text-xs text-muted-foreground">
-									Al crearlo se abre su ficha para cargar la edición y, dentro,
-									las etapas y los partidos.
-								</p>
-							</div>
-						</div>
-					</form>
+					<Button icon={Plus} onClick={() => setWizardOpen(true)}>
+						Crear torneo
+					</Button>
 				</AdminPanel>
 			)}
 
@@ -245,6 +181,9 @@ function AdminTournamentsPage() {
 						</Card>
 					))}
 				</div>
+			)}
+			{wizardOpen && (
+				<CreateTournamentWizard onClose={() => setWizardOpen(false)} />
 			)}
 		</div>
 	);

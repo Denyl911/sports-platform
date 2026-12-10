@@ -54,10 +54,7 @@ import {
 	useStageName,
 	useTournamentName,
 } from "../../../components/AdminBreadcrumbs";
-import {
-	type AdminFlowStep,
-	AdminFlowSteps,
-} from "../../../components/AdminFlowSteps";
+import { type AdminTabItem, AdminTabs } from "../../../components/AdminTabs";
 import { useCanTournamentRole } from "../../../components/RoleGuard";
 import { StageFixture } from "../../../components/StageFixture";
 import {
@@ -71,69 +68,14 @@ import { api } from "../../../lib/api";
  * viaja en la URL (?tab=fixture) junto al editionId/tournamentId que ya
  * trae la página: un deep-link abre en la sección pedida sin perder contexto.
  */
-const STAGE_TABS = [
-	{ id: "teams", label: "Inscripciones" },
-	{ id: "groups", label: "Grupos" },
-	{ id: "advance", label: "Avance" },
-	{ id: "fixture", label: "Fixture" },
-] as const;
+type StageTab = "teams" | "groups" | "advance" | "fixture";
 
-type StageTab = (typeof STAGE_TABS)[number]["id"];
-
-const TAB_ICONS: Record<StageTab, typeof Users> = {
-	teams: Users,
-	groups: Table2,
-	advance: Trophy,
-	fixture: Swords,
-};
-
-function StageSectionTabs({
-	tabs,
-	value,
-	onChange,
-	counts,
-}: {
-	tabs: ReadonlyArray<{ id: StageTab; label: string }>;
-	value: StageTab;
-	onChange: (tab: StageTab) => void;
-	counts: Partial<Record<StageTab, number>>;
-}) {
-	return (
-		<div
-			role="tablist"
-			aria-label="Secciones de la etapa"
-			className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
-		>
-			{tabs.map((tab) => {
-				const Icon = TAB_ICONS[tab.id];
-				const active = tab.id === value;
-				const count = counts[tab.id];
-				return (
-					<button
-						key={tab.id}
-						type="button"
-						role="tab"
-						aria-selected={active}
-						onClick={() => onChange(tab.id)}
-						className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
-							active
-								? "border-primary/40 bg-primary/10 text-foreground"
-								: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
-						}`}
-					>
-						<Icon className="size-4" aria-hidden />
-						{tab.label}
-						{count != null && (
-							<span className="rounded-full bg-background/70 px-1.5 text-[11px] font-bold tabular-nums">
-								{count}
-							</span>
-						)}
-					</button>
-				);
-			})}
-		</div>
-	);
-}
+const STAGE_TABS: ReadonlyArray<AdminTabItem<StageTab>> = [
+	{ id: "teams", label: "Inscripciones", icon: Users },
+	{ id: "groups", label: "Grupos", icon: Table2 },
+	{ id: "advance", label: "Avance", icon: Trophy },
+	{ id: "fixture", label: "Fixture", icon: Swords },
+];
 
 /** Un tab inválido en la URL se ignora, no rompe (idiom cast + normalizador).
  * `invite` fue un tab propio: sus links viejos abren Inscripciones. */
@@ -218,14 +160,6 @@ function AdminStageDetailPage() {
 		(item) => item.registration.groupId === null,
 	).length;
 
-	// El paso real de la guía: sin equipos inscritos → inscripciones; sin
-	// grupos → grupos; con grupos → partidos (el avance vive en esta página).
-	const flowStep: AdminFlowStep =
-		registrations.length === 0
-			? "registration"
-			: groups.length === 0
-				? "group"
-				: "match";
 	// Sin ?tab=, la página abre en la sección que el estado pide.
 	const defaultTab: StageTab =
 		registrations.length < 2
@@ -592,12 +526,6 @@ function AdminStageDetailPage() {
 					{ label: stageName },
 				]}
 			/>
-			<AdminFlowSteps
-				current={flowStep}
-				tournamentId={tournamentId}
-				editionId={editionId}
-				stageId={stageId}
-			/>
 			<div className="overflow-x-auto">
 				{!canManage && (
 					<p className="mb-3 rounded-xl border border-border bg-muted/60 p-3 text-sm text-muted-foreground">
@@ -605,14 +533,19 @@ function AdminStageDetailPage() {
 						desde la ficha del partido.
 					</p>
 				)}
-				<StageSectionTabs
-					tabs={visibleTabs}
+				<AdminTabs
+					tabs={visibleTabs.map((tab) => ({
+						...tab,
+						count:
+							tab.id === "teams"
+								? registrations.length
+								: tab.id === "groups"
+									? groups.length
+									: undefined,
+					}))}
 					value={effectiveTab}
 					onChange={setTab}
-					counts={{
-						teams: registrations.length,
-						groups: groups.length,
-					}}
+					ariaLabel="Secciones de la etapa"
 				/>
 			</div>
 			{effectiveTab === "teams" && (

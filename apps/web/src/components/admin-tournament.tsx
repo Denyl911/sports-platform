@@ -5,7 +5,7 @@ import {
 } from "@sports/api-client/hooks";
 import { SearchableSelect } from "@sports/ui";
 import { useQueries } from "@tanstack/react-query";
-import { useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import * as React from "react";
 import { api } from "../lib/api";
 
@@ -227,6 +227,7 @@ export function ActiveTournamentSelect({ className }: { className?: string }) {
 export function ActiveStageSelect({ className }: { className?: string }) {
 	const { stages, activeStageId, setActiveStageId, activeTournamentId } =
 		useActiveTournament();
+	const navigate = useNavigate();
 	return (
 		<SearchableSelect
 			ariaLabel="Etapa activa"
@@ -235,10 +236,15 @@ export function ActiveStageSelect({ className }: { className?: string }) {
 				setActiveStageId(id);
 				const stage = stages.find((item) => item.id === id);
 				if (stage) {
-					// La selección lleva a la etapa; las secciones viven en el sidebar.
-					window.location.assign(
-						`/admin/stages/${stage.id}?editionId=${stage.editionId}&tournamentId=${activeTournamentId}`,
-					);
+					// La selección lleva a la etapa; las secciones viven en sus tabs.
+					void navigate({
+						to: "/admin/stages/$stageId",
+						params: { stageId: stage.id },
+						search: {
+							editionId: stage.editionId,
+							tournamentId: activeTournamentId,
+						},
+					});
 				}
 			}}
 			options={stages.map((stage) => ({

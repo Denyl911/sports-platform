@@ -4,6 +4,7 @@ import {
 	useCreateEdition,
 	useDeleteEdition,
 	useRemoveMembership,
+	useSports,
 	useTournamentEditions,
 	useTournamentMembers,
 	useUpdateEdition,
@@ -40,8 +41,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
-import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
 import { AdminNextStep } from "../../../components/AdminNextStep";
+import { AdminPageHeader } from "../../../components/AdminPageHeader";
+import { AdminTabs } from "../../../components/AdminTabs";
 import { AdminPanel } from "../../../components/admin-ui";
 import CategoryField from "../../../components/CategoryField";
 import { api } from "../../../lib/api";
@@ -60,6 +62,13 @@ import { ROLE_INFO } from "../../../lib/roles";
 export const Route = createFileRoute("/admin/tournaments/$tournamentId")({
 	component: AdminTournamentDetailPage,
 });
+
+const TOURNAMENT_TABS = ["overview", "editions", "members"] as const;
+type TournamentTab = (typeof TOURNAMENT_TABS)[number];
+
+function readTournamentTab(raw: unknown): TournamentTab | undefined {
+	return TOURNAMENT_TABS.find((tab) => tab === raw);
+}
 
 function AdminTournamentDetailPage() {
 	const { tournamentId } = Route.useParams();
@@ -101,6 +110,23 @@ function AdminTournamentDetailPage() {
 				  }
 				| undefined
 		)?.items ?? [];
+
+	const search = Route.useSearch() as { tab?: string };
+	const activeTab: TournamentTab =
+		readTournamentTab(search.tab) ??
+		(editions.length === 0 ? "editions" : "overview");
+	const setTab = (tab: TournamentTab) => {
+		void navigate({
+			to: "/admin/tournaments/$tournamentId",
+			params: { tournamentId },
+			search: { tab },
+		});
+	};
+	const { data: sportsData } = useSports(api);
+	const sportName = (
+		(sportsData as { items: Array<{ id: string; name: string }> } | undefined)
+			?.items ?? []
+	).find((sport) => sport.id === t?.sportId)?.name;
 
 	const [name, setName] = React.useState("");
 	const [eName, setEName] = React.useState("");
@@ -211,300 +237,335 @@ function AdminTournamentDetailPage() {
 					{ label: t.name },
 				]}
 			/>
-			<AdminFlowSteps current="edition" tournamentId={tournamentId} />
-			<div className="flex flex-wrap items-center gap-2">
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() =>
-						void navigator.clipboard
-							.writeText(`${window.location.origin}/t/${t.slug}`)
-							.then(() => toast.success("Link copiado", "Landing del torneo"))
-					}
-				>
-					Copiar landing
-				</Button>
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() =>
-						void navigator.clipboard
-							.writeText(
-								`${window.location.origin}/matches?tournamentId=${tournamentId}`,
-							)
-							.then(() => toast.success("Link copiado", "Fixture del torneo"))
-					}
-				>
-					Copiar fixture
-				</Button>
-			</div>
-			{editions.length === 0 ? (
-				<AdminNextStep
-					icon={CalendarDays}
-					title="Creá la edición"
-					description="Es la temporada del torneo: habilita etapas, grupos y partidos."
-					action={
+			<AdminPageHeader
+				kicker="Torneo"
+				title={t.name}
+				description={
+					sportName
+						? `Competición de ${sportName}.`
+						: "La competición y sus ediciones."
+				}
+				actions={
+					<>
 						<Button
+							variant="outline"
 							size="sm"
-							icon={Plus}
-							onClick={() => {
-								document.getElementById("edition-name")?.focus();
-								document
-									.getElementById("edition-name")
-									?.scrollIntoView({ behavior: "smooth", block: "center" });
-							}}
+							onClick={() =>
+								void navigator.clipboard
+									.writeText(`${window.location.origin}/t/${t.slug}`)
+									.then(() =>
+										toast.success("Link copiado", "Landing del torneo"),
+									)
+							}
 						>
-							Ir al formulario
+							Copiar landing
 						</Button>
-					}
-				/>
-			) : (
-				<AdminNextStep
-					icon={Layers}
-					title="Abrí la edición"
-					description={`«${editions[0]?.name}» espera sus etapas y equipos.`}
-					action={
-						<Link
-							to="/admin/editions/$editionId"
-							params={{ editionId: editions[0]!.id }}
-							search={{ tournamentId }}
-							className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"
-						>
-							Abrir edición
-						</Link>
-					}
-				/>
-			)}
-			<AdminPanel
-				title="Datos del torneo"
-				description="El nombre y la descripción que ven los participantes."
-			>
-				<form onSubmit={onUpdate} className="flex flex-wrap items-end gap-3">
-					<Field
-						label="Nombre del torneo"
-						htmlFor="tournament-name"
-						className="min-w-56 flex-1"
-					>
-						<Input
-							id="tournament-name"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-						/>
-					</Field>
-					<Button type="submit" icon={Save} disabled={update.isPending}>
-						Guardar
-					</Button>
-				</form>
-			</AdminPanel>
-
-			<AdminPanel
-				title="Ediciones"
-				description="La edición es la temporada concreta del torneo: fechas, categoría y ventana de inscripción. Sin edición no hay etapas ni partidos."
-			>
-				<form onSubmit={onCreateEdition} className="space-y-4">
-					<div className="flex flex-wrap items-start gap-3">
-						<Field
-							label="Nombre"
-							htmlFor="edition-name"
-							error={eNameError}
-							className="min-w-56 flex-1"
-						>
-							<Input
-								id="edition-name"
-								value={eName}
-								onChange={(e) => setEName(e.target.value)}
-								placeholder="2026"
-								required
-							/>
-						</Field>
-						<Field
-							label="Categoría"
-							htmlFor="edition-category"
-							className="w-48"
-						>
-							<CategoryField
-								id="edition-category"
-								value={eCategory}
-								onChange={setECategory}
-							/>
-						</Field>
-					</div>
-					<div className="flex flex-wrap items-start gap-3">
-						<Field label="Inicio" htmlFor="edition-start" className="w-44">
-							<DatePicker
-								id="edition-start"
-								value={eStartDate}
-								onChange={setEStartDate}
-								placeholder="Inicio"
-							/>
-						</Field>
-						<Field
-							label="Fin"
-							htmlFor="edition-end"
-							error={eDatesError}
-							className="w-44"
-						>
-							<DatePicker
-								id="edition-end"
-								value={eEndDate}
-								onChange={setEEndDate}
-								placeholder="Fin"
-							/>
-						</Field>
 						<Button
-							type="submit"
-							icon={Plus}
-							className="sm:mt-6"
-							disabled={createEdition.isPending || !eName.trim()}
+							variant="outline"
+							size="sm"
+							onClick={() =>
+								void navigator.clipboard
+									.writeText(
+										`${window.location.origin}/matches?tournamentId=${tournamentId}`,
+									)
+									.then(() =>
+										toast.success("Link copiado", "Fixture del torneo"),
+									)
+							}
 						>
-							{createEdition.isPending ? "Creando…" : "Crear edición"}
+							Copiar fixture
 						</Button>
-					</div>
-					<div className="flex flex-wrap items-start gap-3">
-						<Field
-							label="Inscripción desde"
-							htmlFor="edition-reg-opens"
-							className="w-52"
-						>
-							<DateTimePicker
-								id="edition-reg-opens"
-								value={eRegOpens}
-								onChange={setERegOpens}
-								placeholder="Apertura"
-							/>
-						</Field>
-						<Field
-							label="Inscripción hasta"
-							htmlFor="edition-reg-closes"
-							error={eWindowError}
-							className="w-52"
-						>
-							<DateTimePicker
-								id="edition-reg-closes"
-								value={eRegCloses}
-								onChange={setERegCloses}
-								placeholder="Cierre"
-							/>
-						</Field>
-					</div>
-					{eFormError && (
-						<p role="alert" className="m-0 text-sm text-destructive">
-							{eFormError}
-						</p>
-					)}
-				</form>
-				{editionsPending ? (
-					<div className="mt-4 grid gap-2 sm:grid-cols-2">
-						<Skeleton className="h-28 rounded-xl" />
-						<Skeleton className="h-28 rounded-xl" />
-						<Skeleton className="h-28 rounded-xl" />
-						<Skeleton className="h-28 rounded-xl" />
-					</div>
-				) : editions.length === 0 ? (
-					<EmptyState
-						className="mt-4"
-						icon={CalendarDays}
-						title="Sin ediciones todavía"
-						description="Crea la primera con el formulario de arriba: es el paso 2 de la cadena y habilita las etapas, los grupos y los partidos."
-					/>
-				) : (
-					<div className="mt-4 grid gap-2 sm:grid-cols-2">
-						{editions.map((ed) => (
-							<Card
-								key={ed.id}
-								className="group flex flex-col justify-between gap-3 p-4"
-							>
-								<div className="flex items-start justify-between gap-2">
-									<div className="min-w-0">
-										<div className="truncate text-sm font-bold">{ed.name}</div>
-										<div className="mt-2 flex flex-wrap gap-1.5">
-											<Badge variant="secondary">
-												{EDITION_STATUS[
-													ed.status as keyof typeof EDITION_STATUS
-												]?.label ?? ed.status}
-											</Badge>
-											<Badge variant="outline">
-												{CATEGORIES[ed.category as keyof typeof CATEGORIES]
-													?.label ?? ed.category}
-											</Badge>
-										</div>
-										<div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-											<CalendarDays
-												{...DECORATIVE}
-												className="size-3.5 shrink-0"
-											/>
-											{ed.startDate
-												? formatDateOnly(ed.startDate)
-												: ed.endDate
-													? "Sin inicio"
-													: "Sin fechas"}
-											{ed.endDate && ` – ${formatDateOnly(ed.endDate)}`}
-										</div>
-										{ed.registrationOpensAt && (
-											<div className="mt-1 text-xs text-muted-foreground">
-												Inscripción:{" "}
-												{new Date(ed.registrationOpensAt).toLocaleString(
-													"es-AR",
-													{ dateStyle: "short", timeStyle: "short" },
-												)}
-												{ed.registrationClosesAt &&
-													` – ${new Date(
-														ed.registrationClosesAt,
-													).toLocaleString("es-AR", {
-														dateStyle: "short",
-														timeStyle: "short",
-													})}`}
-											</div>
-										)}
-									</div>
-									<div className="flex shrink-0 gap-1">
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											icon={Pencil}
-											aria-label="Editar"
-											title="Editar"
-											onClick={() => setEditingEdition(ed)}
-										/>
-										<FuseButton
-											label="Eliminar"
-											doneLabel="Eliminada"
-											undoLabel="Deshacer"
-											size="sm"
-											undoWindow={4000}
-											commitOn="fuseEnd"
-											icon={<Trash2 {...DECORATIVE} className="size-3.5" />}
-											onCommit={() => {
-												deleteEdition.mutate(ed.id, {
-													onSuccess: () => toast.success("Edición eliminada"),
-													onError: (err) =>
-														toast.error(
-															"No se pudo eliminar la edición",
-															getApiErrorMessage(err),
-														),
-												});
-											}}
-											onUndo={() => toast.success("Eliminación cancelada")}
-										/>
-									</div>
-								</div>
+					</>
+				}
+			/>
+			<AdminTabs
+				tabs={[
+					{ id: "overview", label: "Resumen" },
+					{
+						id: "editions",
+						label: "Ediciones",
+						icon: CalendarDays,
+						count: editions.length,
+					},
+					{ id: "members", label: "Miembros", icon: UserCog },
+				]}
+				value={activeTab}
+				onChange={setTab}
+				ariaLabel="Secciones del torneo"
+			/>
+			{activeTab === "overview" && (
+				<>
+					{editions.length === 0 ? (
+						<AdminNextStep
+							icon={CalendarDays}
+							title="Creá la edición"
+							description="Es la temporada del torneo: habilita etapas, grupos y partidos."
+							action={
+								<Button
+									size="sm"
+									icon={Plus}
+									onClick={() => setTab("editions")}
+								>
+									Crear edición
+								</Button>
+							}
+						/>
+					) : (
+						<AdminNextStep
+							icon={Layers}
+							title="Abrí la edición"
+							description={`«${editions[0]?.name}» espera sus etapas y equipos.`}
+							action={
 								<Link
 									to="/admin/editions/$editionId"
-									params={{ editionId: ed.id }}
+									params={{ editionId: editions[0]!.id }}
 									search={{ tournamentId }}
-									className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
+									className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"
 								>
-									Etapas
-									<ArrowRight
-										{...DECORATIVE}
-										className="size-4 transition-transform group-hover:translate-x-0.5"
-									/>
+									Abrir edición
 								</Link>
-							</Card>
-						))}
-					</div>
-				)}
-			</AdminPanel>
+							}
+						/>
+					)}
+					<AdminPanel
+						title="Datos del torneo"
+						description="El nombre y la descripción que ven los participantes."
+					>
+						<form
+							onSubmit={onUpdate}
+							className="flex flex-wrap items-end gap-3"
+						>
+							<Field
+								label="Nombre del torneo"
+								htmlFor="tournament-name"
+								className="min-w-56 flex-1"
+							>
+								<Input
+									id="tournament-name"
+									value={name}
+									onChange={(e) => setName(e.target.value)}
+								/>
+							</Field>
+							<Button type="submit" icon={Save} disabled={update.isPending}>
+								Guardar
+							</Button>
+						</form>
+					</AdminPanel>
+				</>
+			)}
+
+			{activeTab === "editions" && (
+				<AdminPanel
+					title="Ediciones"
+					description="La edición es la temporada concreta del torneo: fechas, categoría y ventana de inscripción. Sin edición no hay etapas ni partidos."
+				>
+					<form onSubmit={onCreateEdition} className="space-y-4">
+						<div className="flex flex-wrap items-start gap-3">
+							<Field
+								label="Nombre"
+								htmlFor="edition-name"
+								error={eNameError}
+								className="min-w-56 flex-1"
+							>
+								<Input
+									id="edition-name"
+									value={eName}
+									onChange={(e) => setEName(e.target.value)}
+									placeholder="2026"
+									required
+								/>
+							</Field>
+							<Field
+								label="Categoría"
+								htmlFor="edition-category"
+								className="w-48"
+							>
+								<CategoryField
+									id="edition-category"
+									value={eCategory}
+									onChange={setECategory}
+								/>
+							</Field>
+						</div>
+						<div className="flex flex-wrap items-start gap-3">
+							<Field label="Inicio" htmlFor="edition-start" className="w-44">
+								<DatePicker
+									id="edition-start"
+									value={eStartDate}
+									onChange={setEStartDate}
+									placeholder="Inicio"
+								/>
+							</Field>
+							<Field
+								label="Fin"
+								htmlFor="edition-end"
+								error={eDatesError}
+								className="w-44"
+							>
+								<DatePicker
+									id="edition-end"
+									value={eEndDate}
+									onChange={setEEndDate}
+									placeholder="Fin"
+								/>
+							</Field>
+							<Button
+								type="submit"
+								icon={Plus}
+								className="sm:mt-6"
+								disabled={createEdition.isPending || !eName.trim()}
+							>
+								{createEdition.isPending ? "Creando…" : "Crear edición"}
+							</Button>
+						</div>
+						<div className="flex flex-wrap items-start gap-3">
+							<Field
+								label="Inscripción desde"
+								htmlFor="edition-reg-opens"
+								className="w-52"
+							>
+								<DateTimePicker
+									id="edition-reg-opens"
+									value={eRegOpens}
+									onChange={setERegOpens}
+									placeholder="Apertura"
+								/>
+							</Field>
+							<Field
+								label="Inscripción hasta"
+								htmlFor="edition-reg-closes"
+								error={eWindowError}
+								className="w-52"
+							>
+								<DateTimePicker
+									id="edition-reg-closes"
+									value={eRegCloses}
+									onChange={setERegCloses}
+									placeholder="Cierre"
+								/>
+							</Field>
+						</div>
+						{eFormError && (
+							<p role="alert" className="m-0 text-sm text-destructive">
+								{eFormError}
+							</p>
+						)}
+					</form>
+					{editionsPending ? (
+						<div className="mt-4 grid gap-2 sm:grid-cols-2">
+							<Skeleton className="h-28 rounded-xl" />
+							<Skeleton className="h-28 rounded-xl" />
+							<Skeleton className="h-28 rounded-xl" />
+							<Skeleton className="h-28 rounded-xl" />
+						</div>
+					) : editions.length === 0 ? (
+						<EmptyState
+							className="mt-4"
+							icon={CalendarDays}
+							title="Sin ediciones todavía"
+							description="Crea la primera con el formulario de arriba: es el paso 2 de la cadena y habilita las etapas, los grupos y los partidos."
+						/>
+					) : (
+						<div className="mt-4 grid gap-2 sm:grid-cols-2">
+							{editions.map((ed) => (
+								<Card
+									key={ed.id}
+									className="group flex flex-col justify-between gap-3 p-4"
+								>
+									<div className="flex items-start justify-between gap-2">
+										<div className="min-w-0">
+											<div className="truncate text-sm font-bold">
+												{ed.name}
+											</div>
+											<div className="mt-2 flex flex-wrap gap-1.5">
+												<Badge variant="secondary">
+													{EDITION_STATUS[
+														ed.status as keyof typeof EDITION_STATUS
+													]?.label ?? ed.status}
+												</Badge>
+												<Badge variant="outline">
+													{CATEGORIES[ed.category as keyof typeof CATEGORIES]
+														?.label ?? ed.category}
+												</Badge>
+											</div>
+											<div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+												<CalendarDays
+													{...DECORATIVE}
+													className="size-3.5 shrink-0"
+												/>
+												{ed.startDate
+													? formatDateOnly(ed.startDate)
+													: ed.endDate
+														? "Sin inicio"
+														: "Sin fechas"}
+												{ed.endDate && ` – ${formatDateOnly(ed.endDate)}`}
+											</div>
+											{ed.registrationOpensAt && (
+												<div className="mt-1 text-xs text-muted-foreground">
+													Inscripción:{" "}
+													{new Date(ed.registrationOpensAt).toLocaleString(
+														"es-AR",
+														{ dateStyle: "short", timeStyle: "short" },
+													)}
+													{ed.registrationClosesAt &&
+														` – ${new Date(
+															ed.registrationClosesAt,
+														).toLocaleString("es-AR", {
+															dateStyle: "short",
+															timeStyle: "short",
+														})}`}
+												</div>
+											)}
+										</div>
+										<div className="flex shrink-0 gap-1">
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												icon={Pencil}
+												aria-label="Editar"
+												title="Editar"
+												onClick={() => setEditingEdition(ed)}
+											/>
+											<FuseButton
+												label="Eliminar"
+												doneLabel="Eliminada"
+												undoLabel="Deshacer"
+												size="sm"
+												undoWindow={4000}
+												commitOn="fuseEnd"
+												icon={<Trash2 {...DECORATIVE} className="size-3.5" />}
+												onCommit={() => {
+													deleteEdition.mutate(ed.id, {
+														onSuccess: () => toast.success("Edición eliminada"),
+														onError: (err) =>
+															toast.error(
+																"No se pudo eliminar la edición",
+																getApiErrorMessage(err),
+															),
+													});
+												}}
+												onUndo={() => toast.success("Eliminación cancelada")}
+											/>
+										</div>
+									</div>
+									<Link
+										to="/admin/editions/$editionId"
+										params={{ editionId: ed.id }}
+										search={{ tournamentId }}
+										className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
+									>
+										Etapas
+										<ArrowRight
+											{...DECORATIVE}
+											className="size-4 transition-transform group-hover:translate-x-0.5"
+										/>
+									</Link>
+								</Card>
+							))}
+						</div>
+					)}
+				</AdminPanel>
+			)}
 			{editingEdition && (
 				<EditionEditDialog
 					edition={editingEdition}
@@ -512,10 +573,12 @@ function AdminTournamentDetailPage() {
 				/>
 			)}
 
-			<Card className="p-4">
-				<h3 className="font-bold">Miembros</h3>
-				<TournamentMembers tournamentId={tournamentId} />
-			</Card>
+			{activeTab === "members" && (
+				<Card className="p-4">
+					<h3 className="font-bold">Miembros</h3>
+					<TournamentMembers tournamentId={tournamentId} />
+				</Card>
+			)}
 		</div>
 	);
 }

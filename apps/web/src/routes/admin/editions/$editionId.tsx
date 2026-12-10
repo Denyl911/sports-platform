@@ -1,4 +1,4 @@
-import { getApiErrorMessage } from "@sports/api-client";
+import { getApiErrorMessage, queryKeys, unwrap } from "@sports/api-client";
 import {
 	useCreateStage,
 	useDeleteStage,
@@ -22,16 +22,18 @@ import {
 	Skeleton,
 	Swords,
 	toast,
+	Users,
 } from "@sports/ui";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import {
 	AdminBreadcrumbs,
-	useEditionName,
 	useTournamentName,
 } from "../../../components/AdminBreadcrumbs";
-import { AdminFlowSteps } from "../../../components/AdminFlowSteps";
 import { AdminNextStep } from "../../../components/AdminNextStep";
+import { AdminPageHeader } from "../../../components/AdminPageHeader";
+import { type AdminTabItem, AdminTabs } from "../../../components/AdminTabs";
 import { AdminPanel } from "../../../components/admin-ui";
 import { SortableStageList } from "../../../components/SortableStageList";
 import {
@@ -39,15 +41,28 @@ import {
 	StageTypePicker,
 } from "../../../components/StageTypePicker";
 import { api } from "../../../lib/api";
+import { CATEGORIES, EDITION_STATUS } from "../../../lib/categories";
 
 export const Route = createFileRoute("/admin/editions/$editionId")({
 	component: AdminEditionDetailPage,
 });
 
+type EditionTab = "stages" | "registrations";
+
+const EDITION_TABS: ReadonlyArray<AdminTabItem<EditionTab>> = [
+	{ id: "stages", label: "Etapas", icon: Layers },
+	{ id: "registrations", label: "Inscripciones", icon: Users },
+];
+
+function readEditionTab(raw: unknown): EditionTab | undefined {
+	return EDITION_TABS.find((tab) => tab.id === raw)?.id;
+}
+
 function AdminEditionDetailPage() {
 	const { editionId } = Route.useParams();
-	const search = Route.useSearch() as { tournamentId?: string };
+	const search = Route.useSearch() as { tournamentId?: string; tab?: string };
 	const tournamentId = search.tournamentId ?? null;
+	const activeTab = readEditionTab(search.tab) ?? "stages";
 	const { data: stagesData, isPending: stagesPending } = useStagesByEdition(
 		api,
 		editionId,
@@ -78,7 +93,27 @@ function AdminEditionDetailPage() {
 		(typeof stages)[number] | null
 	>(null);
 	const tournamentName = useTournamentName(tournamentId);
-	const editionName = useEditionName(tournamentId, editionId);
+	const { data: editionData } = useQuery({
+		queryKey: queryKeys.editions.detail(editionId),
+		queryFn: () => unwrap(api.tournaments.editions({ editionId }).get()),
+	});
+	const edition = editionData as
+		| {
+				name: string;
+				status: string;
+				category: string;
+				startDate?: string | null;
+				endDate?: string | null;
+		  }
+		| undefined;
+	const editionName = edition?.name ?? "Edición";
+	const setTab = (tab: EditionTab) => {
+		void navigate({
+			to: "/admin/editions/$editionId",
+			params: { editionId },
+			search: { tournamentId: tournamentId ?? undefined, tab },
+		});
+	};
 
 	const onCreate = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -132,103 +167,142 @@ function AdminEditionDetailPage() {
 					{ label: editionName },
 				]}
 			/>
-			<AdminFlowSteps
-				current="stage"
-				tournamentId={tournamentId}
-				editionId={editionId}
+			<AdminPageHeader
+				kicker="Edición"
+				title={editionName}
+				description="La temporada del torneo: etapas, fixture e inscripciones."
 			/>
-			{stages.length === 0 ? (
-				<AdminNextStep
-					icon={Layers}
-					title="Creá la primera etapa"
-					description="Elegí el formato (liguilla, eliminación, grupos)."
-					action={
-						<Button
-							size="sm"
-							icon={Plus}
-							onClick={() => {
-								document.getElementById("stage-name")?.focus();
-								document
-									.getElementById("stage-name")
-									?.scrollIntoView({ behavior: "smooth", block: "center" });
-							}}
-						>
-							Ir al formulario
-						</Button>
-					}
-				/>
-			) : (
-				<AdminNextStep
-					icon={Swords}
-					title="Abrí una etapa"
-					description={`«${stages[0]?.name}» ya tiene ${stages.length} etapa${stages.length === 1 ? "" : "s"}.`}
-					action={
-						<Link
-							to="/admin/stages/$stageId"
-							params={{ stageId: stages[0]!.id }}
-							search={{ editionId, tournamentId: tournamentId ?? undefined }}
-							className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"
-						>
-							Abrir etapa
-						</Link>
-					}
-				/>
+			{(edition?.status || edition?.category) && (
+				<div className="flex flex-wrap gap-1.5">
+					{edition?.status && (
+						<Badge variant="secondary">
+							{EDITION_STATUS[edition.status as keyof typeof EDITION_STATUS]
+								?.label ?? edition.status}
+						</Badge>
+					)}
+					{edition?.category && (
+						<Badge variant="outline">
+							{CATEGORIES[edition.category as keyof typeof CATEGORIES]?.label ??
+								edition.category}
+						</Badge>
+					)}
+				</div>
 			)}
-			<AdminPanel
-				title={`Etapas de la edición ${editionName}`}
-				description="Una etapa agrupa los partidos de una forma de juego: liga, cuadro o fase de grupos."
-			>
-				<form onSubmit={onCreate} className="flex flex-wrap items-start gap-3">
-					<Field
-						label="Nombre"
-						htmlFor="stage-name"
-						error={nameError}
-						className="min-w-48 flex-1"
-					>
-						<Input
-							id="stage-name"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							placeholder="Fase 1"
-							required
+			<AdminTabs
+				tabs={EDITION_TABS.map((tab) => ({
+					...tab,
+					count: tab.id === "stages" ? stages.length : undefined,
+				}))}
+				value={activeTab}
+				onChange={setTab}
+				ariaLabel="Secciones de la edición"
+			/>
+			{activeTab === "stages" && (
+				<>
+					{stages.length === 0 ? (
+						<AdminNextStep
+							icon={Layers}
+							title="Creá la primera etapa"
+							description="Elegí el formato (liguilla, eliminación, grupos)."
+							action={
+								<Button
+									size="sm"
+									icon={Plus}
+									onClick={() => {
+										document.getElementById("stage-name")?.focus();
+										document
+											.getElementById("stage-name")
+											?.scrollIntoView({ behavior: "smooth", block: "center" });
+									}}
+								>
+									Ir al formulario
+								</Button>
+							}
 						/>
-					</Field>
-					<StageTypePicker value={stageType} onChange={setStageType} />
-					<Button
-						type="submit"
-						icon={Plus}
-						className="sm:mt-6"
-						disabled={createStage.isPending || !name.trim()}
+					) : (
+						<AdminNextStep
+							icon={Swords}
+							title="Abrí una etapa"
+							description={`«${stages[0]?.name}» ya tiene ${stages.length} etapa${stages.length === 1 ? "" : "s"}.`}
+							action={
+								<Link
+									to="/admin/stages/$stageId"
+									params={{ stageId: stages[0]!.id }}
+									search={{
+										editionId,
+										tournamentId: tournamentId ?? undefined,
+									}}
+									className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline"
+								>
+									Abrir etapa
+								</Link>
+							}
+						/>
+					)}
+					<AdminPanel
+						title="Etapas"
+						description="Una etapa agrupa los partidos de una forma de juego: liga, cuadro o fase de grupos."
 					>
-						{createStage.isPending ? "Creando…" : "Crear etapa"}
-					</Button>
-				</form>
-				{stagesPending ? (
-					<div className="mt-4">
-						<Skeleton className="h-24 rounded-xl" />
-						<Skeleton className="h-24 rounded-xl" />
-					</div>
-				) : (
-					<SortableStageList
-						stages={stages.map((s) => ({
-							id: s.id,
-							name: s.name,
-							stageType: s.stageType as StageType,
-							sequenceOrder: s.sequenceOrder,
-						}))}
-						onReorder={(ids: string[]) =>
-							reorderStages.mutateAsync({ stageIds: ids }).then(() => undefined)
-						}
-						onEdit={setEditingStage}
-						onDelete={(id: string) =>
-							deleteStage.mutateAsync(id).then(() => undefined)
-						}
-						editionId={editionId}
-						tournamentId={tournamentId ?? undefined}
-					/>
-				)}
-			</AdminPanel>
-			<RegistrationsReview editionId={editionId} />
+						<form
+							onSubmit={onCreate}
+							className="flex flex-wrap items-start gap-3"
+						>
+							<Field
+								label="Nombre"
+								htmlFor="stage-name"
+								error={nameError}
+								className="min-w-48 flex-1"
+							>
+								<Input
+									id="stage-name"
+									value={name}
+									onChange={(e) => setName(e.target.value)}
+									placeholder="Fase 1"
+									required
+								/>
+							</Field>
+							<StageTypePicker value={stageType} onChange={setStageType} />
+							<Button
+								type="submit"
+								icon={Plus}
+								className="sm:mt-6"
+								disabled={createStage.isPending || !name.trim()}
+							>
+								{createStage.isPending ? "Creando…" : "Crear etapa"}
+							</Button>
+						</form>
+						{stagesPending ? (
+							<div className="mt-4">
+								<Skeleton className="h-24 rounded-xl" />
+								<Skeleton className="h-24 rounded-xl" />
+							</div>
+						) : (
+							<SortableStageList
+								stages={stages.map((s) => ({
+									id: s.id,
+									name: s.name,
+									stageType: s.stageType as StageType,
+									sequenceOrder: s.sequenceOrder,
+								}))}
+								onReorder={(ids: string[]) =>
+									reorderStages
+										.mutateAsync({ stageIds: ids })
+										.then(() => undefined)
+								}
+								onEdit={setEditingStage}
+								onDelete={(id: string) =>
+									deleteStage.mutateAsync(id).then(() => undefined)
+								}
+								editionId={editionId}
+								tournamentId={tournamentId ?? undefined}
+							/>
+						)}
+					</AdminPanel>
+				</>
+			)}
+			{activeTab === "registrations" && (
+				<RegistrationsReview editionId={editionId} />
+			)}
 			{editingStage && (
 				<StageEditDialog
 					stage={editingStage}
