@@ -145,6 +145,13 @@ export const registrationKeys = {
 		[...registrationKeys.all(), "byEdition", editionId] as const,
 } as const;
 
+export const invitationKeys = {
+	all: () => ["invitations"] as const,
+	byStage: (stageId: string) =>
+		[...invitationKeys.all(), "byStage", stageId] as const,
+	info: (token: string) => [...invitationKeys.all(), "info", token] as const,
+} as const;
+
 export const rosterKeys = {
 	all: () => ["rosters"] as const,
 	byEditionTeam: (editionId: string, teamId: string) =>
@@ -172,6 +179,7 @@ export const queryKeys = {
 	users: userKeys,
 	memberships: membershipKeys,
 	registrations: registrationKeys,
+	invitations: invitationKeys,
 	rosters: rosterKeys,
 	auth: authKeys,
 } as const;

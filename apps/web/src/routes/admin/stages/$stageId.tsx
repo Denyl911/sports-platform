@@ -7,11 +7,13 @@ import {
 	useCreateGroup,
 	useCreateInvitation,
 	useCreateTeam,
+	useDeactivateInvitation,
 	useDeleteGroup,
 	useGenerateBracket,
 	useGroupsByStage,
 	useRegisterTeam,
 	useRegistrationsByStage,
+	useStageInvitations,
 	useStageQualifiers,
 	useStagesByEdition,
 	useTeams,
@@ -70,7 +72,6 @@ import { api } from "../../../lib/api";
  * trae la página: un deep-link abre en la sección pedida sin perder contexto.
  */
 const STAGE_TABS = [
-	{ id: "invite", label: "Invitar" },
 	{ id: "teams", label: "Inscripciones" },
 	{ id: "groups", label: "Grupos" },
 	{ id: "advance", label: "Avance" },
@@ -80,7 +81,6 @@ const STAGE_TABS = [
 type StageTab = (typeof STAGE_TABS)[number]["id"];
 
 const TAB_ICONS: Record<StageTab, typeof Users> = {
-	invite: Plus,
 	teams: Users,
 	groups: Table2,
 	advance: Trophy,
@@ -135,8 +135,10 @@ function StageSectionTabs({
 	);
 }
 
-/** Un tab inválido en la URL se ignora, no rompe (idiom cast + normalizador). */
+/** Un tab inválido en la URL se ignora, no rompe (idiom cast + normalizador).
+ * `invite` fue un tab propio: sus links viejos abren Inscripciones. */
 function readStageTab(raw: unknown): StageTab | undefined {
+	if (raw === "invite") return "teams";
 	return STAGE_TABS.find((tab) => tab.id === raw)?.id;
 }
 
@@ -386,6 +388,34 @@ function AdminStageDetailPage() {
 		expiresAt: string;
 	} | null>(null);
 	const createInvitation = useCreateInvitation(api);
+	// El listado de invitaciones exige rol de organizador: un árbitro que solo
+	// mira el fixture no debe disparar un 403.
+	const { data: invitationsData } = useStageInvitations(api, stageId, {
+		enabled: canManage,
+	});
+	const deactivateInvitation = useDeactivateInvitation(api);
+	const invitations = (
+		(
+			invitationsData as
+				| {
+						items: Array<{
+							id: string;
+							token: string;
+							expiresAt: string;
+							maxUses: number;
+							usesCount: number;
+							isActive: boolean;
+							createdAt: string;
+						}>;
+						total: number;
+				  }
+				| undefined
+		)?.items ?? []
+	).sort(
+		(a, b) =>
+			Number(b.isActive) - Number(a.isActive) ||
+			b.createdAt.localeCompare(a.createdAt),
+	);
 
 	React.useEffect(() => {
 		if (availableTeams.length && !availableTeams.some((t) => t.id === teamId)) {
@@ -514,6 +544,30 @@ function AdminStageDetailPage() {
 		}
 	};
 
+	const copyInvitationLink = (token: string) => {
+		const origin = typeof window === "undefined" ? "" : window.location.origin;
+		void navigator.clipboard
+			.writeText(`${origin}/invite/${token}`)
+			.then(() => toast.success("Link copiado"))
+			.catch(() => toast.error("No se pudo copiar el link"));
+	};
+
+	const onRevokeInvitation = async (token: string) => {
+		const ok = await confirm({
+			title: "Revocar invitación",
+			description:
+				"El link deja de aceptar inscripciones. No se puede deshacer.",
+			confirmLabel: "Revocar",
+		});
+		if (!ok) return;
+		try {
+			await deactivateInvitation.mutateAsync(token);
+			toast.success("Invitación revocada");
+		} catch (err) {
+			toast.error("No se pudo revocar la invitación", getApiErrorMessage(err));
+		}
+	};
+
 	return (
 		<div className="space-y-6">
 			<AdminBreadcrumbs
@@ -561,96 +615,147 @@ function AdminStageDetailPage() {
 					}}
 				/>
 			</div>
-			{effectiveTab === "invite" && (
-				<Card className="p-4">
-					<h3 className="font-bold">Invitar equipos</h3>
-					<p className="mt-1 text-sm text-muted-foreground">
-						Genera un link para que los capitanes inscriban sus equipos
-						directamente. Puedes compartirlo o generar un código QR.
-					</p>
-					<div className="mt-3 flex gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => {
-								setInvite(null);
-								setShowInviteDialog(true);
-							}}
-						>
-							Crear link de invitación
-						</Button>
-					</div>
-				</Card>
-			)}
-
 			{effectiveTab === "teams" && (
-				<Card className="p-4">
-					<h3 className="font-bold">Equipos</h3>
-					<p className="mt-1 text-sm text-muted-foreground">
-						Inscribe los equipos de la etapa. El grupo se asigna en la sección
-						Grupos, arrastrando el equipo a su tabla.
-					</p>
-					<form onSubmit={onRegister} className="mt-2 flex gap-2">
-						<Select
-							value={teamId}
-							onChange={(e) => setTeamId(e.target.value)}
-							aria-label="Equipo"
-							className="flex-1"
-							disabled={availableTeams.length === 0}
-						>
-							{availableTeams.length === 0 ? (
-								<option value="">
-									Todos los equipos del catálogo ya están inscritos
-								</option>
-							) : (
-								availableTeams.map((t) => (
-									<option key={t.id} value={t.id}>
-										{t.name}
-									</option>
-								))
-							)}
-						</Select>
-						<Button
-							type="submit"
-							icon={Plus}
-							disabled={registerTeam.isPending || availableTeams.length === 0}
-						>
-							Inscribir
-						</Button>
-					</form>
-					<div className="mt-2">
-						<Button
-							variant="ghost"
-							size="sm"
-							icon={Plus}
-							onClick={() => setShowCreateTeam(true)}
-						>
-							Crear equipo nuevo
-						</Button>
-					</div>
-					<div className="mt-3 space-y-1">
-						{registrations.map(({ registration, team }) => (
-							<RegistrationRow
-								key={registration.id}
-								registration={registration}
-								team={team}
-								groupName={
-									registration.groupId
-										? (groupNameById.get(registration.groupId) ?? null)
-										: null
-								}
-								editionId={editionId}
-							/>
-						))}
-						{registrations.length === 0 && (
-							<EmptyState
-								icon={Users}
-								title="Sin inscripciones"
-								description="Inscribe el primer equipo con el formulario de arriba. Sin equipos inscritos no hay partidos."
-							/>
+				<>
+					<Card className="p-4">
+						<div className="flex flex-wrap items-start justify-between gap-3">
+							<div>
+								<h3 className="font-bold">Invitar equipos</h3>
+								<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+									Genera un link para que los capitanes carguen su equipo y su
+									plantel. Podés compartirlo o mostrar su código QR.
+								</p>
+							</div>
+							<Button
+								variant="outline"
+								size="sm"
+								icon={Plus}
+								onClick={() => {
+									setInvite(null);
+									setShowInviteDialog(true);
+								}}
+							>
+								Crear link
+							</Button>
+						</div>
+						{invitations.length > 0 && (
+							<div className="mt-3 space-y-1">
+								{invitations.map((invitation) => (
+									<div
+										key={invitation.id}
+										className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm"
+									>
+										<span className="flex min-w-0 flex-wrap items-center gap-2">
+											<code className="truncate text-xs text-muted-foreground">
+												{invitation.token.slice(0, 12)}…
+											</code>
+											<Badge
+												variant={invitation.isActive ? "success" : "outline"}
+											>
+												{invitation.isActive ? "Activa" : "Inactiva"}
+											</Badge>
+											<span className="text-xs text-muted-foreground">
+												{invitation.usesCount}/{invitation.maxUses} usos · vence
+												el{" "}
+												{new Date(invitation.expiresAt).toLocaleDateString(
+													"es-AR",
+													{ dateStyle: "medium" },
+												)}
+											</span>
+										</span>
+										<span className="flex items-center gap-1">
+											<Button
+												variant="outline"
+												size="sm"
+												onClick={() => copyInvitationLink(invitation.token)}
+											>
+												Copiar
+											</Button>
+											{invitation.isActive && (
+												<Button
+													variant="destructive"
+													size="sm"
+													icon={Trash2}
+													onClick={() => onRevokeInvitation(invitation.token)}
+													disabled={deactivateInvitation.isPending}
+												>
+													Revocar
+												</Button>
+											)}
+										</span>
+									</div>
+								))}
+							</div>
 						)}
-					</div>
-				</Card>
+					</Card>
+					<Card className="p-4">
+						<h3 className="font-bold">Equipos</h3>
+						<p className="mt-1 text-sm text-muted-foreground">
+							Inscribe los equipos de la etapa. El grupo se asigna en la sección
+							Grupos, arrastrando el equipo a su tabla.
+						</p>
+						<form onSubmit={onRegister} className="mt-2 flex gap-2">
+							<Select
+								value={teamId}
+								onChange={(e) => setTeamId(e.target.value)}
+								aria-label="Equipo"
+								className="flex-1"
+								disabled={availableTeams.length === 0}
+							>
+								{availableTeams.length === 0 ? (
+									<option value="">
+										Todos los equipos del catálogo ya están inscritos
+									</option>
+								) : (
+									availableTeams.map((t) => (
+										<option key={t.id} value={t.id}>
+											{t.name}
+										</option>
+									))
+								)}
+							</Select>
+							<Button
+								type="submit"
+								icon={Plus}
+								disabled={registerTeam.isPending || availableTeams.length === 0}
+							>
+								Inscribir
+							</Button>
+						</form>
+						<div className="mt-2">
+							<Button
+								variant="ghost"
+								size="sm"
+								icon={Plus}
+								onClick={() => setShowCreateTeam(true)}
+							>
+								Crear equipo nuevo
+							</Button>
+						</div>
+						<div className="mt-3 space-y-1">
+							{registrations.map(({ registration, team }) => (
+								<RegistrationRow
+									key={registration.id}
+									registration={registration}
+									team={team}
+									groupName={
+										registration.groupId
+											? (groupNameById.get(registration.groupId) ?? null)
+											: null
+									}
+									editionId={editionId}
+								/>
+							))}
+							{registrations.length === 0 && (
+								<EmptyState
+									icon={Users}
+									title="Sin inscripciones"
+									description="Inscribe el primer equipo con el formulario de arriba. Sin equipos inscritos no hay partidos."
+								/>
+							)}
+						</div>
+					</Card>
+				</>
 			)}
 
 			{effectiveTab === "groups" && (
