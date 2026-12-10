@@ -1,3 +1,4 @@
+import { queryKeys, unwrap } from "@sports/api-client";
 import {
 	ChevronDown,
 	CircleUserRound,
@@ -14,6 +15,7 @@ import {
 	Heart,
 	House,
 	Info,
+	Layers,
 	LogIn,
 	LogOut,
 	type LucideIcon,
@@ -25,9 +27,11 @@ import {
 	Trophy,
 	UserPlus,
 } from "@sports/ui";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import * as React from "react";
+import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useFavorite } from "../lib/favorites";
 import { GLOBAL_ROLE_LABELS } from "../lib/roles";
@@ -62,12 +66,17 @@ const SECONDARY_NAV: NavItem[] = [
 	{ to: "/about", label: "Acerca de", icon: Info },
 ];
 
+function pathOf(to: string): string {
+	return to.split("?")[0] ?? to;
+}
+
 function isActive(
 	pathname: string,
 	hash: string,
 	to: string,
 	itemHash?: string,
 ) {
+	const path = pathOf(to);
 	if (itemHash) {
 		// La landing sin ancla se lee como “Producto”: es su primera sección.
 		return (
@@ -75,8 +84,8 @@ function isActive(
 			(hash === `#${itemHash}` || (itemHash === "producto" && !hash))
 		);
 	}
-	if (to === "/") return pathname === "/" && !hash;
-	return pathname === to || pathname.startsWith(`${to}/`);
+	if (path === "/") return pathname === "/" && !hash;
+	return pathname === path || pathname.startsWith(`${path}/`);
 }
 
 function initials(name: string | undefined) {
@@ -165,6 +174,62 @@ export default function Header() {
 	const hash = useRouterState({
 		select: (state) => state.location.hash ?? "",
 	});
+	const searchStr = useRouterState({
+		select: (state) => state.location.searchStr ?? "",
+	});
+
+	// Dentro de un torneo, el header deja de vender el SaaS y pasa a ser el del
+	// micrositio: nombre del torneo + sus secciones. El id viaja en la URL de las
+	// páginas encadenadas; en /t/:slug el torneo se resuelve por su slug.
+	const tournamentIdFromUrl =
+		new URLSearchParams(searchStr).get("tournamentId") ?? undefined;
+	const slugFromPath = /^\/t\/([^/]+)/.exec(pathname)?.[1];
+	const competitionPath =
+		Boolean(slugFromPath) ||
+		Boolean(tournamentIdFromUrl) ||
+		pathname.startsWith("/editions/") ||
+		pathname.startsWith("/stages/") ||
+		pathname.startsWith("/standings/");
+
+	const { data: contextTournamentData } = useQuery({
+		queryKey: slugFromPath
+			? queryKeys.tournaments.list({ slug: slugFromPath })
+			: queryKeys.tournaments.detail(tournamentIdFromUrl ?? ""),
+		queryFn: () =>
+			slugFromPath
+				? unwrap(api.tournaments.get({ query: { slug: slugFromPath } }))
+				: unwrap(
+						api.tournaments({ tournamentId: tournamentIdFromUrl ?? "" }).get(),
+					),
+		enabled: competitionPath && Boolean(slugFromPath || tournamentIdFromUrl),
+		staleTime: 5 * 60_000,
+	});
+	const contextTournament =
+		(slugFromPath
+			? (
+					contextTournamentData as
+						| { items?: Array<{ id: string; name: string; slug: string }> }
+						| undefined
+				)?.items?.[0]
+			: (contextTournamentData as
+					| { id: string; name: string; slug: string }
+					| undefined)) ?? null;
+
+	const competitionHubTo = contextTournament
+		? `/t/${contextTournament.slug}`
+		: tournamentIdFromUrl
+			? `/tournaments/${tournamentIdFromUrl}`
+			: "/tournaments";
+	const competitionMatchesTo = tournamentIdFromUrl
+		? `/matches?tournamentId=${tournamentIdFromUrl}`
+		: "/matches";
+	const navItems: NavItem[] = competitionPath
+		? [
+				{ to: competitionHubTo, label: "Torneo", icon: Trophy },
+				{ to: competitionMatchesTo, label: "Partidos", icon: Swords },
+				{ to: "/sports", label: "Deportes", icon: Dumbbell },
+			]
+		: PRIMARY_NAV;
 
 	React.useEffect(() => {
 		const onScroll = () => setScrolled(window.scrollY > 8);
@@ -193,13 +258,30 @@ export default function Header() {
 					<span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_18px_-8px_var(--primary)]">
 						<Trophy {...DECORATIVE} className="size-4" />
 					</span>
-					<span className="hidden text-sm font-bold tracking-tight text-foreground sm:block">
-						Sports Platform
-					</span>
+					{!competitionPath && (
+						<span className="hidden text-sm font-bold tracking-tight text-foreground sm:block">
+							Sports Platform
+						</span>
+					)}
 				</Link>
+				{competitionPath && (
+					<>
+						<span aria-hidden className="text-muted-foreground/40">
+							/
+						</span>
+						<Link
+							to={competitionHubTo}
+							className="inline-flex h-10 min-w-0 items-center rounded-full px-2 text-sm font-bold text-foreground no-underline transition-colors hover:bg-accent"
+						>
+							<span className="max-w-40 truncate sm:max-w-56">
+								{contextTournament?.name ?? "Competición"}
+							</span>
+						</Link>
+					</>
+				)}
 
 				<div className="mx-auto hidden items-center gap-0.5 md:flex">
-					{PRIMARY_NAV.map((item) => (
+					{navItems.map((item) => (
 						<NavPill
 							key={`${item.to}-${item.hash ?? ""}`}
 							to={item.to}
@@ -208,8 +290,8 @@ export default function Header() {
 							active={isActive(pathname, hash, item.to, item.hash)}
 						/>
 					))}
-					<MoreMenu pathname={pathname} />
-					{favorite && (
+					{!competitionPath && <MoreMenu pathname={pathname} />}
+					{!competitionPath && favorite && (
 						<NavPill
 							to={favorite.slug ? `/t/${favorite.slug}` : "/matches"}
 							search={favorite.slug ? undefined : { tournamentId: favorite.id }}
@@ -271,6 +353,14 @@ export default function Header() {
 								</DropdownMenuItem>
 							</DropdownMenuContent>
 						</DropdownMenu>
+					) : competitionPath ? (
+						<Link
+							to="/auth/login"
+							className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
+						>
+							<LogIn {...DECORATIVE} className="size-4" />
+							Entrar
+						</Link>
 					) : (
 						<>
 							<Link
@@ -304,63 +394,112 @@ export default function Header() {
 			</nav>
 
 			<Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menú">
-				<SheetSection title="Producto">
-					<SheetLink
-						to="/"
-						label="Inicio"
-						icon={House}
-						onNavigate={() => setMenuOpen(false)}
-					/>
-					<SheetLink
-						to="/"
-						hash="producto"
-						label="Producto"
-						icon={Sparkles}
-						onNavigate={() => setMenuOpen(false)}
-					/>
-					<SheetLink
-						to="/"
-						hash="precios"
-						label="Precios"
-						icon={Medal}
-						onNavigate={() => setMenuOpen(false)}
-					/>
-					<SheetLink
-						to="/about"
-						label="Acerca de"
-						icon={Info}
-						onNavigate={() => setMenuOpen(false)}
-					/>
-				</SheetSection>
-				<SheetSection title="Competencia">
-					<SheetLink
-						to="/tournaments"
-						label="Torneos"
-						icon={Trophy}
-						onNavigate={() => setMenuOpen(false)}
-					/>
-					<SheetLink
-						to="/matches"
-						label="Partidos"
-						icon={Swords}
-						onNavigate={() => setMenuOpen(false)}
-					/>
-					<SheetLink
-						to="/sports"
-						label="Deportes"
-						icon={Dumbbell}
-						onNavigate={() => setMenuOpen(false)}
-					/>
-					{favorite && (
-						<SheetLink
-							to={favorite.slug ? `/t/${favorite.slug}` : "/matches"}
-							search={favorite.slug ? undefined : { tournamentId: favorite.id }}
-							label={`Mi torneo · ${favorite.name}`}
-							icon={Heart}
-							onNavigate={() => setMenuOpen(false)}
-						/>
-					)}
-				</SheetSection>
+				{competitionPath ? (
+					<>
+						<SheetSection title="Competencia">
+							<SheetLink
+								to={competitionHubTo}
+								label="Torneo"
+								icon={Trophy}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to={competitionMatchesTo}
+								label="Partidos"
+								icon={Swords}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/sports"
+								label="Deportes"
+								icon={Dumbbell}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/tournaments"
+								label="Todos los torneos"
+								icon={Layers}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+						</SheetSection>
+						<SheetSection title="Sitio">
+							<SheetLink
+								to="/"
+								label="Inicio del sitio"
+								icon={House}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/about"
+								label="Acerca de"
+								icon={Info}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+						</SheetSection>
+					</>
+				) : (
+					<>
+						<SheetSection title="Producto">
+							<SheetLink
+								to="/"
+								label="Inicio"
+								icon={House}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/"
+								hash="producto"
+								label="Producto"
+								icon={Sparkles}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/"
+								hash="precios"
+								label="Precios"
+								icon={Medal}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/about"
+								label="Acerca de"
+								icon={Info}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+						</SheetSection>
+						<SheetSection title="Competencia">
+							<SheetLink
+								to="/tournaments"
+								label="Torneos"
+								icon={Trophy}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/matches"
+								label="Partidos"
+								icon={Swords}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							<SheetLink
+								to="/sports"
+								label="Deportes"
+								icon={Dumbbell}
+								onNavigate={() => setMenuOpen(false)}
+							/>
+							{favorite && (
+								<SheetLink
+									to={favorite.slug ? `/t/${favorite.slug}` : "/matches"}
+									search={
+										favorite.slug ? undefined : { tournamentId: favorite.id }
+									}
+									label={`Mi torneo · ${favorite.name}`}
+									icon={Heart}
+									onNavigate={() => setMenuOpen(false)}
+								/>
+							)}
+						</SheetSection>
+					</>
+				)}
 				<SheetSection title="Cuenta">
 					{isAdmin(hasRole) && (
 						<SheetLink
