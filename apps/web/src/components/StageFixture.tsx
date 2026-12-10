@@ -15,7 +15,6 @@ import {
 } from "@sports/api-client/hooks";
 import {
 	Badge,
-	Bracket,
 	Button,
 	CalendarClock,
 	Card,
@@ -49,7 +48,6 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { api } from "../lib/api";
-import { bracketMaxRound, bracketRoundLabel } from "../lib/bracket";
 import {
 	compareFixtureItems,
 	formatDateKey,
@@ -64,6 +62,7 @@ import {
 	toDate,
 	todayLocalDate,
 } from "../lib/fixture-date";
+import { BracketSections } from "./BracketSections";
 import { MatchStatusMark } from "./MatchStatusMark";
 
 type FixtureItem = StageFixtureResponse["items"][number];
@@ -196,7 +195,9 @@ export function StageFixture({
 
 	const resolvedStageType = stageType ?? "round_robin";
 	const supportsAutoGeneration = resolvedStageType === "round_robin";
-	const supportsBracket = resolvedStageType === "single_elimination";
+	const supportsBracket =
+		resolvedStageType === "single_elimination" ||
+		resolvedStageType === "double_elimination";
 	const isKnockout =
 		resolvedStageType === "single_elimination" ||
 		resolvedStageType === "double_elimination";
@@ -337,23 +338,9 @@ export function StageFixture({
 					{isKnockout && (
 						<div className="mt-4 rounded-xl border border-border bg-background/40 p-3">
 							<h4 className="text-sm font-bold">Llave</h4>
-							<Bracket
+							<BracketSections
 								className="mt-2"
-								matches={fixture.map((match) => ({
-									id: match.id,
-									roundLabel: bracketRoundLabel(
-										match.roundNumber ?? 1,
-										bracketMaxRound(fixture),
-									),
-									homeTeam: match.homeTeam,
-									awayTeam: match.awayTeam,
-									homeScore: match.homeScore,
-									awayScore: match.awayScore,
-									status: match.status,
-									winnerTeamId: match.winnerTeamId,
-									nextMatchId: match.nextMatchId,
-									metadata: match.metadata,
-								}))}
+								items={fixture}
 								onMatchClick={(match) => {
 									void navigate({
 										to: "/admin/matches/$matchId",

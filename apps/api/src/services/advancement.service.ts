@@ -456,29 +456,121 @@ export async function advanceBracketWinner(matchId: string): Promise<void> {
 		.from(matches)
 		.where(eq(matches.id, matchId))
 		.limit(1);
-	if (!match || !match.nextMatchId || !match.nextMatchSlot) return;
+	if (!match) return;
 	if (match.status !== "finished" && match.status !== "walkover") return;
 	if (!match.winnerTeamId) return;
 
-	const [next] = await db
-		.select()
-		.from(matches)
-		.where(eq(matches.id, match.nextMatchId))
-		.limit(1);
-	if (!next) return;
-	if (next.status !== "scheduled") {
-		throw DomainError.conflict(
-			"El partido siguiente ya empezó; no se puede propagar el ganador automáticamente",
-		);
+	if (match.nextMatchId && match.nextMatchSlot) {
+		const [next] = await db
+			.select({ id: matches.id, status: matches.status })
+			.from(matches)
+			.where(eq(matches.id, match.nextMatchId))
+			.limit(1);
+		if (next) {
+			if (next.status !== "scheduled") {
+				throw DomainError.conflict(
+					"El partido siguiente ya empezó; no se puede propagar el ganador automáticamente",
+				);
+			}
+			await db
+				.update(matches)
+				.set(
+					match.nextMatchSlot === "home"
+						? { homeTeamId: match.winnerTeamId }
+						: { awayTeamId: match.winnerTeamId },
+				)
+				.where(eq(matches.id, next.id));
+		}
 	}
-	await db
-		.update(matches)
-		.set(
-			match.nextMatchSlot === "home"
-				? { homeTeamId: match.winnerTeamId }
-				: { awayTeamId: match.winnerTeamId },
-		)
-		.where(eq(matches.id, next.id));
+
+	// Doble eliminación: el perdedor cae al cuadro de perdedores.
+	if (match.loserNextMatchId && match.loserNextMatchSlot) {
+		const loserId =
+			match.winnerTeamId === match.homeTeamId
+				? match.awayTeamId
+				: match.homeTeamId;
+		if (!loserId) return;
+		const [next] = await db
+			.select({ id: matches.id, status: matches.status })
+			.from(matches)
+			.where(eq(matches.id, match.loserNextMatchId))
+			.limit(1);
+		if (!next) return;
+		if (next.status !== "scheduled") {
+			throw DomainError.conflict(
+				"El partido de perdedores siguiente ya empezó; no se puede propagar automáticamente",
+			);
+		}
+		await db
+			.update(matches)
+			.set(
+				match.loserNextMatchSlot === "home"
+					? { homeTeamId: loserId }
+					: { awayTeamId: loserId },
+			)
+			.where(eq(matches.id, next.id));
+	}
+
+	await maybeCreateGrandFinalReset(match);
+}
+
+function metadataOf(metadata: unknown): Record<string, unknown> {
+	return metadata && typeof metadata === "object" && !Array.isArray(metadata)
+		? (metadata as Record<string, unknown>)
+		: {};
+}
+
+/**
+ * Gran final de doble eliminación: si gana el equipo que venía del cuadro de
+ * perdedores, ambos tienen una derrota y se juega la revancha. Si el ganador
+ * es el invicto, una revancha programada deja de existir.
+ */
+async function maybeCreateGrandFinalReset(
+	match: typeof matches.$inferSelect,
+): Promise<void> {
+	const meta = metadataOf(match.metadata);
+	if (meta.bracket !== "grand_final" || meta.reset === true) return;
+
+	const resetExists = sql`${matches.metadata}->>'reset' = 'true'`;
+	if (match.winnerTeamId !== match.awayTeamId) {
+		await db
+			.delete(matches)
+			.where(
+				and(
+					eq(matches.stageId, match.stageId),
+					resetExists,
+					eq(matches.status, "scheduled"),
+					eq(matches.homeScore, 0),
+					eq(matches.awayScore, 0),
+				),
+			);
+		return;
+	}
+
+	const [existing] = await db
+		.select({ id: matches.id })
+		.from(matches)
+		.where(and(eq(matches.stageId, match.stageId), resetExists))
+		.limit(1);
+	if (existing) return;
+
+	await db.insert(matches).values({
+		stageId: match.stageId,
+		roundNumber: (match.roundNumber ?? 0) + 1,
+		matchNumber: 1,
+		homeTeamId: match.homeTeamId,
+		awayTeamId: match.awayTeamId,
+		status: "scheduled",
+		winnerTeamId: null,
+		homeScore: 0,
+		awayScore: 0,
+		metadata: {
+			bracket: "grand_final",
+			bracketRound: 2,
+			bracketRounds: 2,
+			reset: true,
+		},
+	});
 }
 
 function nextPow2(n: number): number {
@@ -492,9 +584,12 @@ export async function generateBracket(
 	force: boolean,
 ): Promise<GenerateBracketResult> {
 	const stage = await findStageById(stageId);
-	if (stage.stageType !== "single_elimination") {
+	if (
+		stage.stageType !== "single_elimination" &&
+		stage.stageType !== "double_elimination"
+	) {
 		throw DomainError.badRequest(
-			"La llave solo se genera para etapas de eliminación directa",
+			"La llave solo se genera para etapas de eliminación directa o doble eliminación",
 		);
 	}
 
@@ -546,6 +641,11 @@ export async function generateBracket(
 			"Se necesitan al menos 2 clasificados para generar la llave",
 		);
 	}
+	if (stage.stageType === "double_elimination" && entrants.length < 3) {
+		throw DomainError.badRequest(
+			"La doble eliminación necesita al menos 3 equipos",
+		);
+	}
 
 	const existing = await db
 		.select({ id: matches.id, status: matches.status })
@@ -586,86 +686,25 @@ export async function generateBracket(
 
 	// La llave se arma completa en memoria (ids incluidos) para insertarla en
 	// una sola transacción: un fallo a mitad no deja rondas huérfanas.
-	//
-	// Un cruce con un solo participante no crea partido: el equipo (o el
-	// ganador pendiente del cruce hijo) pasa directo a la ronda siguiente. Si
-	// una rama entera queda vacía, el hijo se enlaza al primer ancestro real,
-	// no a un partido fantasma.
-	type Outcome =
-		| { kind: "empty" }
-		| { kind: "team"; teamId: string }
-		| { kind: "match"; matchId: string };
-
-	const outcomes: Outcome[][] = Array.from({ length: rounds + 1 }, () => []);
-	const rows: Array<typeof matches.$inferInsert> = [];
-	const links: Array<{
-		childId: string;
-		parentId: string;
-		slot: "home" | "away";
-	}> = [];
-
-	for (let r = 1; r <= rounds; r++) {
-		const numMatches = S / 2 ** r;
-		for (let j = 0; j < numMatches; j++) {
-			let home: Outcome;
-			let away: Outcome;
-			if (r === 1) {
-				const left = leaves[2 * j];
-				const right = leaves[2 * j + 1];
-				home = left ? { kind: "team", teamId: left } : { kind: "empty" };
-				away = right ? { kind: "team", teamId: right } : { kind: "empty" };
-			} else {
-				home = outcomes[r - 1]?.[2 * j] ?? { kind: "empty" };
-				away = outcomes[r - 1]?.[2 * j + 1] ?? { kind: "empty" };
-			}
-
-			const filled = [home, away].filter((entry) => entry.kind !== "empty");
-			if (filled.length === 0) {
-				outcomes[r]![j] = { kind: "empty" };
-				continue;
-			}
-			if (filled.length === 1) {
-				outcomes[r]![j] = filled[0]!;
-				continue;
-			}
-
-			const id = crypto.randomUUID();
-			rows.push({
-				id,
-				stageId,
-				roundNumber: r,
-				matchNumber: j + 1,
-				homeTeamId: home.kind === "team" ? home.teamId : null,
-				awayTeamId: away.kind === "team" ? away.teamId : null,
-				status: "scheduled",
-				winnerTeamId: null,
-				homeScore: 0,
-				awayScore: 0,
-				nextMatchId: null,
-				nextMatchSlot: null,
-				// La ronda real no se deduce de los partidos presentes: con
-				// byes puede faltar una ronda entera y la etiqueta de la llave
-				// (Final, Semifinal…) tiene que seguir siendo la correcta.
-				metadata: { bracketRound: r, bracketRounds: rounds },
-			});
-			outcomes[r]![j] = { kind: "match", matchId: id };
-			if (home.kind === "match") {
-				links.push({ childId: home.matchId, parentId: id, slot: "home" });
-			}
-			if (away.kind === "match") {
-				links.push({ childId: away.matchId, parentId: id, slot: "away" });
-			}
-		}
-	}
+	const bracket =
+		stage.stageType === "double_elimination"
+			? buildDoubleEliminationRows({ stageId, leaves, S, rounds })
+			: buildSingleEliminationRows({ stageId, leaves, S, rounds });
+	const rows = bracket.rows;
 
 	// El enlace se escribe al final: un hijo puede aterrizar en un ancestro
 	// que no es su padre inmediato (byes en el medio).
 	const rowById = new Map(rows.map((row) => [row.id, row]));
-	for (const link of links) {
-		const child = rowById.get(link.childId);
+	for (const link of bracket.links) {
+		const child = rowById.get(link.sourceId);
 		if (!child) continue;
-		child.nextMatchId = link.parentId;
-		child.nextMatchSlot = link.slot;
+		if (link.sourceKind === "winner") {
+			child.nextMatchId = link.targetId;
+			child.nextMatchSlot = link.slot;
+		} else {
+			child.loserNextMatchId = link.targetId;
+			child.loserNextMatchSlot = link.slot;
+		}
 	}
 
 	// Los padres se insertan antes que sus hijos (la final primero): el FK
@@ -685,4 +724,255 @@ export async function generateBracket(
 
 	const created = rows.length;
 	return { created, rounds, byes };
+}
+
+// ==========================================
+// Construcción de llaves (directa y doble eliminación)
+// ==========================================
+
+type BracketOutcome =
+	| { kind: "empty" }
+	| { kind: "team"; teamId: string }
+	| { kind: "winner"; matchId: string }
+	| { kind: "loser"; matchId: string };
+
+type BracketRow = typeof matches.$inferInsert;
+
+type BracketLink = {
+	sourceId: string;
+	sourceKind: "winner" | "loser";
+	targetId: string;
+	slot: "home" | "away";
+};
+
+type BracketBuild = { rows: BracketRow[]; links: BracketLink[] };
+
+const EMPTY: BracketOutcome = { kind: "empty" };
+
+function filled(outcome: BracketOutcome): boolean {
+	return outcome.kind !== "empty";
+}
+
+function teamOutcome(teamId: string | null): BracketOutcome {
+	return teamId ? { kind: "team", teamId } : EMPTY;
+}
+
+function bracketMeta(bracket: string, round: number, rounds: number) {
+	return { bracket, bracketRound: round, bracketRounds: rounds };
+}
+
+/** Enlaza un ganador o perdedor pendiente con el partido que lo recibe. */
+function linkFrom(
+	outcome: BracketOutcome,
+	targetId: string,
+	slot: "home" | "away",
+	links: BracketLink[],
+) {
+	if (outcome.kind === "winner" || outcome.kind === "loser") {
+		links.push({
+			sourceId: outcome.matchId,
+			sourceKind: outcome.kind,
+			targetId,
+			slot,
+		});
+	}
+}
+
+/**
+ * Cuadro de ganadores: la eliminación directa de siempre, pero devolviendo
+ * además el ganador pendiente de cada cruce y el perdedor que cae al cuadro
+ * de perdedores (`losers`, por `ronda:índice`).
+ */
+function resolveWinnersBracket(input: {
+	stageId: string;
+	leaves: Array<string | null>;
+	S: number;
+	rounds: number;
+}): BracketBuild & {
+	outcomes: BracketOutcome[][];
+	losers: Map<string, BracketOutcome>;
+} {
+	const { stageId, leaves, S, rounds } = input;
+	const rows: BracketRow[] = [];
+	const links: BracketLink[] = [];
+	const outcomes: BracketOutcome[][] = Array.from(
+		{ length: rounds + 1 },
+		() => [],
+	);
+	const losers = new Map<string, BracketOutcome>();
+
+	for (let r = 1; r <= rounds; r++) {
+		const count = S / 2 ** r;
+		for (let j = 0; j < count; j++) {
+			const home =
+				r === 1
+					? teamOutcome(leaves[2 * j] ?? null)
+					: (outcomes[r - 1]?.[2 * j] ?? EMPTY);
+			const away =
+				r === 1
+					? teamOutcome(leaves[2 * j + 1] ?? null)
+					: (outcomes[r - 1]?.[2 * j + 1] ?? EMPTY);
+			const key = `${r}:${j}`;
+			const present = [home, away].filter(filled);
+			if (present.length === 0) {
+				outcomes[r]![j] = EMPTY;
+				losers.set(key, EMPTY);
+				continue;
+			}
+			if (present.length === 1) {
+				outcomes[r]![j] = present[0]!;
+				losers.set(key, EMPTY);
+				continue;
+			}
+
+			const id = crypto.randomUUID();
+			rows.push({
+				id,
+				stageId,
+				roundNumber: r,
+				matchNumber: j + 1,
+				homeTeamId: home.kind === "team" ? home.teamId : null,
+				awayTeamId: away.kind === "team" ? away.teamId : null,
+				status: "scheduled",
+				winnerTeamId: null,
+				homeScore: 0,
+				awayScore: 0,
+				nextMatchId: null,
+				nextMatchSlot: null,
+				loserNextMatchId: null,
+				loserNextMatchSlot: null,
+				metadata: bracketMeta("winners", r, rounds),
+			});
+			outcomes[r]![j] = { kind: "winner", matchId: id };
+			losers.set(key, { kind: "loser", matchId: id });
+			linkFrom(home, id, "home", links);
+			linkFrom(away, id, "away", links);
+		}
+	}
+
+	return { rows, links, outcomes, losers };
+}
+
+function buildSingleEliminationRows(input: {
+	stageId: string;
+	leaves: Array<string | null>;
+	S: number;
+	rounds: number;
+}): BracketBuild {
+	const { rows, links } = resolveWinnersBracket(input);
+	return { rows, links };
+}
+
+type LosersRound =
+	| { kind: "initial"; count: number }
+	| { kind: "major"; count: number; wbRound: number }
+	| { kind: "minor"; count: number };
+
+/**
+ * Estructura estándar del cuadro de perdedores:
+ * una ronda inicial que junta a los perdedores de la ronda 1 del cuadro de
+ * ganadores y, por cada ronda siguiente `w`, una ronda mayor (ganadores del
+ * cuadro de perdedores contra perdedores de la ronda `w`) y una menor que
+ * empareja a los ganadores (salvo después de la última).
+ */
+function losersPlan(S: number, rounds: number): LosersRound[] {
+	if (rounds < 2) return [];
+	const plan: LosersRound[] = [{ kind: "initial", count: S / 4 }];
+	for (let w = 2; w <= rounds; w++) {
+		const major = S / 2 ** w;
+		plan.push({ kind: "major", count: major, wbRound: w });
+		if (w < rounds) plan.push({ kind: "minor", count: major / 2 });
+	}
+	return plan;
+}
+
+function buildDoubleEliminationRows(input: {
+	stageId: string;
+	leaves: Array<string | null>;
+	S: number;
+	rounds: number;
+}): BracketBuild {
+	const { stageId, S, rounds } = input;
+	const winners = resolveWinnersBracket(input);
+	const plan = losersPlan(S, rounds);
+	const rows: BracketRow[] = [...winners.rows];
+	const links: BracketLink[] = [...winners.links];
+	const outcomes: BracketOutcome[][] = plan.map(() => []);
+
+	for (let index = 0; index < plan.length; index++) {
+		const round = plan[index]!;
+		for (let j = 0; j < round.count; j++) {
+			let home: BracketOutcome;
+			let away: BracketOutcome;
+			if (round.kind === "initial") {
+				home = winners.losers.get(`1:${2 * j}`) ?? EMPTY;
+				away = winners.losers.get(`1:${2 * j + 1}`) ?? EMPTY;
+			} else if (round.kind === "major") {
+				home = outcomes[index - 1]?.[j] ?? EMPTY;
+				away = winners.losers.get(`${round.wbRound}:${j}`) ?? EMPTY;
+			} else {
+				home = outcomes[index - 1]?.[2 * j] ?? EMPTY;
+				away = outcomes[index - 1]?.[2 * j + 1] ?? EMPTY;
+			}
+
+			const present = [home, away].filter(filled);
+			if (present.length === 0) {
+				outcomes[index]![j] = EMPTY;
+				continue;
+			}
+			if (present.length === 1) {
+				outcomes[index]![j] = present[0]!;
+				continue;
+			}
+
+			const id = crypto.randomUUID();
+			rows.push({
+				id,
+				stageId,
+				roundNumber: rounds + index + 1,
+				matchNumber: j + 1,
+				homeTeamId: home.kind === "team" ? home.teamId : null,
+				awayTeamId: away.kind === "team" ? away.teamId : null,
+				status: "scheduled",
+				winnerTeamId: null,
+				homeScore: 0,
+				awayScore: 0,
+				nextMatchId: null,
+				nextMatchSlot: null,
+				loserNextMatchId: null,
+				loserNextMatchSlot: null,
+				metadata: bracketMeta("losers", index + 1, plan.length),
+			});
+			outcomes[index]![j] = { kind: "winner", matchId: id };
+			linkFrom(home, id, "home", links);
+			linkFrom(away, id, "away", links);
+		}
+	}
+
+	const wbChampion = winners.outcomes[rounds]?.[0] ?? EMPTY;
+	const lbChampion = outcomes[plan.length - 1]?.[0] ?? EMPTY;
+	if (filled(wbChampion) && filled(lbChampion)) {
+		const id = crypto.randomUUID();
+		rows.push({
+			id,
+			stageId,
+			roundNumber: rounds + plan.length + 1,
+			matchNumber: 1,
+			homeTeamId: wbChampion.kind === "team" ? wbChampion.teamId : null,
+			awayTeamId: lbChampion.kind === "team" ? lbChampion.teamId : null,
+			status: "scheduled",
+			winnerTeamId: null,
+			homeScore: 0,
+			awayScore: 0,
+			nextMatchId: null,
+			nextMatchSlot: null,
+			loserNextMatchId: null,
+			loserNextMatchSlot: null,
+			metadata: bracketMeta("grand_final", 1, 1),
+		});
+		linkFrom(wbChampion, id, "home", links);
+		linkFrom(lbChampion, id, "away", links);
+	}
+
+	return { rows, links };
 }

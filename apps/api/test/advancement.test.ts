@@ -625,6 +625,211 @@ describe("avance - generación de llave", () => {
 	});
 });
 
+describe("avance - doble eliminación", () => {
+	async function setup(n: number) {
+		const organizer = await seedUser({ role: "organizer" });
+		const referee = await seedUser({ role: "viewer_staff" });
+		const sport = await seedSport();
+		const tournament = await seedTournament(sport.id);
+		const edition = await seedEdition(tournament.id);
+		const stage = await seedStage(edition.id, 1, "double_elimination");
+		await seedMember(tournament.id, organizer.id, "organizer");
+		await seedMember(tournament.id, referee.id, "referee");
+		const teams = [];
+		for (let index = 0; index < n; index++) {
+			const team = await seedTeam(`T${index}`);
+			teams.push(team);
+			await seedRegistration(stage.id, team.id);
+		}
+		return { organizer, referee, stage, teams };
+	}
+
+	function metaOf(row: { metadata: unknown }): Record<string, unknown> {
+		const meta = row.metadata;
+		return meta && typeof meta === "object" && !Array.isArray(meta)
+			? (meta as Record<string, unknown>)
+			: {};
+	}
+
+	async function generate(
+		stageId: string,
+		organizer: UserRow,
+	): Promise<{ created: number; rounds: number }> {
+		const res = await api
+			.stages({ stageId })
+			.bracket.post(undefined, { headers: await h(organizer) });
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		return res.data;
+	}
+
+	it("genera ganadores, perdedores y gran final con 4 equipos", async () => {
+		const { organizer, stage } = await setup(4);
+		const result = await generate(stage.id, organizer);
+		// WB 2+1, LB 1+1, GF 1.
+		expect(result.created).toBe(6);
+		expect(result.rounds).toBe(2);
+
+		const all = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!all.data) throw new Error("no data");
+		const sections = all.data.items.map((m) => metaOf(m).bracket);
+		expect(sections.filter((s) => s === "winners")).toHaveLength(3);
+		expect(sections.filter((s) => s === "losers")).toHaveLength(2);
+		expect(sections.filter((s) => s === "grand_final")).toHaveLength(1);
+
+		const wb1 = all.data.items.filter(
+			(m) => metaOf(m).bracket === "winners" && m.roundNumber === 1,
+		);
+		const lb1 = all.data.items.find(
+			(m) => metaOf(m).bracket === "losers" && metaOf(m).bracketRound === 1,
+		);
+		expect(lb1).toBeDefined();
+		expect(wb1.every((m) => m.loserNextMatchId === lb1!.id)).toBe(true);
+	});
+
+	it("con 8 equipos arma el cuadro completo (14 partidos)", async () => {
+		const { organizer, stage } = await setup(8);
+		const result = await generate(stage.id, organizer);
+		// WB 4+2+1, LB 2+2+1+1, GF 1.
+		expect(result.created).toBe(14);
+
+		const all = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!all.data) throw new Error("no data");
+		const losers = all.data.items.filter((m) => metaOf(m).bracket === "losers");
+		expect(losers).toHaveLength(6);
+		const lbRounds = Number(metaOf(losers[0]!).bracketRounds);
+		expect(lbRounds).toBe(4);
+		expect(losers.every((m) => metaOf(m).bracketRounds === lbRounds)).toBe(
+			true,
+		);
+	});
+
+	it("al finalizar un partido el ganador sube y el perdedor cae al cuadro", async () => {
+		const { organizer, referee, stage } = await setup(4);
+		await generate(stage.id, organizer);
+		const before = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!before.data) throw new Error("no data");
+		const wb1 = before.data.items.find(
+			(m) => metaOf(m).bracket === "winners" && m.roundNumber === 1,
+		)!;
+		const wb2 = before.data.items.find(
+			(m) => metaOf(m).bracket === "winners" && m.roundNumber === 2,
+		)!;
+		const lb1 = before.data.items.find(
+			(m) => metaOf(m).bracket === "losers" && metaOf(m).bracketRound === 1,
+		)!;
+
+		await api
+			.matches({ id: wb1.id })
+			.score.patch(
+				{ homeScore: 1, awayScore: 0, status: "in_progress" },
+				{ headers: await h(referee) },
+			);
+		const finished = await api
+			.matches({ id: wb1.id })
+			.score.patch(
+				{ homeScore: 1, awayScore: 0, status: "finished" },
+				{ headers: await h(referee) },
+			);
+		expect(finished.status).toBe(200);
+
+		const after = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!after.data) throw new Error("no data");
+		const wb2After = after.data.items.find((m) => m.id === wb2.id)!;
+		expect(
+			wb2After.homeTeamId === wb1.homeTeamId ||
+				wb2After.awayTeamId === wb1.homeTeamId,
+		).toBe(true);
+		const lb1After = after.data.items.find((m) => m.id === lb1.id)!;
+		expect(
+			lb1After.homeTeamId === wb1.awayTeamId ||
+				lb1After.awayTeamId === wb1.awayTeamId,
+		).toBe(true);
+	});
+
+	it("con byes no crea partidos fantasma", async () => {
+		const { organizer, stage } = await setup(5);
+		const result = await generate(stage.id, organizer);
+		expect(result.created).toBeGreaterThan(0);
+
+		const all = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!all.data) throw new Error("no data");
+		expect(all.data.items.every((m) => m.status === "scheduled")).toBe(true);
+		const named = new Set(
+			all.data.items
+				.flatMap((m) => [m.homeTeamId, m.awayTeamId])
+				.filter(Boolean),
+		);
+		expect(named.size).toBe(5);
+		expect(
+			all.data.items.some((m) => metaOf(m).bracket === "grand_final"),
+		).toBe(true);
+	});
+
+	it("si el cuadro de perdedores gana la final, hay revancha", async () => {
+		const { organizer, referee, stage, teams } = await setup(4);
+		await generate(stage.id, organizer);
+		const before = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!before.data) throw new Error("no data");
+		const grandFinal = before.data.items.find(
+			(m) => metaOf(m).bracket === "grand_final",
+		)!;
+		// Se completa la final a mano para probar la regla sin jugar todo el cuadro.
+		await db
+			.update(matches)
+			.set({ homeTeamId: teams[0]!.id, awayTeamId: teams[1]!.id })
+			.where(eq(matches.id, grandFinal.id));
+
+		await api
+			.matches({ id: grandFinal.id })
+			.score.patch(
+				{ homeScore: 0, awayScore: 1, status: "in_progress" },
+				{ headers: await h(referee) },
+			);
+		const played = await api
+			.matches({ id: grandFinal.id })
+			.score.patch(
+				{ homeScore: 0, awayScore: 1, status: "finished" },
+				{ headers: await h(referee) },
+			);
+		expect(played.status).toBe(200);
+
+		const after = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!after.data) throw new Error("no data");
+		expect(after.data.items.some((m) => metaOf(m).reset === true)).toBe(true);
+
+		// Corregir el resultado a favor del invicto retira la revancha programada.
+		const corrected = await api
+			.matches({ id: grandFinal.id })
+			.score.patch(
+				{ homeScore: 1, awayScore: 0, status: "finished" },
+				{ headers: await h(referee) },
+			);
+		expect(corrected.status).toBe(200);
+		const afterCorrection = await api.matches.get({
+			query: { stageId: stage.id } as never,
+		});
+		if (!afterCorrection.data) throw new Error("no data");
+		expect(
+			afterCorrection.data.items.some((m) => metaOf(m).reset === true),
+		).toBe(false);
+	});
+});
+
 describe("avance - propagación del ganador", () => {
 	async function setup() {
 		const organizer = await seedUser({ role: "organizer" });

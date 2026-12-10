@@ -5,7 +5,6 @@ import {
 } from "@sports/api-client";
 import {
 	Badge,
-	Bracket,
 	DECORATIVE,
 	type EditionStatus,
 	Table2,
@@ -16,13 +15,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
+import { BracketSections } from "../../../components/BracketSections";
 import {
 	type FixtureFilters,
 	PublicFixture,
 } from "../../../components/PublicFixture";
 import { StageTypeLabels } from "../../../components/SortableStageList";
 import { api } from "../../../lib/api";
-import { bracketMaxRound, bracketRoundLabel } from "../../../lib/bracket";
 import { normalizeFilterText } from "../../../lib/public-list";
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -188,7 +187,6 @@ function StageDetailPage() {
 	const registrations = regsEnvelope.items;
 	const groupNames = new Map(groups.map((g) => [g.id, g.name]));
 	const hasBracket = matches.some((match) => match.nextMatchId);
-	const maxRound = bracketMaxRound(matches);
 
 	// Contexto público: los nombres salen del cache que el loader precargó;
 	// un deep-link sin search dispara las lecturas una vez (useQuery).
@@ -378,23 +376,7 @@ function StageDetailPage() {
 			{hasBracket && (
 				<div>
 					<h2 className="demo-section-title mb-2">Llave</h2>
-					<Bracket
-						matches={matches.map((m) => {
-							const label = bracketRoundLabel(m.roundNumber ?? 1, maxRound);
-							return {
-								id: m.id,
-								roundLabel: label,
-								homeTeam: m.homeTeam,
-								awayTeam: m.awayTeam,
-								homeScore: m.homeScore,
-								awayScore: m.awayScore,
-								status: m.status,
-								winnerTeamId: m.winnerTeamId,
-								nextMatchId: m.nextMatchId,
-								metadata: m.metadata,
-							};
-						})}
-					/>
+					<BracketSections items={matches} />
 				</div>
 			)}
 		</div>

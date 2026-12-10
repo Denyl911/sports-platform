@@ -225,7 +225,9 @@ function AdminStageDetailPage() {
 		!!nextStage &&
 		(groups.length > 0 ? hasGroupedTeams : registrations.length > 0);
 	// La llave sí es de la propia etapa: no depende de la siguiente.
-	const canGenerateBracket = currentStage?.stageType === "single_elimination";
+	const canGenerateBracket =
+		currentStage?.stageType === "single_elimination" ||
+		currentStage?.stageType === "double_elimination";
 	const showAdvanceSection = canAdvance || canGenerateBracket;
 
 	const { data: qualifiersData } = useStageQualifiers(api, stageId);
@@ -323,7 +325,9 @@ function AdminStageDetailPage() {
 		}
 	};
 
-	const nextIsKnockout = nextStage?.stageType === "single_elimination";
+	const nextIsKnockout =
+		nextStage?.stageType === "single_elimination" ||
+		nextStage?.stageType === "double_elimination";
 	const onAdvanceAndGenerate = async () => {
 		if (!nextStage) return;
 		try {

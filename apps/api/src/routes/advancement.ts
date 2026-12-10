@@ -79,9 +79,9 @@ export const advancementRoutes = new Elysia({
 			},
 			beforeHandle: requireStageRole("organizer"),
 			detail: {
-				summary: "Generar la llave de eliminación directa",
+				summary: "Generar la llave (directa o doble eliminación)",
 				description:
-					"Requiere `organizer` de la etapa. Crea las rondas y enlaza nextMatchId/nextMatchSlot a partir de los clasificados (etapa anterior con regla) o de los inscritos. Los byes se siembran directamente en la ronda siguiente: no se crean partidos fantasma. 409 si ya hay partidos (usa ?force=true para regenerar, solo si no empezó).",
+					"Requiere `organizer` de la etapa. Crea las rondas y enlaza nextMatchId/nextMatchSlot a partir de los clasificados (etapa anterior con regla) o de los inscritos; en doble eliminación arma además el cuadro de perdedores (loserNextMatchId/loserNextMatchSlot), la gran final y su revancha si el perdedor gana la final. Los byes se siembran directamente en la ronda siguiente: no se crean partidos fantasma. 409 si ya hay partidos (usa ?force=true para regenerar, solo si no empezó).",
 				tags: ["Advancement"],
 			},
 		},
