@@ -17,8 +17,10 @@ import {
 	LogIn,
 	LogOut,
 	type LucideIcon,
+	Medal,
 	Menu,
 	Sheet,
+	Sparkles,
 	Swords,
 	Trophy,
 	UserPlus,
@@ -35,14 +37,21 @@ interface NavItem {
 	to: string;
 	label: string;
 	icon: LucideIcon;
+	/** Ancla dentro de la landing SaaS. */
+	hash?: string;
 }
 
 type AdminRole = "admin" | "organizer" | "super_admin";
 
 const ADMIN_ROLES: AdminRole[] = ["admin", "organizer", "super_admin"];
 
-/** Nav reducida: lo visible en desktop son las tres rutas de competencia. */
+/**
+ * Nav pública: producto y precios son anclas de la landing; torneos y
+ * partidos son el producto real en sus propias rutas.
+ */
 const PRIMARY_NAV: NavItem[] = [
+	{ to: "/", label: "Producto", icon: Sparkles, hash: "producto" },
+	{ to: "/", label: "Precios", icon: Medal, hash: "precios" },
 	{ to: "/tournaments", label: "Torneos", icon: Trophy },
 	{ to: "/matches", label: "Partidos", icon: Swords },
 ];
@@ -53,8 +62,20 @@ const SECONDARY_NAV: NavItem[] = [
 	{ to: "/about", label: "Acerca de", icon: Info },
 ];
 
-function isActive(pathname: string, to: string) {
-	if (to === "/") return pathname === "/";
+function isActive(
+	pathname: string,
+	hash: string,
+	to: string,
+	itemHash?: string,
+) {
+	if (itemHash) {
+		// La landing sin ancla se lee como “Producto”: es su primera sección.
+		return (
+			pathname === "/" &&
+			(hash === `#${itemHash}` || (itemHash === "producto" && !hash))
+		);
+	}
+	if (to === "/") return pathname === "/" && !hash;
 	return pathname === to || pathname.startsWith(`${to}/`);
 }
 
@@ -73,15 +94,18 @@ function NavPill({
 	label,
 	active,
 	search,
+	hash,
 }: {
 	to: string;
 	label: string;
 	active: boolean;
 	search?: Record<string, unknown>;
+	hash?: string;
 }) {
 	return (
 		<Link
 			to={to}
+			hash={hash}
 			search={search}
 			className={cn(
 				"relative inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors",
@@ -103,7 +127,9 @@ function NavPill({
 }
 
 function MoreMenu({ pathname }: { pathname: string }) {
-	const active = SECONDARY_NAV.some((item) => isActive(pathname, item.to));
+	const active = SECONDARY_NAV.some((item) =>
+		isActive(pathname, "", item.to, item.hash),
+	);
 
 	return (
 		<DropdownMenu>
@@ -135,6 +161,9 @@ export default function Header() {
 	const favorite = useFavorite();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
+	});
+	const hash = useRouterState({
+		select: (state) => state.location.hash ?? "",
 	});
 
 	React.useEffect(() => {
@@ -172,10 +201,11 @@ export default function Header() {
 				<div className="mx-auto hidden items-center gap-0.5 md:flex">
 					{PRIMARY_NAV.map((item) => (
 						<NavPill
-							key={item.to}
+							key={`${item.to}-${item.hash ?? ""}`}
 							to={item.to}
+							hash={item.hash}
 							label={item.label}
-							active={isActive(pathname, item.to)}
+							active={isActive(pathname, hash, item.to, item.hash)}
 						/>
 					))}
 					<MoreMenu pathname={pathname} />
@@ -184,7 +214,7 @@ export default function Header() {
 							to="/matches"
 							search={{ tournamentId: favorite.id }}
 							label="Mi torneo"
-							active={pathname.startsWith("/matches")}
+							active={isActive(pathname, hash, "/matches")}
 						/>
 					)}
 				</div>
@@ -238,13 +268,23 @@ export default function Header() {
 							</DropdownMenuContent>
 						</DropdownMenu>
 					) : (
-						<Link
-							to="/auth/login"
-							className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline shadow-[0_8px_24px_-10px_var(--primary)] transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px"
-						>
-							<LogIn {...DECORATIVE} className="size-4" />
-							Entrar
-						</Link>
+						<>
+							<Link
+								to="/auth/login"
+								className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground sm:inline-flex"
+							>
+								<LogIn {...DECORATIVE} className="size-4" />
+								Entrar
+							</Link>
+							<Link
+								to="/auth/register"
+								className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline shadow-[0_8px_24px_-10px_var(--primary)] transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px"
+							>
+								<UserPlus {...DECORATIVE} className="size-4" />
+								<span className="hidden sm:inline">Empezar gratis</span>
+								<span className="sm:hidden">Empezar</span>
+							</Link>
+						</>
 					)}
 
 					<button
@@ -260,22 +300,53 @@ export default function Header() {
 			</nav>
 
 			<Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menú">
-				<SheetSection title="Competencia">
+				<SheetSection title="Producto">
 					<SheetLink
 						to="/"
 						label="Inicio"
 						icon={House}
 						onNavigate={() => setMenuOpen(false)}
 					/>
-					{PRIMARY_NAV.map((item) => (
-						<SheetLink
-							key={item.to}
-							to={item.to}
-							label={item.label}
-							icon={item.icon}
-							onNavigate={() => setMenuOpen(false)}
-						/>
-					))}
+					<SheetLink
+						to="/"
+						hash="producto"
+						label="Producto"
+						icon={Sparkles}
+						onNavigate={() => setMenuOpen(false)}
+					/>
+					<SheetLink
+						to="/"
+						hash="precios"
+						label="Precios"
+						icon={Medal}
+						onNavigate={() => setMenuOpen(false)}
+					/>
+					<SheetLink
+						to="/about"
+						label="Acerca de"
+						icon={Info}
+						onNavigate={() => setMenuOpen(false)}
+					/>
+				</SheetSection>
+				<SheetSection title="Competencia">
+					<SheetLink
+						to="/tournaments"
+						label="Torneos"
+						icon={Trophy}
+						onNavigate={() => setMenuOpen(false)}
+					/>
+					<SheetLink
+						to="/matches"
+						label="Partidos"
+						icon={Swords}
+						onNavigate={() => setMenuOpen(false)}
+					/>
+					<SheetLink
+						to="/sports"
+						label="Deportes"
+						icon={Dumbbell}
+						onNavigate={() => setMenuOpen(false)}
+					/>
 					{favorite && (
 						<SheetLink
 							to="/matches"
@@ -284,17 +355,6 @@ export default function Header() {
 							onNavigate={() => setMenuOpen(false)}
 						/>
 					)}
-				</SheetSection>
-				<SheetSection title="Catálogo">
-					{SECONDARY_NAV.map((item) => (
-						<SheetLink
-							key={item.to}
-							to={item.to}
-							label={item.label}
-							icon={item.icon}
-							onNavigate={() => setMenuOpen(false)}
-						/>
-					))}
 				</SheetSection>
 				<SheetSection title="Cuenta">
 					{isAdmin(hasRole) && (
@@ -369,12 +429,14 @@ function SheetSection({
 }
 function SheetLink({
 	to,
+	hash,
 	search,
 	label,
 	icon: Icon,
 	onNavigate,
 }: {
 	to: string;
+	hash?: string;
 	search?: Record<string, unknown>;
 	label: string;
 	icon?: LucideIcon;
@@ -383,6 +445,7 @@ function SheetLink({
 	return (
 		<Link
 			to={to}
+			hash={hash}
 			search={search}
 			onClick={onNavigate}
 			className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"

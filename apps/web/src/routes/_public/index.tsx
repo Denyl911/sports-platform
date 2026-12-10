@@ -1,121 +1,126 @@
-import { type MatchWithTeams, queryKeys, unwrap } from "@sports/api-client";
 import {
-	AnimatedContent,
-	AnimatedList,
 	ArrowRight,
 	Badge,
-	Clock,
-	CountUp,
+	Bracket,
+	type BracketMatch,
+	CalendarClock,
+	Check,
+	ChevronDown,
+	cn,
 	DECORATIVE,
 	Dumbbell,
-	EmptyState,
-	Heart,
-	MATCH_STATUS_LABELS,
-	MatchCard,
+	Info,
+	Layers,
 	Medal,
 	Radio,
+	ShieldCheck,
+	Sparkles,
 	SplitText,
 	SpotlightCard,
 	Swords,
 	Trophy,
 	Users,
 } from "@sports/ui";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import LiveTicker from "../../components/LiveTicker";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SectionHeader } from "../../components/SectionHeader";
-import { api } from "../../lib/api";
-import { useFavorite } from "../../lib/favorites";
-
-type TournamentItem = {
-	id: string;
-	slug: string;
-	name: string;
-	sportId: string;
-	description?: string | null;
-};
-
-const LIVE_QUERY = { status: "in_progress", limit: 6 } as const;
-const RECENT_QUERY = { status: "finished", limit: 6 } as const;
+import { FAQ_ITEMS, PRICING_PLANS, type PricingPlan } from "../../lib/site";
 
 export const Route = createFileRoute("/_public/")({
-	loader: async ({ context }) => {
-		const qc = (
-			context as { queryClient: import("@tanstack/react-query").QueryClient }
-		).queryClient;
-		await qc.query({
-			staleTime: "static",
-			queryKey: queryKeys.tournaments.list(),
-			queryFn: () => unwrap(api.tournaments.get({ query: {} })),
-		});
-		await qc.query({
-			staleTime: "static",
-			queryKey: queryKeys.sports.list(),
-			queryFn: () => unwrap(api.sports.get({ query: {} })),
-		});
-		await qc.query({
-			staleTime: "static",
-			queryKey: queryKeys.matches.list({ ...LIVE_QUERY }),
-			queryFn: () => unwrap(api.matches.get({ query: { ...LIVE_QUERY } })),
-		});
-		await qc.query({
-			staleTime: "static",
-			queryKey: queryKeys.matches.list({ ...RECENT_QUERY }),
-			queryFn: () => unwrap(api.matches.get({ query: { ...RECENT_QUERY } })),
-		});
-	},
 	head: () => ({
 		meta: [
-			{ title: "Sports Platform — Resultados y marcadores en vivo" },
+			{ title: "Sports Platform — Organizá y seguí torneos multideporte" },
 			{
 				name: "description",
 				content:
-					"Partidos en vivo, resultados recientes y torneos multideporte en curso.",
+					"Fixture automático, llaves, inscripciones con QR y marcador en vivo para clubes, ligas y organizadores de torneos multideporte.",
 			},
 		],
 	}),
-	component: HomePage,
+	component: LandingPage,
 });
 
-function HomePage() {
-	const navigate = useNavigate();
-	const favorite = useFavorite();
-	const { data: tournamentsData } = useSuspenseQuery({
-		queryKey: queryKeys.tournaments.list(),
-		queryFn: () => unwrap(api.tournaments.get({ query: {} })),
-	});
-	const { data: sportsData } = useSuspenseQuery({
-		queryKey: queryKeys.sports.list(),
-		queryFn: () => unwrap(api.sports.get({ query: {} })),
-	});
-	const sportsEnvelope = sportsData as {
-		items: Array<{ id: string; name: string }>;
-	};
-	const sportNames = new Map(
-		(sportsEnvelope.items ?? []).map((s) => [s.id, s.name]),
-	);
-	const { data: liveData } = useSuspenseQuery({
-		queryKey: queryKeys.matches.list({ ...LIVE_QUERY }),
-		queryFn: () => unwrap(api.matches.get({ query: { ...LIVE_QUERY } })),
-	});
-	const { data: recentData } = useSuspenseQuery({
-		queryKey: queryKeys.matches.list({ ...RECENT_QUERY }),
-		queryFn: () => unwrap(api.matches.get({ query: { ...RECENT_QUERY } })),
-	});
+const FEATURES = [
+	{
+		icon: CalendarClock,
+		title: "Fixture automático",
+		body: "Jornadas, fechas, horas y canchas repartidas sin planillas, con ida y vuelta si hace falta.",
+	},
+	{
+		icon: Trophy,
+		title: "Llaves y avance",
+		body: "Eliminación directa, doble eliminación y clasificados que pasan de una etapa a la siguiente.",
+	},
+	{
+		icon: Users,
+		title: "Inscripciones con link y QR",
+		body: "El capitán carga equipo y plantel; el organizador valida o pide correcciones.",
+	},
+	{
+		icon: Radio,
+		title: "Marcador en vivo",
+		body: "Cada gol llega al instante a la cancha y a la web, con eventos y periodos.",
+	},
+	{
+		icon: ShieldCheck,
+		title: "Roles por torneo",
+		body: "Organizador, árbitro, estadístico y lectura: cada uno con su alcance.",
+	},
+	{
+		icon: Dumbbell,
+		title: "Multideporte de verdad",
+		body: "Periodos, empates y puntos definidos por deporte; una variante es otro deporte.",
+	},
+];
 
-	const tournamentsEnvelope = tournamentsData as {
-		items: TournamentItem[];
-		total: number;
-	};
-	const tournaments = tournamentsEnvelope.items.slice(0, 6);
-	const liveEnvelope = liveData as { items: MatchWithTeams[]; total: number };
-	const recentEnvelope = recentData as {
-		items: MatchWithTeams[];
-		total: number;
-	};
-	const liveMatches = liveEnvelope.items;
-	const recentMatches = recentEnvelope.items;
+const STEPS = [
+	{
+		title: "Creá el torneo",
+		body: "Elegí el deporte, poné nombre y fechas, y definí la primera etapa.",
+	},
+	{
+		title: "Sumá equipos",
+		body: "Invitá con un link o cargalos a mano; el capitán completa el plantel.",
+	},
+	{
+		title: "Jugá y seguí",
+		body: "Generá el fixture o la llave, programá canchas y cargá el marcador en vivo.",
+	},
+];
 
+const HERO_BRACKET: BracketMatch[] = [
+	{
+		id: "hero-sf1",
+		roundLabel: "Semifinal",
+		homeTeam: { id: "tigres", name: "Tigres" },
+		awayTeam: { id: "aguilas", name: "Águilas" },
+		homeScore: 2,
+		awayScore: 1,
+		status: "finished",
+		winnerTeamId: "tigres",
+	},
+	{
+		id: "hero-sf2",
+		roundLabel: "Semifinal",
+		homeTeam: { id: "leones", name: "Leones" },
+		awayTeam: { id: "pumas", name: "Pumas" },
+		homeScore: 0,
+		awayScore: 3,
+		status: "finished",
+		winnerTeamId: "pumas",
+	},
+	{
+		id: "hero-final",
+		roundLabel: "Final",
+		homeTeam: { id: "tigres", name: "Tigres" },
+		awayTeam: { id: "pumas", name: "Pumas" },
+		homeScore: 1,
+		awayScore: 1,
+		status: "in_progress",
+		winnerTeamId: null,
+	},
+];
+
+function LandingPage() {
 	return (
 		<main className="flex-1">
 			<section className="relative isolate overflow-hidden border-b border-border/60">
@@ -125,15 +130,15 @@ function HomePage() {
 				</div>
 
 				<div className="page-wrap px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-20">
-					<div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+					<div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
 						<div>
 							<p className="island-kicker mb-4">
-								Fixture, tablas y marcadores en vivo
+								Plataforma de torneos multideporte
 							</p>
 							<SplitText
 								tag="h1"
-								text="El torneo se juega. Vos lo seguís."
-								className="display-title max-w-[20ch] text-4xl leading-[1.05] font-extrabold tracking-tight text-foreground sm:text-6xl lg:text-7xl"
+								text="Organizá el torneo. Nosotros llevamos el resto."
+								className="display-title max-w-[22ch] text-4xl leading-[1.05] font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl"
 								textAlign="left"
 								effect="rise"
 								splitType="words"
@@ -141,353 +146,271 @@ function HomePage() {
 								durationSeconds={0.85}
 							/>
 							<p className="mt-6 max-w-xl text-base text-muted-foreground sm:text-lg">
-								Todos tus torneos en un solo lugar: próximos partidos, tablas de
-								posiciones, planteles y el marcador al instante.
+								Fixture, llaves, inscripciones y marcador en vivo en un solo
+								lugar. Para clubes, ligas y organizadores que quieren jugar, no
+								pelear con planillas.
 							</p>
 							<div className="mt-8 flex flex-wrap items-center gap-3">
 								<Link
-									to="/tournaments"
+									to="/auth/register"
 									className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground no-underline shadow-[0_12px_30px_-12px_var(--primary)] transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-primary/90"
+								>
+									Empezar gratis
+									<ArrowRight {...DECORATIVE} className="size-4" />
+								</Link>
+								<Link
+									to="/tournaments"
+									className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/70 px-6 text-sm font-semibold text-foreground no-underline backdrop-blur transition-colors hover:bg-accent"
 								>
 									<Trophy {...DECORATIVE} className="size-4" />
 									Ver torneos
-									<ArrowRight {...DECORATIVE} className="size-4" />
-								</Link>
-								<Link
-									to="/matches"
-									className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/70 px-6 text-sm font-semibold text-foreground no-underline backdrop-blur transition-colors hover:bg-accent"
-								>
-									<Swords {...DECORATIVE} className="size-4" />
-									Fixture y resultados
 								</Link>
 							</div>
+							<p className="mt-5 text-xs font-medium text-muted-foreground">
+								Sin instalar · Multideporte · Resultados en vivo
+							</p>
 						</div>
 
-						<HeroPanel
-							liveMatches={liveMatches}
-							liveTotal={liveEnvelope.total}
-							recentTotal={recentEnvelope.total}
-							tournamentTotal={tournamentsEnvelope.total}
-						/>
+						<div className="relative">
+							<div
+								aria-hidden
+								className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-primary/10 blur-3xl"
+							/>
+							<SpotlightCard
+								className="rounded-[1.75rem] p-4"
+								spotlightColor="var(--primary)"
+								intensity={0.1}
+							>
+								<div className="flex flex-wrap items-center justify-between gap-2 px-1">
+									<span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+										Llave · Eliminación directa
+									</span>
+									<Badge variant="success" className="gap-1.5">
+										<span className="relative flex size-1.5">
+											<span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+											<span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+										</span>
+										En vivo
+									</Badge>
+								</div>
+								<Bracket className="mt-3" matches={HERO_BRACKET} />
+								<div className="mt-2 rounded-xl bg-background/60 px-3 py-2 text-xs">
+									<div className="flex items-center justify-between gap-3">
+										<span className="font-semibold text-foreground">
+											Final · 2.º tiempo
+										</span>
+										<span className="font-black text-foreground tabular-nums">
+											1 : 1
+										</span>
+									</div>
+									<p className="m-0 mt-0.5 text-muted-foreground">
+										Tigres vs Pumas · Cancha 2
+									</p>
+								</div>
+							</SpotlightCard>
+						</div>
 					</div>
 				</div>
+			</section>
 
-				<LiveTicker />
+			<section className="border-b border-border/60 bg-card/40">
+				<div className="page-wrap flex flex-wrap items-center justify-center gap-2 px-4 py-5 text-sm text-muted-foreground sm:px-6">
+					<span className="font-semibold text-foreground">
+						Un solo sistema para:
+					</span>
+					{[
+						"Fútbol",
+						"Básquet",
+						"Vóley",
+						"Béisbol",
+						"Tenis",
+						"Sóftbol",
+						"y más",
+					].map((sport) => (
+						<Badge key={sport} variant="outline" className="bg-background/60">
+							{sport}
+						</Badge>
+					))}
+				</div>
 			</section>
 
 			<div className="page-wrap space-y-16 px-4 py-12 sm:px-6 sm:py-16 lg:space-y-20">
-				{favorite && (
-					<Link
-						to="/matches"
-						search={{ tournamentId: favorite.id }}
-						className="group block no-underline"
-					>
-						<div className="flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-primary/25 bg-primary/8 px-5 py-4 transition-colors group-hover:bg-primary/12">
-							<div className="flex items-center gap-3">
-								<span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
-									<Heart {...DECORATIVE} className="size-4" />
+				<section id="producto" className="scroll-mt-24">
+					<SectionHeader
+						icon={Sparkles}
+						title="Todo el torneo, en un lugar"
+						subtitle="Desde la inscripción del primer equipo hasta el último partido."
+					/>
+					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+						{FEATURES.map((feature) => (
+							<SpotlightCard
+								key={feature.title}
+								className="h-full rounded-[1.25rem] p-5"
+								spotlightColor="var(--primary)"
+								intensity={0.1}
+							>
+								<span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+									<feature.icon {...DECORATIVE} className="size-5" />
 								</span>
-								<div>
-									<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-										Tu torneo
-									</p>
-									<p className="m-0 text-base font-bold text-foreground">
-										{favorite.name}
-									</p>
-								</div>
+								<h3 className="mt-4 text-base font-bold text-foreground">
+									{feature.title}
+								</h3>
+								<p className="mt-1 text-sm text-muted-foreground">
+									{feature.body}
+								</p>
+							</SpotlightCard>
+						))}
+					</div>
+				</section>
+
+				<section>
+					<SectionHeader
+						icon={Layers}
+						title="De la idea al fixture en tres pasos"
+						subtitle="Sin planillas ni grupos de mensajes."
+					/>
+					<div className="grid gap-4 md:grid-cols-3">
+						{STEPS.map((step, index) => (
+							<div
+								key={step.title}
+								className="rounded-2xl border border-border bg-card p-5"
+							>
+								<span className="text-xs font-bold tracking-wider text-primary uppercase">
+									Paso {index + 1}
+								</span>
+								<h3 className="mt-2 text-base font-bold text-foreground">
+									{step.title}
+								</h3>
+								<p className="mt-1 text-sm text-muted-foreground">
+									{step.body}
+								</p>
 							</div>
-							<span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-								Ver fixture
-								<ArrowRight
-									{...DECORATIVE}
-									className="size-4 transition-transform group-hover:translate-x-0.5"
-								/>
-							</span>
-						</div>
-					</Link>
-				)}
+						))}
+					</div>
+				</section>
 
-				<AnimatedContent distance={24} duration={0.8} once>
-					<section>
-						<SectionHeader
-							icon={Trophy}
-							title="Torneos destacados"
-							subtitle="Competiciones abiertas y en curso."
-							action={
-								<Link
-									to="/tournaments"
-									className="inline-flex items-center gap-1 text-sm font-semibold text-primary no-underline hover:underline"
-								>
-									Ver todos
-									<ArrowRight {...DECORATIVE} className="size-4" />
-								</Link>
-							}
-						/>
-						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-							{tournaments.map((t) => (
-								<SpotlightCard
-									key={t.id}
-									className="h-full rounded-[1.5rem] p-0"
-									spotlightColor="var(--primary)"
-									intensity={0.1}
-								>
-									<Link
-										to="/tournaments/$tournamentId"
-										params={{ tournamentId: t.id }}
-										className="group relative block h-full p-5 no-underline"
-									>
-										<div
-											aria-hidden
-											className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-primary/15 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
-										/>
-										<div className="relative flex items-start justify-between gap-3">
-											<div className="min-w-0">
-												<h3 className="m-0 truncate text-base font-bold text-foreground">
-													{t.name}
-												</h3>
-												<p className="m-0 mt-1 line-clamp-2 text-sm text-muted-foreground">
-													{t.description?.trim() ||
-														"Fixture, posiciones y resultados."}
-												</p>
-											</div>
-											<ArrowRight
-												{...DECORATIVE}
-												className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-											/>
-										</div>
-										<div className="relative mt-4">
-											<Badge
-												variant="outline"
-												className="gap-1.5 border-border bg-background/60"
-											>
-												<Dumbbell {...DECORATIVE} className="size-3.5" />
-												{sportNames.get(t.sportId) ?? t.sportId}
-											</Badge>
-										</div>
-									</Link>
-								</SpotlightCard>
-							))}
-						</div>
-						{tournaments.length === 0 && (
-							<EmptyState
-								icon={Trophy}
-								title="Aún no hay torneos publicados"
-								description="Cuando se abra una competición aparece aquí."
-							/>
-						)}
-					</section>
-				</AnimatedContent>
+				<section id="precios" className="scroll-mt-24">
+					<SectionHeader
+						icon={Medal}
+						title="Planes"
+						subtitle="La estructura está lista; los precios se publican cuando la facturación esté disponible."
+					/>
+					<div className="grid gap-4 lg:grid-cols-3">
+						{PRICING_PLANS.map((plan) => (
+							<PricingCard key={plan.id} plan={plan} />
+						))}
+					</div>
+					<p className="mt-4 text-center text-xs text-muted-foreground">
+						Precios de referencia pendientes de definición comercial.
+					</p>
+				</section>
 
-				<AnimatedContent distance={24} duration={0.8} once>
-					<section>
-						<SectionHeader
-							icon={Radio}
-							title="En vivo ahora"
-							subtitle={
-								liveEnvelope.total > 0
-									? `${liveEnvelope.total} ${liveEnvelope.total === 1 ? "partido" : "partidos"} en juego.`
-									: "Sin partidos en juego en este momento."
-							}
-							action={
-								<Link
-									to="/matches"
-									className="inline-flex items-center gap-1 text-sm font-semibold text-primary no-underline hover:underline"
-								>
-									Ver fixture
-									<ArrowRight {...DECORATIVE} className="size-4" />
-								</Link>
-							}
-						/>
-						{liveMatches.length > 0 ? (
-							<AnimatedList
-								items={liveMatches.map((m) => ({
-									id: m.id,
-									icon: (
-										<span className="mt-1.5 h-2 w-2 rounded-full bg-primary" />
-									),
-									title: `${m.homeTeam?.name ?? "Por definir"} vs ${
-										m.awayTeam?.name ?? "Por definir"
-									}`,
-									description: MATCH_STATUS_LABELS[m.status] ?? m.status,
-									meta: (
-										<span className="inline-flex items-baseline gap-1 font-black text-foreground tabular-nums">
-											<CountUp to={m.homeScore} duration={1.2} />
-											<span className="text-xs text-muted-foreground">:</span>
-											<CountUp to={m.awayScore} duration={1.2} />
-										</span>
-									),
-								}))}
-								onItemSelect={(item) => {
-									if (typeof item === "object" && item && "id" in item) {
-										void navigate({
-											to: "/matches/$matchId",
-											params: { matchId: String(item.id) },
-										});
-									}
-								}}
-								width="100%"
-								maxHeight={400}
-								animation="pop"
-								stagger={0.06}
-							/>
-						) : (
-							<EmptyState
-								icon={Swords}
-								title="Sin partidos en vivo ahora"
-								description="Cuando un partido empiece, su marcador aparece aquí en directo."
-							/>
-						)}
-					</section>
-				</AnimatedContent>
-
-				<AnimatedContent distance={24} duration={0.8} once>
-					<section>
-						<SectionHeader
-							icon={Clock}
-							title="Resultados recientes"
-							subtitle="Los últimos partidos finalizados."
-						/>
-						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-							{recentMatches.map((m) => (
-								<Link
-									key={m.id}
-									to="/matches/$matchId"
-									params={{ matchId: m.id }}
-									className="block no-underline"
-								>
-									<MatchCard
-										homeTeam={
-											m.homeTeam ?? { id: `${m.id}-home`, name: "Por definir" }
-										}
-										awayTeam={
-											m.awayTeam ?? { id: `${m.id}-away`, name: "Por definir" }
-										}
-										homeScore={m.homeScore}
-										awayScore={m.awayScore}
-										status={m.status}
-										scheduledAt={m.scheduledAt}
-										venueName={m.venue?.name}
+				<section id="faq" className="scroll-mt-24">
+					<SectionHeader
+						icon={Info}
+						title="Preguntas frecuentes"
+						subtitle="Lo que suele preguntar un organizador antes de empezar."
+					/>
+					<div className="grid gap-2 md:grid-cols-2">
+						{FAQ_ITEMS.map((item) => (
+							<details
+								key={item.question}
+								className="group rounded-xl border border-border bg-card p-4"
+							>
+								<summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-foreground">
+									{item.question}
+									<ChevronDown
+										{...DECORATIVE}
+										className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
 									/>
-								</Link>
-							))}
-						</div>
-						{recentMatches.length === 0 && (
-							<EmptyState
-								icon={Medal}
-								title="Aún no hay resultados"
-								description="Cuando los partidos se jueguen, sus marcadores se listan aquí."
-							/>
-						)}
-					</section>
-				</AnimatedContent>
+								</summary>
+								<p className="mt-2 text-sm text-muted-foreground">
+									{item.answer}
+								</p>
+							</details>
+						))}
+					</div>
+				</section>
 
-				<section className="rounded-[2rem] border border-border bg-card/60 px-6 py-8 text-center sm:px-10">
-					<UserCta />
+				<section className="rounded-[2rem] border border-border bg-card/60 px-6 py-10 text-center sm:px-10">
+					<p className="island-kicker">Tu próximo torneo</p>
+					<h2 className="display-title mx-auto mt-2 max-w-2xl text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+						Creá la competencia y dejá que el fixture se arme solo.
+					</h2>
+					<p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
+						Inscribí equipos con un link, armá grupos y llaves, y seguí el
+						marcador en vivo desde el primer partido.
+					</p>
+					<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+						<Link
+							to="/auth/register"
+							className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
+						>
+							Empezar gratis
+							<ArrowRight {...DECORATIVE} className="size-4" />
+						</Link>
+						<Link
+							to="/matches"
+							className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-accent"
+						>
+							<Swords {...DECORATIVE} className="size-4" />
+							Ver partidos
+						</Link>
+					</div>
 				</section>
 			</div>
 		</main>
 	);
 }
 
-function HeroPanel({
-	liveMatches,
-	liveTotal,
-	recentTotal,
-	tournamentTotal,
-}: {
-	liveMatches: MatchWithTeams[];
-	liveTotal: number;
-	recentTotal: number;
-	tournamentTotal: number;
-}) {
+function PricingCard({ plan }: { plan: PricingPlan }) {
 	return (
-		<aside className="relative overflow-hidden rounded-[1.75rem] border border-border/80 bg-card/75 p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-6">
-			<div className="flex items-center justify-between gap-3">
-				<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-					Marcador en vivo
-				</p>
-				<span className="inline-flex items-center gap-1.5 rounded-full bg-primary/12 px-2.5 py-1 text-[11px] font-semibold text-primary">
-					<span className="relative flex size-1.5">
-						<span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-						<span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+		<div
+			className={cn(
+				"relative flex flex-col rounded-[1.5rem] border bg-card p-6",
+				plan.highlighted
+					? "border-primary/50 shadow-[0_24px_60px_-30px_var(--primary)]"
+					: "border-border",
+			)}
+		>
+			{plan.badge && (
+				<Badge className="absolute -top-3 left-6">{plan.badge}</Badge>
+			)}
+			<h3 className="text-base font-bold text-foreground">{plan.name}</h3>
+			<p className="mt-2 text-3xl font-black tracking-tight text-foreground">
+				{plan.price}
+				{plan.period && (
+					<span className="text-sm font-medium text-muted-foreground">
+						{plan.period}
 					</span>
-					{liveTotal} en juego
-				</span>
-			</div>
-
-			<div className="mt-4 space-y-2">
-				{liveMatches.length > 0 ? (
-					liveMatches.slice(0, 3).map((m) => (
-						<Link
-							key={m.id}
-							to="/matches/$matchId"
-							params={{ matchId: m.id }}
-							className="flex items-center justify-between gap-3 rounded-2xl bg-background/60 px-3.5 py-3 no-underline transition-colors hover:bg-accent"
-						>
-							<span className="min-w-0 text-sm font-medium text-foreground">
-								<span className="block truncate">
-									{m.homeTeam?.name ?? "Por definir"}
-								</span>
-								<span className="block truncate text-muted-foreground">
-									{m.awayTeam?.name ?? "Por definir"}
-								</span>
-							</span>
-							<span className="shrink-0 text-lg font-black text-foreground tabular-nums">
-								{m.homeScore} : {m.awayScore}
-							</span>
-						</Link>
-					))
-				) : (
-					<p className="m-0 rounded-2xl bg-background/60 px-4 py-6 text-center text-sm text-muted-foreground">
-						No hay partidos en juego ahora mismo.
-					</p>
 				)}
-			</div>
-
-			<div className="mt-5 grid grid-cols-2 gap-3 border-t border-border/70 pt-4">
-				<Stat value={tournamentTotal} label="torneos" />
-				<Stat value={recentTotal} label="partidos jugados" />
-			</div>
-		</aside>
-	);
-}
-
-function Stat({ value, label }: { value: number; label: string }) {
-	return (
-		<div>
-			<p className="m-0 text-2xl font-black tracking-tight text-foreground tabular-nums">
-				<CountUp to={value} duration={1} />
 			</p>
-			<p className="m-0 text-xs font-medium text-muted-foreground">{label}</p>
+			<p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>
+			<ul className="m-0 mt-4 flex-1 list-none space-y-2 p-0">
+				{plan.features.map((feature) => (
+					<li
+						key={feature}
+						className="flex items-start gap-2 text-sm text-foreground"
+					>
+						<Check
+							{...DECORATIVE}
+							className="mt-0.5 size-4 shrink-0 text-primary"
+						/>
+						{feature}
+					</li>
+				))}
+			</ul>
+			<Link
+				to="/auth/register"
+				className={cn(
+					"mt-5 inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold no-underline transition-colors",
+					plan.highlighted
+						? "bg-primary text-primary-foreground hover:bg-primary/90"
+						: "border border-border bg-background text-foreground hover:bg-accent",
+				)}
+			>
+				{plan.cta}
+			</Link>
 		</div>
-	);
-}
-
-function UserCta() {
-	return (
-		<>
-			<p className="m-0 text-sm font-semibold tracking-wider text-muted-foreground uppercase">
-				Organizás un torneo
-			</p>
-			<p className="mx-auto mt-2 max-w-xl text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-				Creá la competencia, cargá el fixture y dejanos el marcador en vivo.
-			</p>
-			<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-				<Link
-					to="/auth/register"
-					className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
-				>
-					Crear cuenta
-					<ArrowRight {...DECORATIVE} className="size-4" />
-				</Link>
-				<Link
-					to="/about"
-					className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-accent"
-				>
-					<Users {...DECORATIVE} className="size-4" />
-					Cómo funciona
-				</Link>
-			</div>
-		</>
 	);
 }
