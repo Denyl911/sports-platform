@@ -1,11 +1,7 @@
 import { cn } from "@sports/ui";
+import type { StageType } from "../lib/stage-types";
 
-export type StageType =
-	| "round_robin"
-	| "single_elimination"
-	| "double_elimination"
-	| "swiss"
-	| "manual";
+export type { StageType };
 
 const OPTIONS: Array<{
 	value: StageType;

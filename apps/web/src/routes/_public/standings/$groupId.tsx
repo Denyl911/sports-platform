@@ -12,9 +12,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
-import { StageTypeLabels } from "../../../components/SortableStageList";
 import { api, getStoredAccessToken } from "../../../lib/api";
 import { normalizeFilterText } from "../../../lib/public-list";
+import { StageTypeLabels } from "../../../lib/stage-types";
 
 export interface StandingsSearch {
 	// Contexto de la cadena: llega por search desde la página padre

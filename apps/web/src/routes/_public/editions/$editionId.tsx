@@ -11,15 +11,22 @@ import {
 	EmptyState,
 	Layers,
 	LogoLoop,
+	type MatchStatus,
+	Skeleton,
 	TournamentHeader,
 	Users,
 } from "@sports/ui";
 import type { QueryClient } from "@tanstack/react-query";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ActivePhaseCard } from "../../../components/ActivePhaseCard";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
-import { StageTypeLabels } from "../../../components/SortableStageList";
+import { CollapsibleSection } from "../../../components/CollapsibleSection";
+import { CompetitionNav } from "../../../components/CompetitionNav";
+import { LiveMatchCard } from "../../../components/LiveMatchCard";
+import { pickActiveStage } from "../../../lib/active-phase";
 import { api } from "../../../lib/api";
+import { StageTypeLabels } from "../../../lib/stage-types";
 
 // Planteles de la edición completa (todos los equipos con plantel). La clave
 // cuelga del dominio rosters para que la invalidación jerárquica la alcance.
@@ -40,6 +47,18 @@ interface StageRow {
 	name: string;
 	stageType: keyof typeof StageTypeLabels;
 	sequenceOrder: number;
+}
+
+interface EditionMatch {
+	id: string;
+	stageId: string;
+	status: MatchStatus;
+	homeTeam?: { id: string; name: string } | null;
+	awayTeam?: { id: string; name: string } | null;
+	homeScore?: number | null;
+	awayScore?: number | null;
+	scheduledAt?: string | null;
+	venue?: { name: string } | null;
 }
 
 export const Route = createFileRoute("/_public/editions/$editionId")({
@@ -65,12 +84,15 @@ export const Route = createFileRoute("/_public/editions/$editionId")({
 			}),
 			qc.query({
 				staleTime: "static",
-				queryKey: editionRostersKey(params.editionId),
+				queryKey: queryKeys.matches.list({
+					editionId: params.editionId,
+					limit: 30,
+				}),
 				queryFn: () =>
 					unwrap(
-						api.tournaments
-							.editions({ editionId: params.editionId })
-							.rosters.get(),
+						api.matches.get({
+							query: { editionId: params.editionId, limit: 30 },
+						}),
 					),
 			}),
 			// El encabezado público nombra el torneo y su deporte: la edición
@@ -121,6 +143,33 @@ function EditionDetailPage() {
 	const stagesEnvelope = stagesData as { items: StageRow[]; total: number };
 	const stages = stagesEnvelope.items;
 
+	const { data: matchesData } = useSuspenseQuery({
+		queryKey: queryKeys.matches.list({ editionId, limit: 30 }),
+		queryFn: () => unwrap(api.matches.get({ query: { editionId, limit: 30 } })),
+	});
+	const editionMatches =
+		(matchesData as { items: EditionMatch[] } | undefined)?.items ?? [];
+	const activeStage = pickActiveStage(stages, editionMatches);
+	const orderedStages = [...stages].sort((a, b) => {
+		if (a.id === activeStage?.id) return -1;
+		if (b.id === activeStage?.id) return 1;
+		return a.sequenceOrder - b.sequenceOrder;
+	});
+	const liveMatches = editionMatches.filter(
+		(match) => match.status === "in_progress",
+	);
+	const nextMatch =
+		liveMatches[0] ??
+		editionMatches
+			.filter((match) => match.status === "scheduled")
+			.sort(
+				(a, b) =>
+					new Date(a.scheduledAt ?? 0).getTime() -
+					new Date(b.scheduledAt ?? 0).getTime(),
+			)[0] ??
+		null;
+	const stageNameById = new Map(stages.map((stage) => [stage.id, stage.name]));
+
 	const { data: tournamentData } = useSuspenseQuery({
 		queryKey: queryKeys.tournaments.detail(edition.tournamentId),
 		queryFn: () =>
@@ -130,6 +179,7 @@ function EditionDetailPage() {
 		id: string;
 		name: string;
 		sportId: string;
+		slug: string;
 	};
 	const { data: sportsData } = useSuspenseQuery({
 		queryKey: queryKeys.sports.list(),
@@ -172,32 +222,101 @@ function EditionDetailPage() {
 				}}
 			/>
 			<h1 className="demo-title">{edition.name}</h1>
+			<CompetitionNav
+				tournament={{ id: tournament.id, slug: tournament.slug }}
+				edition={{ id: edition.id }}
+				stage={activeStage ? { id: activeStage.id } : null}
+				active="edition"
+			/>
+
+			{liveMatches.length > 0 && (
+				<section>
+					<h2 className="demo-section-title mb-2">En vivo</h2>
+					<div className="grid gap-3 sm:grid-cols-2">
+						{liveMatches.slice(0, 4).map((match) => (
+							<LiveMatchCard
+								key={match.id}
+								match={{
+									...match,
+									roundLabel: stageNameById.get(match.stageId),
+								}}
+							/>
+						))}
+					</div>
+				</section>
+			)}
+
+			<ActivePhaseCard
+				tournamentId={edition.tournamentId}
+				edition={{ id: edition.id, name: edition.name }}
+				stage={
+					activeStage
+						? {
+								id: activeStage.id,
+								name: activeStage.name,
+								stageType: activeStage.stageType,
+							}
+						: null
+				}
+				nextMatch={nextMatch}
+			/>
 
 			<div>
 				<h2 className="demo-section-title mb-3">Etapas</h2>
 				<div className="grid gap-3 sm:grid-cols-2">
-					{stages.map((s) => (
-						<Link
+					{orderedStages.map((s) => (
+						<Card
 							key={s.id}
-							to="/stages/$stageId"
-							params={{ stageId: s.id }}
-							search={chainSearch}
-							className="no-underline"
+							className={
+								s.id === activeStage?.id
+									? "border-primary/40 p-4"
+									: "p-4 hover:border-primary"
+							}
 						>
-							<Card className="p-4 hover:border-primary">
-								<CardHeader className="p-0">
-									<CardTitle className="text-base">{s.name}</CardTitle>
-								</CardHeader>
-								<CardContent className="p-0">
-									<div className="flex gap-2 mt-2">
-										<Badge variant="outline">
-											{StageTypeLabels[s.stageType]}
-										</Badge>
-										<Badge variant="secondary">Etapa {s.sequenceOrder}</Badge>
-									</div>
-								</CardContent>
-							</Card>
-						</Link>
+							<CardHeader className="flex flex-row items-center justify-between gap-2 p-0">
+								<CardTitle className="text-base">
+									<Link
+										to="/stages/$stageId"
+										params={{ stageId: s.id }}
+										search={chainSearch}
+										className="no-underline hover:underline"
+									>
+										{s.name}
+									</Link>
+								</CardTitle>
+								{s.id === activeStage?.id && (
+									<Badge variant="success">Actual</Badge>
+								)}
+							</CardHeader>
+							<CardContent className="p-0">
+								<div className="mt-2 flex flex-wrap gap-2">
+									<Badge variant="outline">
+										{StageTypeLabels[s.stageType]}
+									</Badge>
+									<Badge variant="secondary">Etapa {s.sequenceOrder}</Badge>
+								</div>
+								<div className="mt-3 flex flex-wrap gap-3 text-sm">
+									<Link
+										to="/stages/$stageId"
+										params={{ stageId: s.id }}
+										search={chainSearch}
+										hash="posiciones"
+										className="font-semibold text-muted-foreground no-underline hover:text-foreground"
+									>
+										Posiciones
+									</Link>
+									<Link
+										to="/stages/$stageId"
+										params={{ stageId: s.id }}
+										search={chainSearch}
+										hash="fixture"
+										className="font-semibold text-muted-foreground no-underline hover:text-foreground"
+									>
+										Fixture
+									</Link>
+								</div>
+							</CardContent>
+						</Card>
 					))}
 				</div>
 				{stages.length === 0 && (
@@ -209,11 +328,20 @@ function EditionDetailPage() {
 				)}
 			</div>
 
-			<RosterSection
-				editionId={editionId}
-				tournamentId={edition.tournamentId}
-				stages={stages}
-			/>
+			<CollapsibleSection
+				title="Plantel"
+				description="Jugadores por equipo en esta edición."
+			>
+				{(open) =>
+					open ? (
+						<RosterSection
+							editionId={editionId}
+							tournamentId={edition.tournamentId}
+							stages={stages}
+						/>
+					) : null
+				}
+			</CollapsibleSection>
 		</div>
 	);
 }
@@ -238,11 +366,12 @@ function RosterSection({
 	tournamentId: string;
 	stages: Array<{ id: string; name: string }>;
 }) {
-	const { data } = useSuspenseQuery({
+	const { data, isPending } = useQuery({
 		queryKey: editionRostersKey(editionId),
 		queryFn: () =>
 			unwrap(api.tournaments.editions({ editionId }).rosters.get()),
 	});
+	if (isPending) return <Skeleton className="h-24 rounded-xl" />;
 	const rostersEnvelope = data as {
 		items: EditionRosterItem[];
 		total: number;
@@ -263,8 +392,7 @@ function RosterSection({
 	const firstStage = stages[0];
 
 	return (
-		<div>
-			<h2 className="demo-section-title mb-2">Plantel</h2>
+		<div className="space-y-4">
 			{byTeam.size > 0 && (
 				<div className="mb-4">
 					<LogoLoop

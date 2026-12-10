@@ -211,10 +211,14 @@ export default function Header() {
 					<MoreMenu pathname={pathname} />
 					{favorite && (
 						<NavPill
-							to="/matches"
-							search={{ tournamentId: favorite.id }}
+							to={favorite.slug ? `/t/${favorite.slug}` : "/matches"}
+							search={favorite.slug ? undefined : { tournamentId: favorite.id }}
 							label="Mi torneo"
-							active={isActive(pathname, hash, "/matches")}
+							active={isActive(
+								pathname,
+								hash,
+								favorite.slug ? `/t/${favorite.slug}` : "/matches",
+							)}
 						/>
 					)}
 				</div>
@@ -349,7 +353,8 @@ export default function Header() {
 					/>
 					{favorite && (
 						<SheetLink
-							to="/matches"
+							to={favorite.slug ? `/t/${favorite.slug}` : "/matches"}
+							search={favorite.slug ? undefined : { tournamentId: favorite.id }}
 							label={`Mi torneo · ${favorite.name}`}
 							icon={Heart}
 							onNavigate={() => setMenuOpen(false)}

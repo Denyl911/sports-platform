@@ -24,25 +24,14 @@ import {
 } from "@sports/ui";
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
+import { type StageType, StageTypeLabels } from "../lib/stage-types";
+
+export type { StageType };
+export { StageTypeLabels };
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-type StageType =
-	| "round_robin"
-	| "single_elimination"
-	| "double_elimination"
-	| "swiss"
-	| "manual";
-
-export const StageTypeLabels: Record<StageType, string> = {
-	round_robin: "Liguilla",
-	single_elimination: "Eliminación directa",
-	double_elimination: "Doble eliminación",
-	swiss: "Suizo",
-	manual: "Manual",
-};
 
 export interface SortableStage {
 	id: string;

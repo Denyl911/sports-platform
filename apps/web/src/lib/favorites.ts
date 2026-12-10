@@ -10,7 +10,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export type FavoriteTournament = { id: string; name: string };
+export type FavoriteTournament = { id: string; name: string; slug?: string };
 
 const STORAGE_KEY = "sports-platform:favorite-tournament";
 const CHANGE_EVENT = "sports-platform:favorite-changed";
@@ -20,14 +20,25 @@ function readStorage(): FavoriteTournament | null {
 	try {
 		const raw = window.localStorage.getItem(STORAGE_KEY);
 		if (!raw) return null;
-		const parsed = JSON.parse(raw) as { id?: unknown; name?: unknown };
+		const parsed = JSON.parse(raw) as {
+			id?: unknown;
+			name?: unknown;
+			slug?: unknown;
+		};
 		if (
 			typeof parsed.id === "string" &&
 			typeof parsed.name === "string" &&
 			parsed.id &&
 			parsed.name
 		) {
-			return { id: parsed.id, name: parsed.name };
+			return {
+				id: parsed.id,
+				name: parsed.name,
+				// Los favoritos viejos no tienen slug: el header cae a /matches.
+				...(typeof parsed.slug === "string" && parsed.slug
+					? { slug: parsed.slug }
+					: {}),
+			};
 		}
 		return null;
 	} catch {

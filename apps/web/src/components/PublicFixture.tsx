@@ -99,6 +99,13 @@ export function PublicFixture({
 	);
 	const matchdays = groupByMatchday(filtered);
 	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	const currentRound =
+		matchdays.find((matchday) =>
+			matchday.items.some((item) => item.status === "in_progress"),
+		)?.roundNumber ??
+		matchdays.find((matchday) =>
+			matchday.items.some((item) => item.status === "scheduled"),
+		)?.roundNumber;
 
 	const clearFilters = () =>
 		onFiltersChange?.({
@@ -224,15 +231,41 @@ export function PublicFixture({
 								{filtered.length} de {items.length} partidos
 							</Badge>
 						)}
+						{currentRound != null && (
+							<Button
+								variant="outline"
+								size="sm"
+								className="gap-1.5"
+								onClick={() =>
+									document
+										.getElementById(`matchday-${currentRound}`)
+										?.scrollIntoView({ behavior: "smooth", block: "start" })
+								}
+							>
+								<CalendarClock {...DECORATIVE} className="size-3.5" />
+								Ir a la {roundLabel.toLowerCase()} {currentRound}
+							</Button>
+						)}
 					</div>
 				</div>
 			)}
 			{matchdays.map((matchday) => (
-				<section key={matchday.roundNumber} className="space-y-3">
+				<section
+					key={matchday.roundNumber}
+					id={`matchday-${matchday.roundNumber}`}
+					className="scroll-mt-24 space-y-3"
+				>
 					<div className="flex flex-wrap items-center gap-2">
 						<h3 className="text-sm font-bold">
 							{roundLabel} {matchday.roundNumber}
 						</h3>
+						{matchday.roundNumber === currentRound && (
+							<Badge variant="success">
+								{matchday.items.some((item) => item.status === "in_progress")
+									? "En juego"
+									: "Próxima"}
+							</Badge>
+						)}
 						<span
 							className="text-xs text-muted-foreground"
 							suppressHydrationWarning

@@ -16,14 +16,17 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AdminBreadcrumbs } from "../../../components/AdminBreadcrumbs";
 import { BracketSections } from "../../../components/BracketSections";
+import { CollapsibleSection } from "../../../components/CollapsibleSection";
+import { CompetitionNav } from "../../../components/CompetitionNav";
+import { LiveMatchCard } from "../../../components/LiveMatchCard";
 import {
 	type FixtureFilters,
 	PublicFixture,
 } from "../../../components/PublicFixture";
-import { StageTypeLabels } from "../../../components/SortableStageList";
 import { StandingsBoard } from "../../../components/StandingsBoard";
 import { api } from "../../../lib/api";
 import { normalizeFilterText } from "../../../lib/public-list";
+import { StageTypeLabels } from "../../../lib/stage-types";
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -242,7 +245,7 @@ function StageDetailPage() {
 		staleTime: "static",
 	});
 	const tournament = tournamentData as
-		| { id: string; name: string; sportId: string }
+		| { id: string; name: string; sportId: string; slug: string }
 		| undefined;
 	const { data: stagesData } = useQuery({
 		queryKey: queryKeys.stages.listByEdition(editionId ?? ""),
@@ -255,6 +258,11 @@ function StageDetailPage() {
 	});
 	const stagesEnvelope = stagesData as { items: StageRow[] } | undefined;
 	const stage = stagesEnvelope?.items.find((s) => s.id === stageId);
+	const knockout =
+		hasBracket ||
+		stage?.stageType === "single_elimination" ||
+		stage?.stageType === "double_elimination";
+	const liveMatches = matches.filter((match) => match.status === "in_progress");
 	const { data: sportsData } = useQuery({
 		queryKey: queryKeys.sports.list(),
 		queryFn: () => unwrap(api.sports.get({ query: {} })),
@@ -330,34 +338,83 @@ function StageDetailPage() {
 					}
 				/>
 			)}
-			<h1 className="demo-title">{stage?.name ?? "Etapa"}</h1>
-			<div>
-				<h2 className="demo-section-title mb-2">Grupos</h2>
-				<div className="flex flex-wrap gap-2">
-					{groups.map((g) => (
-						<Link
-							key={g.id}
-							to="/standings/$groupId"
-							params={{ groupId: g.id }}
-							search={{ stageId, editionId, tournamentId }}
-							className="no-underline"
-						>
-							<Badge variant="secondary" className="gap-1.5 px-3 py-1">
-								<Table2 {...DECORATIVE} className="size-3.5" />
-								{g.name}
-							</Badge>
-						</Link>
-					))}
-					{groups.length === 0 && (
-						<span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-							<Table2 {...DECORATIVE} className="size-4" />
-							Sin grupos
-						</span>
-					)}
-				</div>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<h1 className="demo-title">{stage?.name ?? "Etapa"}</h1>
+				<Badge variant="outline">
+					{stage ? StageTypeLabels[stage.stageType] : "Etapa"}
+				</Badge>
 			</div>
-			<div>
-				<h2 className="demo-section-title mb-2">Inscriptos</h2>
+			{tournament && (
+				<CompetitionNav
+					tournament={{ id: tournament.id, slug: tournament.slug }}
+					edition={edition ? { id: edition.id } : null}
+					stage={{ id: stageId }}
+					hasBracket={hasBracket}
+					active="stage"
+				/>
+			)}
+
+			{liveMatches.length > 0 && (
+				<section>
+					<h2 className="demo-section-title mb-2">En vivo</h2>
+					<div className="grid gap-3 sm:grid-cols-2">
+						{liveMatches.map((match) => (
+							<LiveMatchCard key={match.id} match={match} />
+						))}
+					</div>
+				</section>
+			)}
+
+			{knockout && (
+				<section id="llave" className="scroll-mt-24">
+					<h2 className="demo-section-title mb-2">Llave</h2>
+					<BracketSections items={matches} />
+				</section>
+			)}
+
+			<section id="posiciones" className="scroll-mt-24">
+				<h2 className="demo-section-title mb-2">Tabla de posiciones</h2>
+				<StandingsBoard
+					items={qualifiers}
+					showQualified
+					renderTeamName={(team) => (
+						<Link
+							to="/teams/$teamId"
+							params={{ teamId: team.id }}
+							search={{ editionId, tournamentId }}
+							className="font-semibold no-underline hover:underline"
+						>
+							{team.name}
+						</Link>
+					)}
+					onOpenGroup={(groupId) => {
+						void navigate({
+							to: "/standings/$groupId",
+							params: { groupId },
+							search: { stageId, editionId, tournamentId },
+						});
+					}}
+				/>
+			</section>
+
+			<section id="fixture" className="scroll-mt-24">
+				<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+					<h2 className="demo-section-title">Fixture</h2>
+					<Badge variant="secondary">{matches.length} partidos</Badge>
+				</div>
+				<PublicFixture
+					items={matches}
+					groups={groups}
+					roundLabel={hasBracket ? "Ronda" : "Jornada"}
+					filters={fixtureFilters}
+					onFiltersChange={setFixtureFilter}
+				/>
+			</section>
+
+			<CollapsibleSection
+				title="Equipos inscriptos"
+				description={`${registrations.length} equipos en la etapa.`}
+			>
 				<div className="flex flex-col gap-1">
 					{registrations.map(({ registration, team }) => (
 						<div
@@ -368,7 +425,7 @@ function StageDetailPage() {
 								to="/teams/$teamId"
 								params={{ teamId: team.id }}
 								search={{ editionId, tournamentId }}
-								className="flex items-center gap-1.5 no-underline font-semibold"
+								className="flex items-center gap-1.5 font-semibold no-underline"
 							>
 								<Users
 									{...DECORATIVE}
@@ -387,58 +444,12 @@ function StageDetailPage() {
 						</div>
 					))}
 					{registrations.length === 0 && (
-						<div className="demo-card flex items-center justify-center gap-2 text-center text-sm">
-							<Users {...DECORATIVE} className="size-4 text-muted-foreground" />
+						<p className="m-0 text-sm text-muted-foreground">
 							Sin inscripciones.
-						</div>
+						</p>
 					)}
 				</div>
-			</div>
-			{!hasBracket && qualifiers.length > 0 && (
-				<div>
-					<h2 className="demo-section-title mb-2">Tabla de posiciones</h2>
-					<StandingsBoard
-						items={qualifiers}
-						showQualified
-						renderTeamName={(team) => (
-							<Link
-								to="/teams/$teamId"
-								params={{ teamId: team.id }}
-								search={{ editionId, tournamentId }}
-								className="font-semibold no-underline hover:underline"
-							>
-								{team.name}
-							</Link>
-						)}
-						onOpenGroup={(groupId) => {
-							void navigate({
-								to: "/standings/$groupId",
-								params: { groupId },
-								search: { stageId, editionId, tournamentId },
-							});
-						}}
-					/>
-				</div>
-			)}
-			<div>
-				<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-					<h2 className="demo-section-title">Fixture</h2>
-					<Badge variant="secondary">{matches.length} partidos</Badge>
-				</div>
-				<PublicFixture
-					items={matches}
-					groups={groups}
-					roundLabel={hasBracket ? "Ronda" : "Jornada"}
-					filters={fixtureFilters}
-					onFiltersChange={setFixtureFilter}
-				/>
-			</div>
-			{hasBracket && (
-				<div>
-					<h2 className="demo-section-title mb-2">Llave</h2>
-					<BracketSections items={matches} />
-				</div>
-			)}
+			</CollapsibleSection>
 		</div>
 	);
 }
