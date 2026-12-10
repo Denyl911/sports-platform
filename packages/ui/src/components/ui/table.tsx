@@ -3,9 +3,11 @@ import { cn } from "../../lib/utils";
 
 export const Table = React.forwardRef<
 	HTMLTableElement,
-	React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-	<div className="demo-table-shell w-full overflow-auto">
+	React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string }
+>(({ className, containerClassName, ...props }, ref) => (
+	<div
+		className={cn("demo-table-shell w-full overflow-auto", containerClassName)}
+	>
 		<table
 			ref={ref}
 			className={cn("demo-table w-full caption-bottom text-sm", className)}

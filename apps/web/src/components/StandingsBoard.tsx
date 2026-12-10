@@ -118,7 +118,7 @@ export function StandingsBoard({
 						)}
 					</div>
 					<div className="overflow-x-auto">
-						<Table>
+						<Table containerClassName="rounded-none border-0 bg-transparent">
 							<TableHeader>
 								<TableRow>
 									<TableHead className="w-10">#</TableHead>

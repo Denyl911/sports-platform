@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## Unreleased
 
+- **Los selectores del sidebar vuelven a listar todo y la tabla entra limpia en su grupo.** El combobox del admin limpia la búsqueda al abrirse: antes, reabrir con una selección dejaba en la lista solo esa opción. La tabla de posiciones usa el contenedor del grupo sin un segundo borde redondeado.
 - **La tabla de posiciones se ve en la etapa, por grupo y general.** Un mismo tablero (en el admin como tab «Posiciones» y en la etapa pública) muestra la tabla de cada grupo o la general, con PJ, G, E, P, GF, GC, DG y puntos, la marca de clasificado y el acceso a la tabla detallada del grupo. Sale de la previa de clasificados: una lectura de dos round trips, no una consulta por grupo. Los grupos se presentan como opcionales.
 - **El fixture se programa solo.** El diálogo de generación pide una sola hora de inicio: los partidos del día se encadenan cada `duración` minutos y se reparten automáticamente entre todas las canchas de la sede elegida. Desaparecen la lista manual de horas y la selección de canchas.
 - **El admin llega a cualquier sección de la etapa en un click.** La barra lateral recupera los accesos directos a Inscripciones, Grupos, Posiciones, Avance y Fixture de la etapa activa, y cada etapa de la edición enlaza Inscripciones y Fixture. Inscribir al segundo equipo ya no salta a Grupos: la sección queda donde está y un toast ofrece ir. El mapa de ubicación de una sede gana altura para elegir la dirección cómodamente.

@@ -1,4 +1,5 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
+import * as React from "react";
 import { cn } from "../../lib/utils";
 import { Check, ChevronDown, DECORATIVE, LoaderCircle, X } from "./icon";
 
@@ -50,6 +51,15 @@ export function SearchableSelect({
 }) {
 	const byValue = new Map(options.map((option) => [option.value, option]));
 	const resolvedValue = value === "" && !allowEmptyValue ? null : value;
+	const selectedLabel = byValue.get(value)?.label ?? "";
+	const [open, setOpen] = React.useState(false);
+	// El input es la query del combobox: al abrir se limpia para ver todas las
+	// opciones y al cerrar vuelve a la etiqueta elegida. Sin esto, reabrir con
+	// una selección filtraba la lista a esa única opción.
+	const [inputValue, setInputValue] = React.useState(selectedLabel);
+	React.useEffect(() => {
+		if (!open) setInputValue(selectedLabel);
+	}, [selectedLabel, open]);
 
 	return (
 		<BaseCombobox.Root
@@ -57,6 +67,13 @@ export function SearchableSelect({
 			value={resolvedValue}
 			onValueChange={(next) => onChange(typeof next === "string" ? next : "")}
 			itemToStringLabel={(item) => byValue.get(item)?.label ?? item}
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				setInputValue(next ? "" : selectedLabel);
+			}}
+			inputValue={inputValue}
+			onInputValueChange={setInputValue}
 			disabled={disabled}
 			required={required}
 		>
