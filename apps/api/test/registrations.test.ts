@@ -170,13 +170,22 @@ describe("registrations - POST (organizador, duplicados, grupo)", () => {
 		expect(ok.status).toBe(200);
 
 		const superAdmin = await seedUser({ role: "super_admin" });
-		const team2 = await seedTeam();
+		const team2 = await seedTeam(undefined, ctx.tournamentId);
 		const adminOk = await api
 			.stages({ stageId: ctx.stageId })
 			.registrations.post({ teamId: team2.id } as never, {
 				headers: await authHeaders(superAdmin),
 			});
 		expect(adminOk.status).toBe(200);
+
+		// Ni el admin global inscribe un equipo de otro torneo en la etapa.
+		const foreignTeam = await seedTeam();
+		const crossTeam = await api
+			.stages({ stageId: ctx.stageId })
+			.registrations.post({ teamId: foreignTeam.id } as never, {
+				headers: await authHeaders(superAdmin),
+			});
+		expect(crossTeam.status).toBe(400);
 	});
 
 	it("409 duplicado stage+team", async () => {

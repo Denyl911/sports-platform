@@ -118,6 +118,15 @@ describe("auth", () => {
 		expect(status).toBe(403);
 	});
 
+	it("el login repetido se corta con 429", async () => {
+		for (let i = 0; i < 10; i++) {
+			const res = await login("nadie@test.local", "mala");
+			expect(res.status).toBe(401);
+		}
+		const limited = await login("nadie@test.local", "mala");
+		expect(limited.status).toBe(429);
+	});
+
 	it("change-password E2E: cambio y re-login con la nueva clave", async () => {
 		const user = await seedUser({
 			email: "chpass@test.local",
@@ -131,6 +140,16 @@ describe("auth", () => {
 			{ headers: { authorization: `Bearer ${session.data.accessToken}` } },
 		);
 		expect(change.status).toBe(200);
+
+		// El cambio sube tokenVersion: el access y el refresh viejos ya no sirven.
+		const oldAccess = await api.auth.me.get({
+			headers: { authorization: `Bearer ${session.data.accessToken}` },
+		});
+		expect(oldAccess.status).toBe(401);
+		const oldRefresh = await api.auth.refresh.post({
+			refreshToken: session.data.refreshToken,
+		});
+		expect(oldRefresh.status).toBe(401);
 
 		// La contraseña vieja ya no sirve
 		expect((await login(user.email, PASSWORD)).status).toBe(401);

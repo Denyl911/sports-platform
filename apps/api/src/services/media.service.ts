@@ -35,13 +35,23 @@ export function mediaPublicUrl(key: string): string {
  * credenciales salen de S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY (o de AWS_*);
  * aquí se aceptan además los nombres cortos del compose para dev.
  */
+const s3AccessKeyId = process.env.S3_ACCESS_KEY_ID ?? process.env.S3_ACCESS_KEY;
+const s3SecretAccessKey =
+	process.env.S3_SECRET_ACCESS_KEY ?? process.env.S3_SECRET_KEY;
+// En producción no hay credenciales de juguete: las del compose solo valen
+// en desarrollo, y un deploy que las herede queda con el bucket conocido.
+if (
+	process.env.NODE_ENV === "production" &&
+	(!s3AccessKeyId || !s3SecretAccessKey)
+) {
+	throw new Error(
+		"S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required in production. Refusing to start with development credentials.",
+	);
+}
+
 const s3 = new S3Client({
-	accessKeyId:
-		process.env.S3_ACCESS_KEY_ID ?? process.env.S3_ACCESS_KEY ?? "minioadmin",
-	secretAccessKey:
-		process.env.S3_SECRET_ACCESS_KEY ??
-		process.env.S3_SECRET_KEY ??
-		"minioadmin",
+	accessKeyId: s3AccessKeyId ?? "minioadmin",
+	secretAccessKey: s3SecretAccessKey ?? "minioadmin",
 	endpoint: S3_ENDPOINT,
 	region: S3_REGION,
 	bucket: S3_BUCKET,
@@ -52,10 +62,16 @@ const s3 = new S3Client({
 // ==========================================
 
 function generateMediaKey(fileName: string, mediaType: string): string {
-	const ext = fileName.split(".").pop() ?? "";
+	// La extensión viene del nombre del archivo: se filtra a alfanuméricos para
+	// que el nombre del cliente no elija el sufijo de la clave (ni rutas).
+	const rawExt = fileName.split(".").pop() ?? "";
+	const ext = rawExt
+		.toLowerCase()
+		.replace(/[^a-z0-9]/g, "")
+		.slice(0, 5);
 	const timestamp = Date.now();
-	const random = Math.random().toString(36).substring(2, 10);
-	return `${mediaType}s/${timestamp}-${random}.${ext}`;
+	const random = crypto.randomUUID();
+	return `${mediaType}s/${timestamp}-${random}${ext ? `.${ext}` : ""}`;
 }
 
 // ==========================================
@@ -67,6 +83,19 @@ export async function createPresignedUploadUrl(
 	userId: string | null,
 	registrationId?: string,
 ) {
+	// El mime declarado debe corresponder al tipo de media que se registra.
+	if (data.mediaType === "image" && !data.mimeType.startsWith("image/")) {
+		throw DomainError.badRequest(
+			"El tipo de archivo no corresponde a una imagen.",
+		);
+	}
+	if (data.mediaType === "video" && !data.mimeType.startsWith("video/")) {
+		throw DomainError.badRequest(
+			"El tipo de archivo no corresponde a un video.",
+		);
+	}
+	// shortcut: tamaño y mime reales del objeto no se verifican tras la subida
+	// (el cliente los declara); verificar con un HEAD a S3 al adjuntar lo cierra.
 	const key = generateMediaKey(data.fileName, data.mediaType);
 	const uploadUrl = s3.presign(key, {
 		method: "PUT",

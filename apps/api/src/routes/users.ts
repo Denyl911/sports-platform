@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 import {
 	addTournamentMemberSchema,
 	selectTournamentMemberSchema,
@@ -19,6 +17,7 @@ import {
 	requireMembershipRole,
 	requireTournamentRole,
 } from "../middlewares/role.guard";
+import { DomainError } from "../services/errors";
 import {
 	addTournamentMember,
 	createUser,
@@ -91,27 +90,37 @@ export const usersRoutes = new Elysia({ prefix: "/users", tags: ["Users"] })
 			tags: ["Users"],
 		},
 	})
-	.post("/", async ({ body }) => createUser(body), {
-		auth: true,
-		body: userCreateSchema,
-		response: {
-			200: userPublicSchema,
-			400: errorMessageSchema,
-			401: errorMessageSchema,
-			403: errorMessageSchema,
-			409: errorMessageSchema,
+	.post(
+		"/",
+		async ({ body, userRole }) => {
+			assertCanGrantRole(body.role, userRole);
+			return createUser(body);
 		},
-		beforeHandle: requireGlobalRole("admin"),
-		detail: {
-			summary: "Crear usuario",
-			description:
-				"Requiere `admin` global. Hashea la contraseña con `Bun.password`. 409 si el email ya existe.",
-			tags: ["Users"],
+		{
+			auth: true,
+			body: userCreateSchema,
+			response: {
+				200: userPublicSchema,
+				400: errorMessageSchema,
+				401: errorMessageSchema,
+				403: errorMessageSchema,
+				409: errorMessageSchema,
+			},
+			beforeHandle: requireGlobalRole("admin"),
+			detail: {
+				summary: "Crear usuario",
+				description:
+					"Requiere `admin` global. Hashea la contraseña con `Bun.password`. 409 si el email ya existe.",
+				tags: ["Users"],
+			},
 		},
-	})
+	)
 	.patch(
 		"/:userId",
-		async ({ params, body }) => updateUser(params.userId, body),
+		async ({ params, body, userRole }) => {
+			assertCanGrantRole(body.role, userRole);
+			return updateUser(params.userId, body);
+		},
 		{
 			auth: true,
 			params: userRefParamsSchema,
@@ -269,3 +278,14 @@ export const membershipItemRoutes = new Elysia({
 			},
 		},
 	);
+
+// El rol global super_admin no se otorga desde una cuenta admin: solo otro
+// super_admin puede crearlo o ascender a alguien. El guard global deja pasar
+// a admin, así que la regla vive en el borde del contrato.
+function assertCanGrantRole(role: string | undefined, userRole: string) {
+	if (role === "super_admin" && userRole !== "super_admin") {
+		throw DomainError.forbidden(
+			"Solo un super_admin puede otorgar el rol super_admin",
+		);
+	}
+}

@@ -13,7 +13,9 @@ import {
 	seedGroup,
 	seedMatch,
 	seedMember,
+	seedPlayer,
 	seedRegistration,
+	seedRoster,
 	seedStage,
 	seedTeam,
 	seedTournament,
@@ -152,6 +154,61 @@ describe("matches - creación", () => {
 			{ headers: await h(ctx.organizer) },
 		);
 		expect(status).toBe(400);
+	});
+
+	it("equipo de otro torneo → 400", async () => {
+		// El beforeEach sembró otro torneo al final: este equipo es suyo.
+		const foreignTeam = await seedTeam();
+		const { status } = await api.matches.post(
+			{
+				tournamentId: ctx.tournamentId,
+				stageId: ctx.stageId,
+				homeTeamId: ctx.homeTeamId,
+				awayTeamId: foreignTeam.id,
+			},
+			{ headers: await h(ctx.organizer) },
+		);
+		expect(status).toBe(400);
+	});
+
+	it("sede de otro torneo → 400", async () => {
+		const foreignVenue = await seedVenue();
+		const { status } = await api.matches.post(
+			{
+				tournamentId: ctx.tournamentId,
+				stageId: ctx.stageId,
+				venueId: foreignVenue.id,
+			},
+			{ headers: await h(ctx.organizer) },
+		);
+		expect(status).toBe(400);
+	});
+
+	it("estado y marcador no se aceptan al crear: el partido nace programado 0-0", async () => {
+		const teamC = await seedTeam(undefined, ctx.tournamentId);
+		await seedRegistration(ctx.stageId, teamC.id);
+		const res = await api.matches.post(
+			{
+				tournamentId: ctx.tournamentId,
+				stageId: ctx.stageId,
+				homeTeamId: ctx.homeTeamId,
+				awayTeamId: teamC.id,
+				status: "finished",
+				homeScore: 3,
+				awayScore: 0,
+			} as never,
+			{ headers: await h(ctx.organizer) },
+		);
+		expect(res.status).toBe(200);
+		if (!res.data) throw new Error("no data");
+		const [row] = await db
+			.select()
+			.from(matches)
+			.where(eq(matches.id, res.data.id))
+			.limit(1);
+		expect(row?.status).toBe("scheduled");
+		expect(row?.homeScore).toBe(0);
+		expect(row?.awayScore).toBe(0);
 	});
 });
 
@@ -303,6 +360,36 @@ describe("matches - eventos y PATCH info", () => {
 			{ headers: await h(ctx.referee) },
 		);
 		expect(status).toBe(400);
+	});
+
+	it("evento con jugador fuera del plantel del equipo → 400; en el plantel → 200", async () => {
+		await startMatch();
+		const outsider = await seedPlayer();
+		const denied = await api.matches({ id: ctx.matchId }).events.post(
+			{
+				teamId: ctx.homeTeamId,
+				playerId: outsider.id,
+				periodNumber: 1,
+				minuteOrSecond: 5,
+				eventType: "goal",
+			},
+			{ headers: await h(ctx.referee) },
+		);
+		expect(denied.status).toBe(400);
+
+		const rostered = await seedPlayer({ tournamentId: ctx.tournamentId });
+		await seedRoster(ctx.editionId, ctx.homeTeamId, rostered.id);
+		const ok = await api.matches({ id: ctx.matchId }).events.post(
+			{
+				teamId: ctx.homeTeamId,
+				playerId: rostered.id,
+				periodNumber: 1,
+				minuteOrSecond: 6,
+				eventType: "goal",
+			},
+			{ headers: await h(ctx.referee) },
+		);
+		expect(ok.status).toBe(200);
 	});
 
 	it("evento con partido no in_progress → 400", async () => {

@@ -7,6 +7,7 @@ import {
 	stageTeamRegistrations,
 	teams,
 	tournamentEditions,
+	tournamentRosters,
 	tournamentStages,
 	tournaments,
 	venues,
@@ -256,7 +257,17 @@ export async function createMatch(data: CreateMatch) {
 		}
 	}
 
-	await assertFieldNumber(data.venueId ?? null, data.fieldNumber ?? null);
+	if (data.venueId) {
+		const venue = await assertVenueInTournament(
+			data.venueId,
+			data.tournamentId,
+		);
+		assertFieldNumberInVenue(venue, data.fieldNumber ?? null);
+	} else if (data.fieldNumber != null) {
+		throw DomainError.badRequest(
+			"Para asignar una cancha, primero elige la sede del partido",
+		);
+	}
 
 	if (!data.homeTeamId || !data.awayTeamId) {
 		// En llaves los equipos pueden definirse después, pero si viene uno debe venir el otro
@@ -266,13 +277,17 @@ export async function createMatch(data: CreateMatch) {
 			);
 		}
 	} else {
-		await assertParticipantTeams(data.homeTeamId, data.awayTeamId);
+		// Inscritos en la etapa: eso también los ata al torneo del partido.
+		await assertTeamsRegisteredInStage(
+			data.stageId,
+			data.homeTeamId,
+			data.awayTeamId,
+		);
 	}
 
-	if (data.winnerTeamId) assertWinnerIsParticipant(data, data.winnerTeamId);
-
-	if (data.status !== "cancelled") {
-		await assertNoMatchConflict({
+	// Un partido nuevo siempre ocupa horario: no hay estado cancelado al crear.
+	const [created] = await withSchedulingLock(async (tx) => {
+		await assertNoMatchConflict(tx, {
 			scheduledAt: data.scheduledAt ? new Date(data.scheduledAt) : null,
 			homeTeamId: data.homeTeamId ?? null,
 			awayTeamId: data.awayTeamId ?? null,
@@ -281,12 +296,8 @@ export async function createMatch(data: CreateMatch) {
 			checkTeams: true,
 			checkCourt: true,
 		});
-	}
-
-	const [created] = await db
-		.insert(matches)
-		.values(toMatchRow(data))
-		.returning();
+		return tx.insert(matches).values(toMatchRow(data)).returning();
+	});
 	return created;
 }
 
@@ -326,7 +337,8 @@ export async function updateMatch(id: string, data: UpdateMatchInfo) {
 		}
 	}
 
-	if (data.venueId) await findVenueById(data.venueId);
+	if (data.venueId)
+		await assertVenueInTournament(data.venueId, match.tournament?.id);
 
 	// Quitar la sede deja el partido sin cancha; cambiarla conserva la cancha
 	// elegida solo si sigue existiendo en la sede nueva.
@@ -367,23 +379,6 @@ export async function updateMatch(id: string, data: UpdateMatchInfo) {
 		finalVenueId !== match.venueId ||
 		finalFieldNumber !== match.fieldNumber;
 
-	if (
-		data.status !== "cancelled" &&
-		match.status !== "cancelled" &&
-		(checkTeams || checkCourt)
-	) {
-		await assertNoMatchConflict({
-			scheduledAt: conflictScheduledAt,
-			homeTeamId: conflictHome,
-			awayTeamId: conflictAway,
-			venueId: finalVenueId,
-			fieldNumber: finalFieldNumber,
-			excludeMatchId: id,
-			checkTeams,
-			checkCourt,
-		});
-	}
-
 	// El ganador que ya no sea participante (post-cambio de equipos) se limpia
 	const winnerInvalid =
 		match.winnerTeamId &&
@@ -392,17 +387,35 @@ export async function updateMatch(id: string, data: UpdateMatchInfo) {
 		match.winnerTeamId !== finalHome &&
 		match.winnerTeamId !== finalAway;
 
-	const [updated] = await db
-		.update(matches)
-		.set({
-			...toMatchRow(data),
-			...(clearingVenue && data.fieldNumber === undefined
-				? { fieldNumber: null }
-				: {}),
-			...(winnerInvalid ? { winnerTeamId: null } : {}),
-		})
-		.where(eq(matches.id, id))
-		.returning();
+	const [updated] = await withSchedulingLock(async (tx) => {
+		if (
+			data.status !== "cancelled" &&
+			match.status !== "cancelled" &&
+			(checkTeams || checkCourt)
+		) {
+			await assertNoMatchConflict(tx, {
+				scheduledAt: conflictScheduledAt,
+				homeTeamId: conflictHome,
+				awayTeamId: conflictAway,
+				venueId: finalVenueId,
+				fieldNumber: finalFieldNumber,
+				excludeMatchId: id,
+				checkTeams,
+				checkCourt,
+			});
+		}
+		return tx
+			.update(matches)
+			.set({
+				...toMatchRow(data),
+				...(clearingVenue && data.fieldNumber === undefined
+					? { fieldNumber: null }
+					: {}),
+				...(winnerInvalid ? { winnerTeamId: null } : {}),
+			})
+			.where(eq(matches.id, id))
+			.returning();
+	});
 
 	return updated;
 }
@@ -500,11 +513,16 @@ export async function updateMatchScore(id: string, payload: UpdateMatchScore) {
 	});
 
 	await recalculateStandingsIfFinished(id);
-	await syncAdvancement(updated.stageId).catch(() => undefined);
+	await syncAdvancement(updated.stageId).catch((error) => {
+		console.error("[advancement] sync failed after score update", error);
+	});
+	// Se publica antes de propagar: `advanceBracketWinner` lanza 409 cuando el
+	// partido siguiente ya empezó, y el marcador ya quedó guardado. Si se
+	// publicara después, la pantalla pública se quedaría con el marcador viejo.
+	publishMatch(id, { type: "score", matchId: id, payload: updated });
 	// Propagar el ganador al siguiente partido de la llave (si la hay). Lanza
 	// 409 si el siguiente ya empezó y el ganador cambió.
 	await advanceBracketWinner(id);
-	publishMatch(id, { type: "score", matchId: id, payload: updated });
 	return updated;
 }
 
@@ -533,6 +551,14 @@ export async function recordLiveEvent(
 			throw DomainError.badRequest(
 				`Team '${payload.teamId}' does not participate in match '${matchId}'`,
 			);
+		}
+
+		// Los jugadores nombrados deben ser de ese equipo en esta edición.
+		const playerIds = [payload.playerId, payload.assistPlayerId].filter(
+			(id): id is string => Boolean(id),
+		);
+		if (playerIds.length > 0) {
+			await assertPlayersInTeamRoster(tx, matchId, payload.teamId, playerIds);
 		}
 
 		// El tipo de evento debe existir en el catálogo del deporte del torneo
@@ -583,7 +609,10 @@ export async function recordLiveEvent(
 		.from(matches)
 		.where(eq(matches.id, matchId))
 		.limit(1);
-	if (matchRow) await syncAdvancement(matchRow.stageId).catch(() => undefined);
+	if (matchRow)
+		await syncAdvancement(matchRow.stageId).catch((error) => {
+			console.error("[advancement] sync failed after live event", error);
+		});
 	publishMatch(matchId, { type: "event", matchId, payload: event });
 	return event;
 }
@@ -615,24 +644,25 @@ export async function assignVenue(
 		fieldNumber === undefined ? match.fieldNumber : fieldNumber;
 	assertFieldNumberInVenue(venue, nextFieldNumber);
 
-	if (match.status !== "cancelled") {
-		await assertNoMatchConflict({
-			scheduledAt: match.scheduledAt,
-			homeTeamId: match.homeTeamId,
-			awayTeamId: match.awayTeamId,
-			venueId,
-			fieldNumber: nextFieldNumber,
-			excludeMatchId: matchId,
-			checkTeams: false,
-			checkCourt: true,
-		});
-	}
-
-	const [updated] = await db
-		.update(matches)
-		.set({ venueId, fieldNumber: nextFieldNumber })
-		.where(eq(matches.id, matchId))
-		.returning();
+	const [updated] = await withSchedulingLock(async (tx) => {
+		if (match.status !== "cancelled") {
+			await assertNoMatchConflict(tx, {
+				scheduledAt: match.scheduledAt,
+				homeTeamId: match.homeTeamId,
+				awayTeamId: match.awayTeamId,
+				venueId,
+				fieldNumber: nextFieldNumber,
+				excludeMatchId: matchId,
+				checkTeams: false,
+				checkCourt: true,
+			});
+		}
+		return tx
+			.update(matches)
+			.set({ venueId, fieldNumber: nextFieldNumber })
+			.where(eq(matches.id, matchId))
+			.returning();
+	});
 
 	return updated;
 }
@@ -654,24 +684,25 @@ export async function scheduleMatch(matchId: string, scheduledAt: string) {
 
 	const nextScheduledAt = new Date(scheduledAt);
 
-	if (match.status !== "cancelled") {
-		await assertNoMatchConflict({
-			scheduledAt: nextScheduledAt,
-			homeTeamId: match.homeTeamId,
-			awayTeamId: match.awayTeamId,
-			venueId: match.venueId,
-			fieldNumber: match.fieldNumber,
-			excludeMatchId: matchId,
-			checkTeams: true,
-			checkCourt: true,
-		});
-	}
-
-	const [updated] = await db
-		.update(matches)
-		.set({ scheduledAt: nextScheduledAt })
-		.where(eq(matches.id, matchId))
-		.returning();
+	const [updated] = await withSchedulingLock(async (tx) => {
+		if (match.status !== "cancelled") {
+			await assertNoMatchConflict(tx, {
+				scheduledAt: nextScheduledAt,
+				homeTeamId: match.homeTeamId,
+				awayTeamId: match.awayTeamId,
+				venueId: match.venueId,
+				fieldNumber: match.fieldNumber,
+				excludeMatchId: matchId,
+				checkTeams: true,
+				checkCourt: true,
+			});
+		}
+		return tx
+			.update(matches)
+			.set({ scheduledAt: nextScheduledAt })
+			.where(eq(matches.id, matchId))
+			.returning();
+	});
 
 	return updated;
 }
@@ -692,6 +723,34 @@ function toMatchRow<T extends { scheduledAt?: string | Date | null }>(
 			? {}
 			: { scheduledAt: scheduledAt === null ? null : new Date(scheduledAt) }),
 	};
+}
+
+// Serializa las escrituras de programación (alta, horario, sede) entre
+// procesos: el chequeo de choque es SELECT + INSERT/UPDATE y sin candado dos
+// pedidos simultáneos lo pasan juntos. Un candado global alcanza: programar
+// es poco frecuente y el candado se libera al cerrar la transacción.
+async function withSchedulingLock<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+	return db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtext('match-scheduling'))`,
+		);
+		return fn(tx);
+	});
+}
+
+// La sede también pertenece a un torneo (ADR 017): una cancha de otro torneo
+// no puede alojar este partido.
+async function assertVenueInTournament(
+	venueId: string,
+	tournamentId: string | undefined,
+) {
+	const venue = await findVenueById(venueId);
+	if (tournamentId && venue.tournamentId !== tournamentId) {
+		throw DomainError.badRequest(
+			`La sede '${venueId}' no pertenece al torneo '${tournamentId}'`,
+		);
+	}
+	return venue;
 }
 
 // La cancha es un número dentro de la sede: sin sede no hay cancha, y el
@@ -735,16 +794,19 @@ function assertFieldNumberInVenue(
  * `scheduledAt`; si algún día el partido declara duración, esta consulta pasa
  * a comparar intervalos.
  */
-async function assertNoMatchConflict(input: {
-	scheduledAt: Date | null;
-	homeTeamId: string | null;
-	awayTeamId: string | null;
-	venueId: string | null;
-	fieldNumber: number | null;
-	excludeMatchId?: string;
-	checkTeams: boolean;
-	checkCourt: boolean;
-}) {
+async function assertNoMatchConflict(
+	tx: Tx,
+	input: {
+		scheduledAt: Date | null;
+		homeTeamId: string | null;
+		awayTeamId: string | null;
+		venueId: string | null;
+		fieldNumber: number | null;
+		excludeMatchId?: string;
+		checkTeams: boolean;
+		checkCourt: boolean;
+	},
+) {
 	const teamIds = Array.from(
 		new Set(
 			[input.homeTeamId, input.awayTeamId].filter(
@@ -788,7 +850,7 @@ async function assertNoMatchConflict(input: {
 		conditions.push(ne(matches.id, input.excludeMatchId));
 	}
 
-	const rows: ConflictRow[] = await db
+	const rows: ConflictRow[] = await tx
 		.select({
 			id: matches.id,
 			homeTeamId: matches.homeTeamId,
@@ -866,6 +928,41 @@ async function getMatchOrThrow(tx: Tx, id: string) {
 	return match;
 }
 
+// Un evento nombra jugadores: deben estar en el plantel del equipo para la
+// edición del partido, no en cualquier torneo (la ficha pública los cruza).
+async function assertPlayersInTeamRoster(
+	tx: Tx,
+	matchId: string,
+	teamId: string,
+	playerIds: string[],
+) {
+	const [context] = await tx
+		.select({ editionId: tournamentStages.editionId })
+		.from(matches)
+		.innerJoin(tournamentStages, eq(matches.stageId, tournamentStages.id))
+		.where(eq(matches.id, matchId))
+		.limit(1);
+	if (!context) throw DomainError.notFound(`Match '${matchId}' not found`);
+
+	const rows = await tx
+		.select({ playerId: tournamentRosters.playerId })
+		.from(tournamentRosters)
+		.where(
+			and(
+				eq(tournamentRosters.editionId, context.editionId),
+				eq(tournamentRosters.teamId, teamId),
+				inArray(tournamentRosters.playerId, playerIds),
+			),
+		);
+	const rostered = new Set(rows.map((row) => row.playerId));
+	const missing = playerIds.find((id) => !rostered.has(id));
+	if (missing) {
+		throw DomainError.badRequest(
+			`El jugador '${missing}' no está en el plantel del equipo en esta edición`,
+		);
+	}
+}
+
 async function assertMatchExists(id: string) {
 	const [match] = await db
 		.select({ id: matches.id })
@@ -874,11 +971,6 @@ async function assertMatchExists(id: string) {
 		.limit(1);
 
 	if (!match) throw DomainError.notFound(`Match '${id}' not found`);
-}
-
-async function assertParticipantTeams(homeTeamId: string, awayTeamId: string) {
-	await findTeamById(homeTeamId);
-	await findTeamById(awayTeamId);
 }
 
 async function assertTeamsRegisteredInStage(

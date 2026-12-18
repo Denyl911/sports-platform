@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check } from "drizzle-orm/pg-core/checks";
 import {
 	boolean,
+	integer,
 	text,
 	timestamp,
 	uuid,
@@ -23,6 +24,9 @@ export const users = pgTable(
 		fullName: varchar("full_name", { length: 120 }).notNull(),
 		role: userRoleEnum("role").default("viewer_staff").notNull(),
 		isActive: boolean("is_active").default(true).notNull(),
+		// Sube al cambiar la contraseña: invalida los tokens ya emitidos (el
+		// guard compara el `tv` del token con este número).
+		tokenVersion: integer("token_version").default(0).notNull(),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),

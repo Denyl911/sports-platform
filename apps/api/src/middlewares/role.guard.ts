@@ -3,6 +3,8 @@ import { findRosterEntryById } from "../services/roster.service";
 import {
 	getClubTournamentId,
 	getEditionTournamentId,
+	getEntityMediaTournamentId,
+	getEntityTournamentId,
 	getGroupTournamentId,
 	getMatchTournamentId,
 	getMembershipTournamentId,
@@ -154,6 +156,25 @@ export const requireStandingRowRole = (...roles: TournamentScopedRole[]) =>
 // Resuelve el torneo desde :memberId de una membresía
 export const requireMembershipRole = (...roles: TournamentScopedRole[]) =>
 	tournamentScoped(fromParam("memberId", getMembershipTournamentId), roles);
+
+// Media adjuntada a una entidad: el torneo sale de la entidad (body en
+// /attach) o de la asociación (:id en /entity-media/:id), no de un rol global.
+export const requireMediaEntityRole = (...roles: TournamentScopedRole[]) =>
+	tournamentScoped(async (ctx) => {
+		const mediaId = ctx.params?.id;
+		if (mediaId) return getEntityMediaTournamentId(mediaId);
+
+		const body = ctx.body as
+			| { entityType?: unknown; entityId?: unknown }
+			| undefined;
+		if (
+			typeof body?.entityType === "string" &&
+			typeof body.entityId === "string"
+		) {
+			return getEntityTournamentId(body.entityType, body.entityId);
+		}
+		throw DomainError.badRequest("A media entity is required for this action");
+	}, roles);
 
 // Resuelve el torneo desde :id de una entrada de roster → su edición.
 // Sin mutar el contexto: el resolver lee la fila y delega al guard de edición.

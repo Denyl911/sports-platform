@@ -19,8 +19,7 @@
 		"@sports/db": "*",
 		"@sports/schemas": "*",
 		"drizzle-orm": "^1.0.0-rc.4",
-		"elysia": "^1.4.29",
-		"logestic": "^1.2.4"
+		"elysia": "^1.4.29"
 	},
 	"devDependencies": {
 		"@elysia/eden": "^1.4.10",

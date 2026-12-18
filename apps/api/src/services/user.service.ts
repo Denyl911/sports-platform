@@ -6,11 +6,15 @@ import type {
 	UserCreate,
 	UserFilterQuery,
 } from "@sports/schemas";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { DomainError } from "./errors";
+import { assertTournamentExists } from "./scoped-ids.service";
 
-// Usuario sin el hash de contraseña (para respuestas y login)
-export type UserPublic = Omit<typeof users.$inferSelect, "passwordHash">;
+// Usuario sin el hash de contraseña ni la versión de sesión (para respuestas y login)
+export type UserPublic = Omit<
+	typeof users.$inferSelect,
+	"passwordHash" | "tokenVersion"
+>;
 
 // ==========================================
 // CRUD de usuarios
@@ -70,9 +74,13 @@ export async function findUserRecordById(id: string) {
 // Usuario activo para el guard JWT del macro `auth`: null si no existe.
 // El 401 lo responde el middleware para autenticación, no aquí — este service
 // solo responde la pregunta "¿qué usuario es este id?".
-export async function findAuthUser(id: string): Promise<UserPublic | null> {
+// Incluye `tokenVersion` (fuera de UserPublic) para que el guard pueda tumbar
+// los tokens emitidos antes de un cambio de contraseña.
+export async function findAuthUser(
+	id: string,
+): Promise<(UserPublic & { tokenVersion: number }) | null> {
 	const [user] = await db
-		.select(USER_PUBLIC_COLUMNS)
+		.select({ ...USER_PUBLIC_COLUMNS, tokenVersion: users.tokenVersion })
 		.from(users)
 		.where(eq(users.id, id))
 		.limit(1);
@@ -153,8 +161,8 @@ export async function verifyCredentials(
 	const valid = await Bun.password.verify(password, user.passwordHash);
 	if (!valid) return null;
 
-	// Nunca exponer el hash hacia afuera
-	const { passwordHash: _hash, ...publicUser } = user;
+	// Nunca exponer el hash ni la versión de sesión hacia afuera
+	const { passwordHash: _hash, tokenVersion: _version, ...publicUser } = user;
 	return publicUser;
 }
 
@@ -174,7 +182,11 @@ export async function changePassword(
 
 	await db
 		.update(users)
-		.set({ passwordHash: await Bun.password.hash(newPassword) })
+		.set({
+			passwordHash: await Bun.password.hash(newPassword),
+			// Invalida access y refresh tokens emitidos antes del cambio.
+			tokenVersion: sql`${users.tokenVersion} + 1`,
+		})
 		.where(eq(users.id, userId));
 }
 
@@ -337,15 +349,4 @@ async function assertEmailAvailable(email: string) {
 
 	if (existing)
 		throw DomainError.conflict(`A user with email '${email}' already exists`);
-}
-
-async function assertTournamentExists(tournamentId: string) {
-	const [tournament] = await db
-		.select({ id: tournaments.id })
-		.from(tournaments)
-		.where(eq(tournaments.id, tournamentId))
-		.limit(1);
-
-	if (!tournament)
-		throw DomainError.badRequest(`Tournament '${tournamentId}' not found`);
 }

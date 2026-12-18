@@ -27,4 +27,8 @@ export class DomainError extends Error {
 	static conflict(message: string) {
 		return new DomainError(message, 409);
 	}
+
+	static tooManyRequests(message: string) {
+		return new DomainError(message, 429);
+	}
 }

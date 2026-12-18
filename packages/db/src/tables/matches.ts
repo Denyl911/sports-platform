@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { check } from "drizzle-orm/pg-core/checks";
 import type { AnyPgColumn } from "drizzle-orm/pg-core/columns";
+import type { Json } from "drizzle-orm/utils";
 import { matchSlotEnum, matchStatusEnum } from "./enums";
 import { stageGroups } from "./stage-groups";
 import { teams } from "./teams";
@@ -52,7 +53,7 @@ export const matches = pgTable(
 		),
 		loserNextMatchSlot: matchSlotEnum("loser_next_match_slot"),
 
-		metadata: jsonb("metadata").default({}).notNull(),
+		metadata: jsonb("metadata").$type<Json>().default({}).notNull(),
 	},
 	(t) => [
 		check(

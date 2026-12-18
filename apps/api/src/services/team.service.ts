@@ -1,5 +1,5 @@
 import { db } from "@sports/db";
-import { clubs, teams, tournaments } from "@sports/db/tables";
+import { clubs, teams } from "@sports/db/tables";
 import type {
 	Club,
 	ClubFilterQuery,
@@ -11,6 +11,7 @@ import type {
 } from "@sports/schemas";
 import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import { DomainError } from "./errors";
+import { assertTournamentExists } from "./scoped-ids.service";
 
 // ==========================================
 // Clubes
@@ -45,15 +46,6 @@ export async function findClubById(id: string): Promise<Club> {
 
 	if (!club) throw DomainError.notFound(`Club '${id}' not found`);
 	return club;
-}
-
-async function assertTournamentExists(tournamentId: string) {
-	const [tournament] = await db
-		.select({ id: tournaments.id })
-		.from(tournaments)
-		.where(eq(tournaments.id, tournamentId))
-		.limit(1);
-	if (!tournament) throw DomainError.notFound("Tournament not found");
 }
 
 async function assertClubInTournament(clubId: string, tournamentId: string) {

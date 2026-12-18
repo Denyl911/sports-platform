@@ -107,6 +107,31 @@ describe("standings", () => {
 		expect(rows[0]?.scoreDifference).toBe(4);
 	});
 
+	it("un walkover cuenta en la tabla del grupo", async () => {
+		const a = await seedTeam("A");
+		const b = await seedTeam("B");
+		await seedRegistration(ctx.stageId, a.id);
+		await seedRegistration(ctx.stageId, b.id);
+		await seedMatch(ctx.stageId, {
+			groupId: ctx.groupId,
+			homeTeamId: a.id,
+			awayTeamId: b.id,
+			status: "walkover",
+			winnerTeamId: a.id,
+		});
+
+		const recalc = await api
+			.groups({ groupId: ctx.groupId })
+			.standings.recalculate.post(undefined, {
+				headers: await h(ctx.statistician),
+			});
+		expect(recalc.status).toBe(200);
+		if (!recalc.data) throw new Error("no data");
+		const rowA = recalc.data.find((r) => r.teamId === a.id);
+		expect(rowA?.played).toBe(1);
+		expect(rowA?.points).toBe(3);
+	});
+
 	it("desempate por diferencia de goles a igualdad de puntos", async () => {
 		const a = await seedTeam("A");
 		const b = await seedTeam("B");

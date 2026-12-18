@@ -13,8 +13,12 @@ import { type Static, t } from "elysia";
 export const selectUserSchema = createSelectSchema(users);
 export const updateUserSchema = createUpdateSchema(users);
 
-// Usuario sin el hash de contraseña (para respuestas HTTP)
-export const userPublicSchema = t.Omit(selectUserSchema, ["passwordHash"]);
+// Usuario sin el hash de contraseña (para respuestas HTTP). `tokenVersion` es
+// interno de la sesión y tampoco viaja.
+export const userPublicSchema = t.Omit(selectUserSchema, [
+	"passwordHash",
+	"tokenVersion",
+]);
 
 // Esquema de inserción interno: el hash lo genera la API, nunca llega del cliente
 export const insertUserRecordSchema = createInsertSchema(users, {

@@ -21,6 +21,7 @@ import {
 } from "@sports/db/tables";
 import { and, eq, sql } from "drizzle-orm";
 import { reset } from "drizzle-seed";
+import { _resetRateLimits } from "../../src/lib/rate-limit";
 
 // Limpia las tablas base (TRUNCATE ... CASCADE vía drizzle-seed)
 export async function resetDb() {
@@ -43,6 +44,8 @@ export async function resetDb() {
 		tournamentRegistrations,
 	});
 	currentTournamentId = null;
+	// El contador de rate limit vive en el proceso de la API, no en la DB.
+	_resetRateLimits();
 }
 
 let currentTournamentId: string | null = null;

@@ -49,9 +49,16 @@ export const updateMatchInfoSchema = t.Object({
 	status: t.Optional(t.Literal("cancelled")),
 });
 
-// Payload de creación: insert base + tournamentId explícito (guard RBAC e integridad etapa↔torneo)
+// Payload de creación: insert base + tournamentId explícito (guard RBAC e integridad etapa↔torneo).
+// El estado y el marcador no entran: los escribe el endpoint de marcador (referee),
+// que es el que dispara tabla, avance y vivo. Un partido nace programado y 0-0.
 export const createMatchSchema = t.Intersect([
-	insertMatchSchema,
+	t.Omit(insertMatchSchema, [
+		"status",
+		"homeScore",
+		"awayScore",
+		"winnerTeamId",
+	]),
 	t.Object({
 		tournamentId: t.String({ format: "uuid" }),
 	}),

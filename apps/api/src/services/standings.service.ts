@@ -11,7 +11,7 @@ import {
 	tournaments,
 } from "@sports/db/tables";
 import type { UpdateStandingRow } from "@sports/schemas";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { publishGroup } from "../lib/live";
 import { DomainError } from "./errors";
 import { findGroupById } from "./stage.service";
@@ -57,11 +57,17 @@ export async function recalculateGroupStandings(groupId: string) {
 		await findGroupById(groupId);
 		const rules = await getScoringRules(tx, groupId);
 
-		// Partidos finalizados del grupo
+		// Partidos finalizados del grupo. Un walkover es un resultado igual que
+		// un partido jugado: la tabla general y el suizo ya lo cuentan.
 		const groupMatches = await tx
 			.select()
 			.from(matches)
-			.where(and(eq(matches.groupId, groupId), eq(matches.status, "finished")));
+			.where(
+				and(
+					eq(matches.groupId, groupId),
+					inArray(matches.status, ["finished", "walkover"]),
+				),
+			);
 
 		// Acumular estadísticas por equipo registrado en el grupo
 		const stats = new Map<

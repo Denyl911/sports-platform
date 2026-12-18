@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 import {
 	addPlayerToRosterSchema,
 	rosterCollectionParamsSchema,
@@ -96,7 +94,11 @@ export const rosterItemRoutes = new Elysia({
 		{
 			auth: true,
 			params: rosterEntryIdParamsSchema,
-			body: updateTournamentRosterSchema,
+			body: t.Omit(updateTournamentRosterSchema, [
+				"editionId",
+				"teamId",
+				"playerId",
+			]),
 			response: {
 				200: selectTournamentRosterSchema,
 				400: errorMessageSchema,

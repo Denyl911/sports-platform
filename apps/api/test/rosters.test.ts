@@ -449,7 +449,7 @@ describe("rosters - PATCH y DELETE", () => {
 		expect(taken.status).toBe(409);
 	});
 
-	it("PATCH capitán único y bug self-captain", async () => {
+	it("PATCH capitán único y re-afirmar el capitán actual", async () => {
 		// rosterId ya es capitán? No, es jersey 7 sin capitán. Hacerlo capitán
 		const makeCap = await api
 			.rosters({ id: rosterId })
@@ -463,12 +463,11 @@ describe("rosters - PATCH y DELETE", () => {
 			.patch({ isCaptain: true } as never, { headers: await h(ctx.organizer) });
 		expect(secondCap.status).toBe(409);
 
-		// bug: re-afirmar capitán existente debería ser 409 según implementación actual (no excluye self)
+		// Re-afirmar el capitán que ya lo es no choca consigo mismo.
 		const selfCapAgain = await api
 			.rosters({ id: rosterId })
 			.patch({ isCaptain: true } as never, { headers: await h(ctx.organizer) });
-		// Documentamos comportamiento actual: 409
-		expect(selfCapAgain.status).toBe(409);
+		expect(selfCapAgain.status).toBe(200);
 	});
 
 	it("PATCH 409 explícito vía DB para capitán (concurrente) y dorsal", async () => {
@@ -490,6 +489,20 @@ describe("rosters - PATCH y DELETE", () => {
 			});
 		expect(viaService.status).toBe(409);
 		void p2;
+	});
+
+	it("una violación de check no filtra tabla ni constraint", async () => {
+		const player = await seedPlayer();
+		const res = await api
+			.editions({ editionId: ctx.editionId })
+			.teams({ teamId: ctx.teamId })
+			.roster.post({ playerId: player.id, jerseyNumber: 100 } as never, {
+				headers: await h(ctx.organizer),
+			});
+		expect(res.status).toBe(400);
+		const body = JSON.stringify(res.error);
+		expect(body).not.toContain("jersey_number_valid");
+		expect(body).not.toContain("tournament_rosters");
 	});
 
 	it("DELETE 401/403, 200 y re-delete 404", async () => {

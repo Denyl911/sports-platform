@@ -46,12 +46,8 @@ export const errorMiddleware = new Elysia({ name: "error-middleware" }).onError(
 		}
 		if (pgCode === "23514") {
 			set.status = 400;
-			return {
-				message:
-					(error as { cause?: { message?: string } }).cause?.message ??
-					(error as { message?: string }).message ??
-					"Check constraint violation",
-			};
+			// El mensaje de Postgres nombra tabla y constraint: no cruza al cliente.
+			return { message: "Los datos enviados no cumplen una regla del dominio" };
 		}
 
 		// 4. Ruta inexistente

@@ -1,11 +1,12 @@
 import { db } from "@sports/db";
-import { tournamentEditions, tournaments } from "@sports/db/tables";
+import { tournamentEditions } from "@sports/db/tables";
 import type {
 	InsertTournamentEdition,
 	UpdateTournamentEdition,
 } from "@sports/schemas";
 import { asc, count, eq } from "drizzle-orm";
 import { DomainError } from "./errors";
+import { assertTournamentExists } from "./scoped-ids.service";
 
 // Transiciones válidas de estado de una edición
 const EDITION_STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -143,17 +144,6 @@ export async function updateEdition(id: string, data: UpdateEditionInput) {
 export async function deleteEdition(id: string) {
 	await findEditionById(id);
 	await db.delete(tournamentEditions).where(eq(tournamentEditions.id, id));
-}
-
-async function assertTournamentExists(tournamentId: string) {
-	const [tournament] = await db
-		.select({ id: tournaments.id })
-		.from(tournaments)
-		.where(eq(tournaments.id, tournamentId))
-		.limit(1);
-
-	if (!tournament)
-		throw DomainError.badRequest(`Tournament '${tournamentId}' not found`);
 }
 
 function validateDates(startDate: string | null, endDate: string | null): void {

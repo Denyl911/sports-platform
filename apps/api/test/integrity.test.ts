@@ -8,6 +8,7 @@ import {
 	seedEventType,
 	seedMatch,
 	seedMember,
+	seedRoster,
 	seedStage,
 	seedTournament,
 	seedUser,
@@ -73,10 +74,11 @@ describe("integrity", () => {
 				{ headers: await authHeaders(admin) },
 			);
 		if (!player.data) throw new Error("no player");
+		await seedRoster(edition.id, match.homeTeamId ?? "", player.data.id);
 		const referee = await seedUser({ role: "referee" });
 		await seedMember(tournament.id, referee.id, "referee");
 
-		await api.matches({ id: match.id }).events.post(
+		const event = await api.matches({ id: match.id }).events.post(
 			{
 				teamId: match.homeTeamId ?? "",
 				playerId: player.data.id,
@@ -86,6 +88,7 @@ describe("integrity", () => {
 			},
 			{ headers: await authHeaders(referee) },
 		);
+		expect(event.status).toBe(200);
 
 		const { status } = await api
 			.players({ id: player.data.id })

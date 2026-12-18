@@ -3,6 +3,7 @@ import { check } from "drizzle-orm/pg-core/checks";
 import { integer, jsonb, uuid, varchar } from "drizzle-orm/pg-core/columns";
 import { index } from "drizzle-orm/pg-core/indexes";
 import { pgTable } from "drizzle-orm/pg-core/table";
+import type { Json } from "drizzle-orm/utils";
 import { matches } from "./matches";
 import { players } from "./players";
 import { teams } from "./teams";
@@ -23,7 +24,7 @@ export const matchEvents = pgTable(
 
 		eventType: varchar("event_type", { length: 40 }).notNull(),
 		eventValue: integer("event_value").default(1).notNull(),
-		metadata: jsonb("metadata").default({}).notNull(),
+		metadata: jsonb("metadata").$type<Json>().default({}).notNull(),
 	},
 	(t) => [
 		check("event_value_positive", sql`${t.eventValue} > 0`),

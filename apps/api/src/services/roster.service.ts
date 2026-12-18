@@ -1,10 +1,5 @@
 import { db } from "@sports/db";
-import {
-	players,
-	teams,
-	tournamentEditions,
-	tournamentRosters,
-} from "@sports/db/tables";
+import { players, teams, tournamentRosters } from "@sports/db/tables";
 import type {
 	AddPlayerToRoster,
 	UpdateTournamentRoster,
@@ -17,6 +12,7 @@ import {
 	type PlayerViewer,
 	redactIdentity,
 } from "./player.service";
+import { assertEditionExists } from "./scoped-ids.service";
 import { findTeamById } from "./team.service";
 
 export async function listRoster(
@@ -106,9 +102,21 @@ export async function findRosterEntryById(id: string) {
 }
 
 export async function addPlayerToRoster(data: AddPlayerToRoster) {
-	await assertEditionExists(data.editionId);
-	await findTeamById(data.teamId);
+	const edition = await assertEditionExists(data.editionId);
+	const team = await findTeamById(data.teamId);
 	const player = await findPlayerById(data.playerId);
+
+	// Equipo y jugador del mismo torneo que la edición (ADR 017).
+	if (team.tournamentId !== edition.tournamentId) {
+		throw DomainError.badRequest(
+			`El equipo '${data.teamId}' no pertenece al torneo de la edición '${data.editionId}'`,
+		);
+	}
+	if (player.tournamentId !== edition.tournamentId) {
+		throw DomainError.badRequest(
+			`El jugador '${data.playerId}' no pertenece al torneo de la edición '${data.editionId}'`,
+		);
+	}
 
 	// El jugador no puede repetirse en el mismo plantel
 	const [duplicate] = await db
@@ -163,7 +171,7 @@ export async function updateRosterEntry(
 ) {
 	const entry = await findRosterEntryById(id);
 
-	if (data.isCaptain) {
+	if (data.isCaptain && !entry.isCaptain) {
 		await assertNoExistingCaptain(entry.editionId, entry.teamId);
 	}
 
@@ -203,21 +211,6 @@ export async function removePlayerFromRoster(id: string) {
 // ==========================================
 // Helpers
 // ==========================================
-
-async function assertEditionExists(editionId: string) {
-	const [edition] = await db
-		.select({
-			id: tournamentEditions.id,
-			tournamentId: tournamentEditions.tournamentId,
-		})
-		.from(tournamentEditions)
-		.where(eq(tournamentEditions.id, editionId))
-		.limit(1);
-
-	if (!edition)
-		throw DomainError.badRequest(`Edition '${editionId}' not found`);
-	return edition;
-}
 
 async function assertTeamExists(teamId: string) {
 	const [team] = await db

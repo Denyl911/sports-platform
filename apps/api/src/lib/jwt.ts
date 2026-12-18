@@ -21,10 +21,13 @@ function requireSecret(name: string, devFallback: string): string {
 const ACCESS_SECRET = requireSecret("JWT_ACCESS_SECRET", DEV_ACCESS_SECRET);
 const REFRESH_SECRET = requireSecret("JWT_REFRESH_SECRET", DEV_REFRESH_SECRET);
 
-// Payload embebido en el access token: id y rol del usuario
+// Payload embebido en el access token: id, rol y versión de sesión del usuario
 export interface AccessTokenPayload {
 	sub: string;
 	role: string;
+	// Sube cuando la contraseña cambia: el macro `auth` compara este `tv` con
+	// la fila fresca del usuario y tumba los tokens emitidos antes.
+	tv: number;
 }
 
 // Token de corta duración para peticiones API

@@ -2,7 +2,6 @@ import { db } from "@sports/db";
 import {
 	stageGroups,
 	stageTeamRegistrations,
-	tournamentEditions,
 	tournamentStages,
 } from "@sports/db/tables";
 import type {
@@ -13,6 +12,7 @@ import type {
 } from "@sports/schemas";
 import { and, asc, count, desc, eq, gt, inArray, lt } from "drizzle-orm";
 import { DomainError } from "./errors";
+import { assertEditionExists } from "./scoped-ids.service";
 
 // ==========================================
 // Etapas del torneo
@@ -100,8 +100,25 @@ export async function reorderStages(editionId: string, stageIds: string[]) {
 			throw DomainError.badRequest(`Stage '${id}' not in edition`);
 		}
 	}
+	if (
+		stageIds.length !== existingIds.size ||
+		new Set(stageIds).size !== stageIds.length
+	) {
+		throw DomainError.badRequest(
+			"El orden debe incluir cada etapa de la edición exactamente una vez",
+		);
+	}
 
 	await db.transaction(async (tx) => {
+		// Dos pasadas: la primera deja los órdenes fuera del rango 1..n para que
+		// ningún intercambio choque con stage_sequence_unique; la segunda escribe
+		// el orden final.
+		for (let i = 0; i < stageIds.length; i++) {
+			await tx
+				.update(tournamentStages)
+				.set({ sequenceOrder: stageIds.length + i + 1 })
+				.where(eq(tournamentStages.id, stageIds[i]!));
+		}
 		for (let i = 0; i < stageIds.length; i++) {
 			await tx
 				.update(tournamentStages)
@@ -325,15 +342,3 @@ function shuffle<T>(items: T[]): T[] {
 // ==========================================
 // Helpers
 // ==========================================
-
-async function assertEditionExists(editionId: string) {
-	const [edition] = await db
-		.select({ id: tournamentEditions.id })
-		.from(tournamentEditions)
-		.where(eq(tournamentEditions.id, editionId))
-		.limit(1);
-
-	if (!edition)
-		throw DomainError.badRequest(`Edition '${editionId}' not found`);
-	return edition;
-}

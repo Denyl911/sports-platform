@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 import {
 	insertSportEventTypeSchema,
 	insertSportSchema,

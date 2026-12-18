@@ -7,7 +7,10 @@ import {
 import { Elysia, t } from "elysia";
 import { errorMessageSchema, successSchema } from "../lib/openapi-helpers";
 import { jwtMiddleware } from "../middlewares/auth.middleware";
-import { requireGlobalRole } from "../middlewares/role.guard";
+import {
+	requireGlobalRole,
+	requireMediaEntityRole,
+} from "../middlewares/role.guard";
 import {
 	attachMediaToEntity,
 	createPresignedUploadUrl,
@@ -26,6 +29,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media", tags: ["Media"] })
 		},
 		{
 			auth: true,
+			beforeHandle: requireGlobalRole("admin", "organizer"),
 			body: presignedUrlRequestSchema,
 			response: {
 				200: presignedUrlResponseSchema,
@@ -49,7 +53,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media", tags: ["Media"] })
 		{
 			auth: true,
 			body: attachMediaToEntitySchema,
-			beforeHandle: requireGlobalRole("admin", "organizer"),
+			beforeHandle: requireMediaEntityRole("organizer"),
 			response: {
 				200: successSchema,
 				400: errorMessageSchema,
@@ -102,7 +106,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media", tags: ["Media"] })
 		async ({ params }) => removeMediaFromEntity(params.id),
 		{
 			auth: true,
-			beforeHandle: requireGlobalRole("admin", "organizer"),
+			beforeHandle: requireMediaEntityRole("organizer"),
 			response: {
 				200: successSchema,
 				400: errorMessageSchema,
@@ -129,7 +133,7 @@ export const mediaRoutes = new Elysia({ prefix: "/media", tags: ["Media"] })
 		},
 		{
 			auth: true,
-			beforeHandle: requireGlobalRole("admin", "organizer"),
+			beforeHandle: requireMediaEntityRole("organizer"),
 			response: {
 				200: successSchema,
 				400: errorMessageSchema,

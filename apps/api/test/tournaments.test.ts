@@ -406,6 +406,7 @@ describe("tournaments - ediciones: estados y fechas", () => {
 describe("tournaments - etapas y grupos", () => {
 	let organizer: UserRow;
 	let editionId: string;
+	let tournamentId: string;
 
 	beforeEach(async () => {
 		await resetDb();
@@ -413,6 +414,7 @@ describe("tournaments - etapas y grupos", () => {
 		organizer = organizerUser;
 		const sport = await seedSport();
 		const tournament = await seedTournament(sport.id);
+		tournamentId = tournament.id;
 		const edition = await seedEdition(tournament.id);
 		editionId = edition.id;
 		await seedMember(tournament.id, organizerUser.id, "organizer");
@@ -507,6 +509,18 @@ describe("tournaments - etapas y grupos", () => {
 		expect(patched.status).toBe(200);
 		expect(patched.data?.name).toBe("Renamed");
 
+		// La etapa no se mueve a otra edición por PATCH: editionId se descarta
+		// (el guard resolvió el torneo con la edición vieja).
+		const otherEdition = await seedEdition(tournamentId);
+		const moved = await api.tournaments
+			.stages({ stageId })
+			.patch({ name: "Renamed twice", editionId: otherEdition.id } as never, {
+				headers: await authHeaders(organizer),
+			});
+		expect(moved.status).toBe(200);
+		expect(moved.data?.name).toBe("Renamed twice");
+		expect(moved.data?.editionId).toBe(editionId);
+
 		// DELETE con groups -> cascade (onDelete) -> 200
 		const group = await seedGroup(stageId);
 		const delConflict = await api.tournaments
@@ -535,6 +549,35 @@ describe("tournaments - etapas y grupos", () => {
 				headers: await authHeaders(organizer),
 			});
 		expect(delOk.status).toBe(200);
+	});
+
+	it("reordena etapas y exige la lista completa", async () => {
+		const s1 = await seedStage(editionId);
+		const s2 = await seedStage(editionId);
+
+		const ok = await api.tournaments
+			.editions({ editionId })
+			.stages.reorder.patch(
+				{ stageIds: [s2.id, s1.id] },
+				{
+					headers: await authHeaders(organizer),
+				},
+			);
+		expect(ok.status).toBe(200);
+
+		const list = await api.tournaments.editions({ editionId }).stages.get();
+		if (!list.data) throw new Error("no data");
+		expect(list.data.items.map((s) => s.id)).toEqual([s2.id, s1.id]);
+
+		const incomplete = await api.tournaments
+			.editions({ editionId })
+			.stages.reorder.patch(
+				{ stageIds: [s1.id] },
+				{
+					headers: await authHeaders(organizer),
+				},
+			);
+		expect(incomplete.status).toBe(400);
 	});
 
 	it("POST /tournaments/stages/:stageId/groups duplicado 409 y concurrente, orden y delete 409", async () => {

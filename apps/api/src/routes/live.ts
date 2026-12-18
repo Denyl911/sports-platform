@@ -19,33 +19,45 @@ import {
 } from "../services/match.service";
 import { getMatchTournamentId } from "../services/scoped-ids.service";
 import { findGroupById } from "../services/stage.service";
-import { findTournamentMembership } from "../services/user.service";
+import {
+	findAuthUser,
+	findTournamentMembership,
+} from "../services/user.service";
 
 // Helper: verifica token opcional del query y retorna payload o null
 async function verifyToken(
 	accessToken: { verify(token: string): Promise<unknown> },
 	token?: string,
-): Promise<{ sub: string; role: string } | null> {
+): Promise<{ sub: string; role: string; tv?: number } | null> {
 	if (!token) return null;
 	try {
 		const payload = (await accessToken.verify(token)) as {
 			sub?: string;
 			role?: string;
+			tv?: number;
 		} | null;
 		if (!payload?.sub) return null;
-		return payload as { sub: string; role: string };
+		return payload as { sub: string; role: string; tv?: number };
 	} catch {
 		return null;
 	}
 }
 
-// Verifica que el usuario sea referee del torneo del partido (o admin global)
+// Verifica con la fila fresca del usuario: rol actual, activo y sesión vigente.
+// El token del socket puede ser viejo; su `role` no es la verdad.
 async function assertRefereeForMatch(
 	userId: string,
-	userRole: string | undefined,
+	tokenVersion: number | undefined,
 	matchId: string,
 ): Promise<void> {
-	if (userRole === "super_admin" || userRole === "admin") return;
+	const user = await findAuthUser(userId);
+	if (!user?.isActive) {
+		throw DomainError.forbidden("Usuario desactivado");
+	}
+	if (tokenVersion !== user.tokenVersion) {
+		throw DomainError.forbidden("Token inválido");
+	}
+	if (user.role === "super_admin" || user.role === "admin") return;
 	const tournamentId = await getMatchTournamentId(matchId);
 	const membership = await findTournamentMembership(tournamentId, userId);
 	if (membership?.role !== "referee") {
@@ -172,7 +184,7 @@ export const liveRoutes = new Elysia({ tags: ["Live"] })
 			}
 
 			try {
-				await assertRefereeForMatch(payload.sub, payload.role, matchId);
+				await assertRefereeForMatch(payload.sub, payload.tv, matchId);
 
 				if (body.type === "score") {
 					const updated = await updateMatchScore(

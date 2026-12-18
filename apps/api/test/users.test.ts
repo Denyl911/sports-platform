@@ -275,6 +275,38 @@ describe("users - PATCH /users/:userId y DELETE", () => {
 		expect(after?.passwordHash).toBe(hashBefore);
 	});
 
+	it("un admin no puede crear ni ascender a super_admin", async () => {
+		const admin = await seedUser({ role: "admin" });
+		const superAdmin = await seedUser({ role: "super_admin" });
+
+		const created = await api.users.post(
+			{
+				email: "nuevo-super@test.local",
+				password: "password123",
+				fullName: "Nuevo Super",
+				role: "super_admin",
+			} as never,
+			{ headers: await authHeaders(admin) },
+		);
+		expect(created.status).toBe(403);
+
+		const target = await seedUser({ role: "viewer_staff" });
+		const promoted = await api
+			.users({ userId: target.id })
+			.patch({ role: "super_admin" } as never, {
+				headers: await authHeaders(admin),
+			});
+		expect(promoted.status).toBe(403);
+
+		// super_admin sí puede ascender a otro.
+		const ok = await api
+			.users({ userId: target.id })
+			.patch({ role: "super_admin" } as never, {
+				headers: await authHeaders(superAdmin),
+			});
+		expect(ok.status).toBe(200);
+	});
+
 	it("PATCH 409 email duplicado y 400 role inválido", async () => {
 		const admin = await seedUser({ role: "admin" });
 		const a = await seedUser({ email: "a@test.local" });

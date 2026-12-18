@@ -7,8 +7,16 @@ import {
 	it,
 } from "bun:test";
 import { treaty } from "@elysia/eden";
+import { db } from "@sports/db";
+import { users } from "@sports/db/tables";
+import { eq } from "drizzle-orm";
 import { app } from "../src/app";
-import { _clearAll } from "../src/lib/live";
+import {
+	_clearAll,
+	_matchTopicCount,
+	subscribeMatch,
+	unsubscribeMatch,
+} from "../src/lib/live";
 import { authHeaders, signToken } from "./helpers/auth";
 import {
 	resetDb,
@@ -115,6 +123,14 @@ describe("live - WS /matches/:id/live", () => {
 		await new Promise((r) => setTimeout(r, 100));
 	});
 
+	it("el topic se borra cuando se va el último socket", () => {
+		const fake = {} as Parameters<typeof subscribeMatch>[1];
+		subscribeMatch("m-1", fake);
+		expect(_matchTopicCount()).toBe(1);
+		unsubscribeMatch("m-1", fake);
+		expect(_matchTopicCount()).toBe(0);
+	});
+
 	it("referee vía Authorization header puede score (ack + broadcast)", async () => {
 		const referee = await seedUser({ role: "viewer_staff" });
 		const tournament = await seedTournament();
@@ -167,6 +183,45 @@ describe("live - WS /matches/:id/live", () => {
 
 		writer.close();
 		reader.close();
+		await new Promise((r) => setTimeout(r, 100));
+	});
+
+	it("un referee desactivado después del token no puede escribir", async () => {
+		const referee = await seedUser({ role: "viewer_staff" });
+		const tournament = await seedTournament();
+		const edition = await seedEdition(tournament.id);
+		const stage = await seedStage(edition.id);
+		await seedMember(tournament.id, referee.id, "referee");
+		const match = await seedMatch(stage.id);
+		const token = await signToken(referee.id, referee.role);
+
+		await db
+			.update(users)
+			.set({ isActive: false })
+			.where(eq(users.id, referee.id));
+
+		const ws = new WebSocket(wsUrl(`/matches/${match.id}/live`), {
+			headers: { Authorization: `Bearer ${token}` },
+		} as any);
+		await waitForMessage(
+			ws,
+			(d) => (d as { type: string }).type === "connected",
+		);
+		ws.send(
+			JSON.stringify({
+				type: "score",
+				payload: { homeScore: 1, awayScore: 0, status: "in_progress" },
+			}),
+		);
+		const reply = await waitForMessage(
+			ws,
+			(d) =>
+				(d as { type: string }).type === "error" ||
+				(d as { type: string }).type === "ack",
+		);
+		expect((reply as { type: string }).type).toBe("error");
+		expect((reply as { message?: string }).message).toBe("Usuario desactivado");
+		ws.close();
 		await new Promise((r) => setTimeout(r, 100));
 	});
 

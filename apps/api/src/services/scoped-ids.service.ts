@@ -1,6 +1,7 @@
 import { db } from "@sports/db";
 import {
 	clubs,
+	entityMedia,
 	matches,
 	players,
 	stageGroups,
@@ -16,6 +17,34 @@ import {
 } from "@sports/db/tables";
 import { eq } from "drizzle-orm";
 import { DomainError } from "./errors";
+
+// Existencia de la cadena padre. Una sola definición: había cinco copias del
+// assert de torneo (con dos respuestas distintas) y dos del de edición.
+export async function assertTournamentExists(
+	tournamentId: string,
+): Promise<void> {
+	const [row] = await db
+		.select({ id: tournaments.id })
+		.from(tournaments)
+		.where(eq(tournaments.id, tournamentId))
+		.limit(1);
+	if (!row)
+		throw DomainError.badRequest(`Tournament '${tournamentId}' not found`);
+}
+
+// Devuelve la fila: quien necesita el torneo de la edición lo lee de acá.
+export async function assertEditionExists(editionId: string) {
+	const [row] = await db
+		.select({
+			id: tournamentEditions.id,
+			tournamentId: tournamentEditions.tournamentId,
+		})
+		.from(tournamentEditions)
+		.where(eq(tournamentEditions.id, editionId))
+		.limit(1);
+	if (!row) throw DomainError.badRequest(`Edition '${editionId}' not found`);
+	return row;
+}
 
 // Resuelve el torneo al que pertenece un partido (para guards RBAC)
 export async function getMatchTournamentId(matchId: string): Promise<string> {
@@ -178,4 +207,65 @@ export async function getVenueTournamentId(venueId: string): Promise<string> {
 		.limit(1);
 	if (!row) throw DomainError.notFound(`Venue '${venueId}' not found`);
 	return row.tournamentId;
+}
+
+// Entidad multimedia → torneo. `entity_media` guarda (entityType, entityId)
+// como texto libre: este switch es el único lugar que sabe traducir cada tipo.
+export async function getEntityTournamentId(
+	entityType: string,
+	entityId: string,
+): Promise<string> {
+	switch (entityType) {
+		case "tournament": {
+			const [row] = await db
+				.select({ id: tournaments.id })
+				.from(tournaments)
+				.where(eq(tournaments.id, entityId))
+				.limit(1);
+			if (!row)
+				throw DomainError.notFound(`Tournament '${entityId}' not found`);
+			return row.id;
+		}
+		case "edition":
+			return getEditionTournamentId(entityId);
+		case "stage":
+			return getStageTournamentId(entityId);
+		case "group":
+			return getGroupTournamentId(entityId);
+		case "match":
+			return getMatchTournamentId(entityId);
+		case "team":
+			return getTeamTournamentId(entityId);
+		case "club":
+			return getClubTournamentId(entityId);
+		case "player":
+			return getPlayerTournamentId(entityId);
+		case "venue":
+			return getVenueTournamentId(entityId);
+		case "registration":
+			return getRegistrationTournamentId(entityId);
+		case "tournament_registration":
+			return getTournamentRegistrationTournamentId(entityId);
+		default:
+			throw DomainError.badRequest(
+				`Entity type '${entityType}' does not support media`,
+			);
+	}
+}
+
+// La asociación multimedia → torneo de su entidad (para guards de :id).
+export async function getEntityMediaTournamentId(
+	entityMediaId: string,
+): Promise<string> {
+	const [row] = await db
+		.select({
+			entityType: entityMedia.entityType,
+			entityId: entityMedia.entityId,
+		})
+		.from(entityMedia)
+		.where(eq(entityMedia.id, entityMediaId))
+		.limit(1);
+	if (!row)
+		throw DomainError.notFound(`Entity media '${entityMediaId}' not found`);
+	return getEntityTournamentId(row.entityType, row.entityId);
 }

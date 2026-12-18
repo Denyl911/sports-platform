@@ -10,11 +10,12 @@ import {
 import { Elysia } from "elysia";
 import { accessTokenJwt, refreshTokenJwt } from "../lib/jwt";
 import { errorMessageSchema, successSchema } from "../lib/openapi-helpers";
+import { assertWithinRateLimit, clientAddress } from "../lib/rate-limit";
 import { jwtMiddleware } from "../middlewares/auth.middleware";
 import {
 	changePassword,
 	createUser,
-	findUserById,
+	findAuthUser,
 	verifyCredentials,
 } from "../services/user.service";
 
@@ -37,7 +38,12 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 	})
 	.post(
 		"/login",
-		async ({ body, set, accessToken, refreshToken }) => {
+		async ({ body, set, accessToken, refreshToken, request, server }) => {
+			assertWithinRateLimit(
+				`login:${clientAddress(request, server)}`,
+				10,
+				60_000,
+			);
 			const user = await verifyCredentials(body.email, body.password);
 
 			if (!user) {
@@ -45,9 +51,17 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 				return { message: "Invalid email or password" };
 			}
 
+			const tokenVersion = (await findAuthUser(user.id))?.tokenVersion ?? 0;
 			return {
-				accessToken: await accessToken.sign({ sub: user.id, role: user.role }),
-				refreshToken: await refreshToken.sign({ sub: user.id }),
+				accessToken: await accessToken.sign({
+					sub: user.id,
+					role: user.role,
+					tv: tokenVersion,
+				}),
+				refreshToken: await refreshToken.sign({
+					sub: user.id,
+					tv: tokenVersion,
+				}),
 				user,
 			};
 		},
@@ -57,6 +71,7 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 				200: authLoginResponseSchema,
 				400: errorMessageSchema,
 				401: errorMessageSchema,
+				429: errorMessageSchema,
 			},
 			detail: {
 				summary: "Iniciar sesión",
@@ -68,7 +83,12 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 	)
 	.post(
 		"/register",
-		async ({ body }) => {
+		async ({ body, request, server }) => {
+			assertWithinRateLimit(
+				`register:${clientAddress(request, server)}`,
+				5,
+				60_000,
+			);
 			// Registro público: fuerza role viewer_staff si no se especifica o si se intenta escalar
 			const safeRole = body.role === "organizer" ? "organizer" : "viewer_staff";
 			return createUser({ ...body, role: safeRole });
@@ -79,6 +99,7 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 				200: userPublicSchema,
 				400: errorMessageSchema,
 				409: errorMessageSchema,
+				429: errorMessageSchema,
 			},
 			detail: {
 				summary: "Registro público",
@@ -90,7 +111,12 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 	)
 	.post(
 		"/refresh",
-		async ({ body, set, accessToken, refreshToken }) => {
+		async ({ body, set, accessToken, refreshToken, request, server }) => {
+			assertWithinRateLimit(
+				`refresh:${clientAddress(request, server)}`,
+				60,
+				60_000,
+			);
 			const payload = await refreshToken
 				.verify(body.refreshToken)
 				.catch(() => null);
@@ -100,11 +126,9 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 				return { message: "Invalid or expired refresh token" };
 			}
 
-			// Rol fresco desde DB al renovar la sesión
-			let user: Awaited<ReturnType<typeof findUserById>> | null = null;
-			try {
-				user = await findUserById((payload as { sub: string }).sub);
-			} catch {
+			// Usuario fresco desde DB al renovar: rol, isActive y tokenVersion.
+			const user = await findAuthUser((payload as { sub: string }).sub);
+			if (!user) {
 				set.status = 401;
 				return { message: "Invalid or expired refresh token" };
 			}
@@ -112,10 +136,22 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 				set.status = 403;
 				return { message: "User is inactive" };
 			}
+			// Un token emitido antes de un cambio de contraseña no se renueva.
+			if ((payload as { tv?: number }).tv !== user.tokenVersion) {
+				set.status = 401;
+				return { message: "Invalid or expired refresh token" };
+			}
 
 			return {
-				accessToken: await accessToken.sign({ sub: user.id, role: user.role }),
-				refreshToken: await refreshToken.sign({ sub: user.id }),
+				accessToken: await accessToken.sign({
+					sub: user.id,
+					role: user.role,
+					tv: user.tokenVersion,
+				}),
+				refreshToken: await refreshToken.sign({
+					sub: user.id,
+					tv: user.tokenVersion,
+				}),
 			};
 		},
 		{
@@ -125,6 +161,7 @@ export const authRoutes = new Elysia({ prefix: "/auth", tags: ["Auth"] })
 				400: errorMessageSchema,
 				401: errorMessageSchema,
 				403: errorMessageSchema,
+				429: errorMessageSchema,
 			},
 			detail: {
 				summary: "Refrescar tokens",

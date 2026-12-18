@@ -10,7 +10,9 @@ export type LiveMessage =
 	| { type: "pong" }
 	| { type: "error"; message: string };
 
-// Mapas en memoria: topic → Set de sockets
+// Mapas en memoria: topic → Set de sockets.
+// shortcut: el fanout vive en este proceso; con más de una instancia del API
+// cada una alcanza solo sus sockets. Mover a pub/sub cuando haya una segunda.
 const matchClients = new Map<string, Set<ServerWebSocket<unknown>>>();
 const groupClients = new Map<string, Set<ServerWebSocket<unknown>>>();
 
@@ -32,7 +34,12 @@ export function unsubscribeMatch(
 	matchId: string,
 	ws: ServerWebSocket<unknown>,
 ) {
-	matchClients.get(matchId)?.delete(ws);
+	const clients = matchClients.get(matchId);
+	if (!clients) return;
+	clients.delete(ws);
+	// El topic se va con el último socket: si no, cada partido visto deja una
+	// entrada vacía para siempre.
+	if (clients.size === 0) matchClients.delete(matchId);
 }
 
 export function publishMatch(matchId: string, message: LiveMessage) {
@@ -57,7 +64,10 @@ export function unsubscribeGroup(
 	groupId: string,
 	ws: ServerWebSocket<unknown>,
 ) {
-	groupClients.get(groupId)?.delete(ws);
+	const clients = groupClients.get(groupId);
+	if (!clients) return;
+	clients.delete(ws);
+	if (clients.size === 0) groupClients.delete(groupId);
 }
 
 export function publishGroup(groupId: string, message: LiveMessage) {
@@ -83,4 +93,13 @@ export function _matchClientCount(matchId: string): number {
 
 export function _groupClientCount(groupId: string): number {
 	return groupClients.get(groupId)?.size ?? 0;
+}
+
+// Cantidad de topics vivos (una entrada sin sockets indicaría la fuga).
+export function _matchTopicCount(): number {
+	return matchClients.size;
+}
+
+export function _groupTopicCount(): number {
+	return groupClients.size;
 }

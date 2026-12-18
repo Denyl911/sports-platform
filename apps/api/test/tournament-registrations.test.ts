@@ -360,6 +360,32 @@ describe("inscripción con ciclo de revisión (ADR 018)", () => {
 		expect(exhausted.status).toBe(403);
 	});
 
+	it("dos altas simultáneas no gastan dos veces el último uso", async () => {
+		const { stage, admin } = await setup();
+		const invitation = await seedInvitation(stage.id, {
+			createdBy: admin.id,
+			maxUses: 1,
+		});
+
+		const results = await Promise.all([
+			call(
+				"POST",
+				`/invitations/${invitation.token}/tournament-registrations`,
+				{
+					body: { newTeam: { name: "Uno" } },
+				},
+			),
+			call(
+				"POST",
+				`/invitations/${invitation.token}/tournament-registrations`,
+				{
+					body: { newTeam: { name: "Dos" } },
+				},
+			),
+		]);
+		expect(results.map((r) => r.status).sort()).toEqual([200, 403]);
+	});
+
 	it("un equipo no se inscribe dos veces en la edición y la cola no se mezcla entre torneos", async () => {
 		const { tournament, organizer, invitation } = await setup();
 		const team = await seedTeam(undefined, tournament.id);

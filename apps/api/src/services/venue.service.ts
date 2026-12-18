@@ -1,5 +1,5 @@
 import { db } from "@sports/db";
-import { tournaments, venues } from "@sports/db/tables";
+import { venues } from "@sports/db/tables";
 import type {
 	InsertVenue,
 	UpdateVenue,
@@ -7,6 +7,7 @@ import type {
 } from "@sports/schemas";
 import { and, asc, count, desc, eq, ilike } from "drizzle-orm";
 import { DomainError } from "./errors";
+import { assertTournamentExists } from "./scoped-ids.service";
 
 export async function listVenues(
 	filter: VenueFilterQuery,
@@ -48,15 +49,6 @@ export async function findVenueById(id: string) {
 
 	if (!venue) throw DomainError.notFound(`Venue '${id}' not found`);
 	return venue;
-}
-
-async function assertTournamentExists(tournamentId: string) {
-	const [tournament] = await db
-		.select({ id: tournaments.id })
-		.from(tournaments)
-		.where(eq(tournaments.id, tournamentId))
-		.limit(1);
-	if (!tournament) throw DomainError.notFound("Tournament not found");
 }
 
 export async function createVenue(data: InsertVenue) {

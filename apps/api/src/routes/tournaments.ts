@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
 	editionRefParamsSchema,
 	groupRefParamsSchema,
@@ -290,6 +289,7 @@ export const tournamentsRoutes = new Elysia({
 			params: editionRefParamsSchema,
 			body: t.Object({
 				...t.Omit(updateTournamentEditionSchema, [
+					"tournamentId",
 					"registrationOpensAt",
 					"registrationClosesAt",
 				]).properties,
@@ -445,7 +445,7 @@ export const tournamentsRoutes = new Elysia({
 		{
 			auth: true,
 			params: stageRefParamsSchema,
-			body: updateTournamentStageSchema,
+			body: t.Omit(updateTournamentStageSchema, ["editionId"]),
 			response: {
 				200: selectTournamentStageSchema,
 				400: errorMessageSchema,
@@ -489,7 +489,7 @@ export const tournamentsRoutes = new Elysia({
 	.patch(
 		"/editions/:editionId/stages/reorder",
 		async ({ params, body }) => {
-			reorderStages(params.editionId, body.stageIds);
+			await reorderStages(params.editionId, body.stageIds);
 			return { success: true };
 		},
 		{
@@ -591,7 +591,7 @@ export const tournamentsRoutes = new Elysia({
 		{
 			auth: true,
 			params: groupRefParamsSchema,
-			body: updateStageGroupSchema,
+			body: t.Omit(updateStageGroupSchema, ["stageId"]),
 			response: {
 				200: selectStageGroupSchema,
 				400: errorMessageSchema,

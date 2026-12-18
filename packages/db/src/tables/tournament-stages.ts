@@ -3,6 +3,7 @@ import { check } from "drizzle-orm/pg-core/checks";
 import { integer, jsonb, uuid, varchar } from "drizzle-orm/pg-core/columns";
 import { index, uniqueIndex } from "drizzle-orm/pg-core/indexes";
 import { pgTable } from "drizzle-orm/pg-core/table";
+import type { Json } from "drizzle-orm/utils";
 import { stageTypeEnum } from "./enums";
 import { tournamentEditions } from "./tournament-editions";
 
@@ -33,7 +34,10 @@ export const tournamentStages = pgTable(
 		name: varchar("name", { length: 50 }).notNull(),
 		stageType: stageTypeEnum("stage_type").notNull(),
 		sequenceOrder: integer("sequence_order").default(1).notNull(),
-		advancementRules: jsonb("advancement_rules").default({}).notNull(),
+		advancementRules: jsonb("advancement_rules")
+			.$type<Json>()
+			.default({})
+			.notNull(),
 	},
 	(t) => [
 		uniqueIndex("tournament_stages_edition_id_unique").on(t.editionId, t.id),

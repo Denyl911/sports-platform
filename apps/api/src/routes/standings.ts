@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 import {
 	groupRefParamsSchema,
 	selectStageStandingSchema,
@@ -85,7 +83,7 @@ export const standingItemRoutes = new Elysia({
 		{
 			auth: true,
 			params: standingRowIdParamsSchema,
-			body: updateStandingRowSchema,
+			body: t.Omit(updateStandingRowSchema, ["groupId", "teamId"]),
 			response: {
 				200: selectStageStandingSchema,
 				400: errorMessageSchema,

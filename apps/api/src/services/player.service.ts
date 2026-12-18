@@ -7,7 +7,6 @@ import {
 	tournamentEditions,
 	tournamentMembers,
 	tournamentRosters,
-	tournaments,
 } from "@sports/db/tables";
 import type {
 	InsertPlayer,
@@ -17,6 +16,7 @@ import type {
 import { and, asc, count, desc, eq, ilike, inArray, ne, or } from "drizzle-orm";
 import type { Json } from "drizzle-orm/utils";
 import { DomainError } from "./errors";
+import { assertTournamentExists } from "./scoped-ids.service";
 
 // Roles globales que ven la identidad de cualquier jugador. El organizer
 // ya no es global: lo es solo en su torneo (ADR 013 enmendado).
@@ -221,15 +221,6 @@ export async function listPlayerMatches(
 		})),
 		total: totalRows[0]?.count ?? 0,
 	};
-}
-
-async function assertTournamentExists(tournamentId: string) {
-	const [tournament] = await db
-		.select({ id: tournaments.id })
-		.from(tournaments)
-		.where(eq(tournaments.id, tournamentId))
-		.limit(1);
-	if (!tournament) throw DomainError.notFound("Tournament not found");
 }
 
 export async function createPlayer(data: InsertPlayer) {

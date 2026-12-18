@@ -20,7 +20,7 @@ import type {
 	RegistrationDetail,
 	RegistrationPlayerCreate,
 } from "@sports/schemas";
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { DomainError } from "./errors";
 import { createPresignedUploadUrl, mediaPublicUrl } from "./media.service";
 
@@ -269,10 +269,27 @@ export async function createRegistrationWithInvitation(
 			})
 			.returning();
 
-		await tx
+		// Reclamo atómico del uso: el chequeo de findInvitation es de afuera y
+		// dos altas simultáneas lo pasarían juntas. Si el reclamo no toca fila,
+		// la transacción entera (incluido el equipo nuevo) se revierte.
+		const [claimed] = await tx
 			.update(stageInvitationTokens)
 			.set({ usesCount: sql`${stageInvitationTokens.usesCount} + 1` })
-			.where(eq(stageInvitationTokens.id, invitation.id));
+			.where(
+				and(
+					eq(stageInvitationTokens.id, invitation.id),
+					eq(stageInvitationTokens.isActive, true),
+					gt(stageInvitationTokens.expiresAt, new Date()),
+					or(
+						isNull(stageInvitationTokens.maxUses),
+						lt(stageInvitationTokens.usesCount, stageInvitationTokens.maxUses),
+					),
+				),
+			)
+			.returning({ id: stageInvitationTokens.id });
+		if (!claimed) {
+			throw DomainError.forbidden("La invitación ya no está disponible.");
+		}
 
 		return { registration, teamId };
 	});
@@ -603,7 +620,7 @@ export async function deleteRegistrationPlayer(
 	await db
 		.delete(tournamentRegistrationPlayers)
 		.where(eq(tournamentRegistrationPlayers.id, playerRowId));
-	return { success: true };
+	return { success: true as const };
 }
 
 /** URL prefirmada autorizada por el token de edición; el asset queda ligado. */

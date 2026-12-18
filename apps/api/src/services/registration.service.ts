@@ -6,6 +6,7 @@ import type {
 } from "@sports/schemas";
 import { and, asc, count, eq, isNotNull, sql } from "drizzle-orm";
 import { DomainError } from "./errors";
+import { getStageTournamentId } from "./scoped-ids.service";
 import { findGroupById, findStageById } from "./stage.service";
 import { findTeamById } from "./team.service";
 
@@ -73,7 +74,16 @@ export async function findRegistrationById(id: string) {
 
 export async function registerTeamInStage(data: RegisterTeamInStage) {
 	const stage = await findStageById(data.stageId);
-	await findTeamById(data.teamId);
+	const team = await findTeamById(data.teamId);
+
+	// El equipo y la etapa viven en el mismo torneo (ADR 017): un id de otro
+	// torneo no entra por acá.
+	const stageTournamentId = await getStageTournamentId(stage.id);
+	if (team.tournamentId !== stageTournamentId) {
+		throw DomainError.badRequest(
+			`El equipo '${data.teamId}' no pertenece al torneo de la etapa '${data.stageId}'`,
+		);
+	}
 
 	// Un equipo no puede repetirse en la misma etapa
 	const [duplicate] = await db

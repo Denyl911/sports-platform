@@ -34,22 +34,30 @@ export const jwtMiddleware = new Elysia({ name: "jwt-auth" })
 				const payload = (await accessToken.verify(token).catch(() => null)) as {
 					sub?: string;
 					role?: string;
+					tv?: number;
 				} | null;
 
 				if (!payload?.sub) {
 					throw DomainError.unauthorized("Token inválido");
 				}
 
-				const user = await findAuthUser(payload.sub).catch(() => null);
+				const session = await findAuthUser(payload.sub).catch(() => null);
 
-				if (!user) {
+				if (!session) {
 					throw DomainError.unauthorized("Usuario no encontrado");
 				}
 
-				if (!user.isActive) {
+				if (!session.isActive) {
 					throw DomainError.unauthorized("Usuario desactivado");
 				}
 
+				// Cambiar la contraseña sube tokenVersion: los tokens con un `tv`
+				// viejo (o sin `tv`, emitidos antes) dejan de servir.
+				if (payload.tv !== session.tokenVersion) {
+					throw DomainError.unauthorized("Token inválido");
+				}
+
+				const { tokenVersion: _version, ...user } = session;
 				return {
 					user,
 					userId: user.id,

@@ -172,6 +172,30 @@ describe("partidos - choques de equipo y cancha", () => {
 		expect(JSON.stringify(res.error)).toContain("Los Tigres");
 	});
 
+	it("dos altas simultáneas del mismo equipo a la misma hora: una 200 y una 409", async () => {
+		const { organizer, tournament, stage } = await setupStage();
+		const tigers = await seedTeam("Los Tigres");
+		const eagles = await seedTeam("Las Águilas");
+		const lions = await seedTeam("Los Leones");
+		for (const team of [tigers, eagles, lions]) {
+			await seedRegistration(stage.id, team.id);
+		}
+
+		const body = (awayTeamId: string) => ({
+			tournamentId: tournament.id,
+			stageId: stage.id,
+			homeTeamId: tigers.id,
+			awayTeamId,
+			scheduledAt: SATURDAY.toISOString(),
+		});
+		const headers = await h(organizer);
+		const results = await Promise.all([
+			api.matches.post(body(eagles.id) as never, { headers }),
+			api.matches.post(body(lions.id) as never, { headers }),
+		]);
+		expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+	});
+
 	it("un partido cancelado no ocupa el horario", async () => {
 		const { organizer, stage } = await setupStage();
 		const tigers = await seedTeam("Los Tigres");
