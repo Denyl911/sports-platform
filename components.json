@@ -14,5 +14,8 @@
     "components": "@sports/ui/src/components",
     "utils": "@sports/ui/src/lib/utils",
     "ui": "@sports/ui/src/components/ui"
+  },
+  "registries": {
+    "@react-bits": "https://reactbits.dev/r/{name}.json"
   }
 }
