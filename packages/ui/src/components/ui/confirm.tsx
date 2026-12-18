@@ -1,5 +1,4 @@
 import * as React from "react";
-import HoldButton from "../bits/HoldButton";
 import { Button } from "./button";
 import { DECORATIVE, TriangleAlert } from "./icon";
 
@@ -61,15 +60,15 @@ export function ConfirmProvider({ children }: ConfirmProviderProps) {
 					}}
 				>
 					<div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
-					<div className="relative w-full max-w-md rounded-2xl border border-border bg-[linear-gradient(165deg,var(--card),var(--muted))] p-6 shadow-[0_24px_48px_rgba(23,58,64,0.25)]">
+					<div className="relative w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg">
 						<div className="flex items-start gap-3">
 							{pending.options.destructive !== false && (
-								<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[rgba(196,71,71,0.12)] text-[#9f3030]">
+								<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
 									<TriangleAlert {...DECORATIVE} className="size-4" />
 								</span>
 							)}
 							<div className="min-w-0">
-								<h2 className="text-lg font-bold text-foreground">
+								<h2 className="text-lg font-medium text-foreground">
 									{pending.options.title}
 								</h2>
 								{pending.options.description && (
@@ -88,25 +87,18 @@ export function ConfirmProvider({ children }: ConfirmProviderProps) {
 							>
 								{pending.options.cancelLabel ?? "Cancelar"}
 							</Button>
-							{pending.options.destructive === false ? (
-								<Button
-									type="button"
-									variant="default"
-									size="sm"
-									onClick={() => answer(true)}
-								>
-									{pending.options.confirmLabel ?? "Confirmar"}
-								</Button>
-							) : (
-								<HoldButton
-									size="sm"
-									holdTime={800}
-									onHold={() => answer(true)}
-									doneLabel="Confirmado"
-								>
-									{pending.options.confirmLabel ?? "Mantener para confirmar"}
-								</HoldButton>
-							)}
+							<Button
+								type="button"
+								variant={
+									pending.options.destructive === false
+										? "default"
+										: "destructive"
+								}
+								size="sm"
+								onClick={() => answer(true)}
+							>
+								{pending.options.confirmLabel ?? "Confirmar"}
+							</Button>
 						</div>
 					</div>
 				</div>
