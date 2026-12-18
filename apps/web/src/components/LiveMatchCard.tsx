@@ -27,7 +27,14 @@ export interface LiveMatchItem {
  * se mueve sin recargar. Un socket por partido en vivo (la API hace fanout
  * por partido); el resto de la página sigue siendo SSR.
  */
-export function LiveMatchCard({ match }: { match: LiveMatchItem }) {
+export function LiveMatchCard({
+	match,
+	search,
+}: {
+	match: LiveMatchItem;
+	/** Contexto que viaja al detalle (p. ej. el torneo del micrositio). */
+	search?: { tournamentId?: string };
+}) {
 	const [score, setScore] = React.useState({
 		home: match.homeScore ?? 0,
 		away: match.awayScore ?? 0,
@@ -65,6 +72,7 @@ export function LiveMatchCard({ match }: { match: LiveMatchItem }) {
 		<Link
 			to="/matches/$matchId"
 			params={{ matchId: match.id }}
+			search={search}
 			className="block no-underline"
 		>
 			<MatchCard

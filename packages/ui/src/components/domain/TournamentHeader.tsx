@@ -3,10 +3,14 @@ import { cn } from "../../lib/utils";
 import { Badge } from "../ui/badge";
 import {
 	CalendarDays,
+	CircleDot,
 	DECORATIVE,
 	Dumbbell,
+	Goal,
 	Layers,
+	type LucideIcon,
 	MapPin,
+	Swords,
 	Table2,
 } from "../ui/icon";
 
@@ -162,33 +166,36 @@ export function VenuePill({
 	);
 }
 
+/** El deporte, como glifo de línea: un icono por id conocido, Dumbbell si no. */
+const SPORT_GLYPHS: Record<string, LucideIcon> = {
+	football: Goal,
+	futsal: Goal,
+	"football-7": Goal,
+	basketball: CircleDot,
+	"basketball-3x3": CircleDot,
+	volleyball: CircleDot,
+	"beach-volleyball": CircleDot,
+	baseball: Swords,
+	softball: Swords,
+	tennis: CircleDot,
+	"tennis-best-of-5": CircleDot,
+};
+
 export function SportIcon({
 	sportId,
 	className,
 	...props
 }: { sportId: string } & React.HTMLAttributes<HTMLDivElement>) {
-	const emoji: Record<string, string> = {
-		football: "⚽",
-		futsal: "⚽",
-		"football-7": "⚽",
-		basketball: "🏀",
-		"basketball-3x3": "🏀",
-		volleyball: "🏐",
-		"beach-volleyball": "🏐",
-		baseball: "⚾",
-		softball: "🥎",
-		tennis: "🎾",
-		"tennis-best-of-5": "🎾",
-	};
+	const Glyph = SPORT_GLYPHS[sportId] ?? Dumbbell;
 	return (
 		<div
 			className={cn(
-				"flex h-8 w-8 items-center justify-center rounded-full border border-border bg-accent text-sm",
+				"flex h-8 w-8 items-center justify-center rounded-full border border-border bg-accent",
 				className,
 			)}
 			{...props}
 		>
-			{emoji[sportId] ?? "🏅"}
+			<Glyph {...DECORATIVE} className="size-4" />
 		</div>
 	);
 }

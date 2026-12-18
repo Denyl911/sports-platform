@@ -363,6 +363,7 @@ function TournamentLandingPage() {
 							{live.map((match) => (
 								<LiveMatchCard
 									key={match.id}
+									search={{ tournamentId: tournament.id }}
 									match={{
 										...match,
 										roundLabel: stageNameById.get(match.stageId),
@@ -382,6 +383,7 @@ function TournamentLandingPage() {
 										key={match.id}
 										to="/matches/$matchId"
 										params={{ matchId: match.id }}
+										search={{ tournamentId: tournament.id }}
 										className="no-underline"
 									>
 										<MatchCard

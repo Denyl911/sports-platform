@@ -173,13 +173,16 @@ export default function Header() {
 
 	// Dentro de un torneo, el header deja de vender el SaaS y pasa a ser el del
 	// micrositio: nombre del torneo + sus secciones. El id viaja en la URL de las
-	// páginas encadenadas; en /t/:slug el torneo se resuelve por su slug.
+	// páginas encadenadas (search param o /tournaments/:id); en /t/:slug el
+	// torneo se resuelve por su slug.
 	const tournamentIdFromUrl =
 		new URLSearchParams(searchStr).get("tournamentId") ?? undefined;
+	const tournamentIdFromPath = /^\/tournaments\/([^/]+)/.exec(pathname)?.[1];
+	const tournamentId = tournamentIdFromUrl ?? tournamentIdFromPath;
 	const slugFromPath = /^\/t\/([^/]+)/.exec(pathname)?.[1];
 	const competitionPath =
 		Boolean(slugFromPath) ||
-		Boolean(tournamentIdFromUrl) ||
+		Boolean(tournamentId) ||
 		pathname.startsWith("/editions/") ||
 		pathname.startsWith("/stages/") ||
 		pathname.startsWith("/standings/");
@@ -187,14 +190,12 @@ export default function Header() {
 	const { data: contextTournamentData } = useQuery({
 		queryKey: slugFromPath
 			? queryKeys.tournaments.list({ slug: slugFromPath })
-			: queryKeys.tournaments.detail(tournamentIdFromUrl ?? ""),
+			: queryKeys.tournaments.detail(tournamentId ?? ""),
 		queryFn: () =>
 			slugFromPath
 				? unwrap(api.tournaments.get({ query: { slug: slugFromPath } }))
-				: unwrap(
-						api.tournaments({ tournamentId: tournamentIdFromUrl ?? "" }).get(),
-					),
-		enabled: competitionPath && Boolean(slugFromPath || tournamentIdFromUrl),
+				: unwrap(api.tournaments({ tournamentId: tournamentId ?? "" }).get()),
+		enabled: competitionPath && Boolean(slugFromPath || tournamentId),
 		staleTime: 5 * 60_000,
 	});
 	// El nombre sale de una query: el servidor la resuelve y el primer render
@@ -216,17 +217,19 @@ export default function Header() {
 
 	const competitionHubTo = slugFromPath
 		? `/t/${slugFromPath}`
-		: tournamentIdFromUrl
-			? `/tournaments/${tournamentIdFromUrl}`
+		: tournamentId
+			? `/tournaments/${tournamentId}`
 			: "/tournaments";
-	const competitionMatchesTo = tournamentIdFromUrl
-		? `/matches?tournamentId=${tournamentIdFromUrl}`
+	// En /t/:slug el id no está en la URL: sale de la query del torneo ya
+	// resuelta, para que "Partidos" no pierda el contexto de la competencia.
+	const contextTournamentId = contextTournament?.id ?? tournamentId;
+	const competitionMatchesTo = contextTournamentId
+		? `/matches?tournamentId=${contextTournamentId}`
 		: "/matches";
 	const navItems: NavItem[] = competitionPath
 		? [
 				{ to: competitionHubTo, label: "Torneo", icon: Trophy },
 				{ to: competitionMatchesTo, label: "Partidos", icon: Swords },
-				{ to: "/sports", label: "Deportes", icon: Dumbbell },
 			]
 		: PRIMARY_NAV;
 
@@ -406,12 +409,6 @@ export default function Header() {
 								to={competitionMatchesTo}
 								label="Partidos"
 								icon={Swords}
-								onNavigate={() => setMenuOpen(false)}
-							/>
-							<SheetLink
-								to="/sports"
-								label="Deportes"
-								icon={Dumbbell}
 								onNavigate={() => setMenuOpen(false)}
 							/>
 							<SheetLink

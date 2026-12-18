@@ -82,6 +82,9 @@ function MatchDetailPage() {
 			].map(({ id, name }) => ({ id, name })),
 		[match.homeTeam, match.awayTeam],
 	);
+	const tournamentQuery = match.tournament
+		? `?tournamentId=${match.tournament.id}`
+		: "";
 	const chain = [
 		...(match.tournament
 			? [
@@ -92,10 +95,20 @@ function MatchDetailPage() {
 				]
 			: []),
 		...(match.edition
-			? [{ label: match.edition.name, to: `/editions/${match.edition.id}` }]
+			? [
+					{
+						label: match.edition.name,
+						to: `/editions/${match.edition.id}${tournamentQuery}`,
+					},
+				]
 			: []),
 		...(match.stage
-			? [{ label: match.stage.name, to: `/stages/${match.stage.id}` }]
+			? [
+					{
+						label: match.stage.name,
+						to: `/stages/${match.stage.id}${tournamentQuery}`,
+					},
+				]
 			: []),
 		{ label: "Partido" },
 	];

@@ -16,6 +16,8 @@ import {
 	ShieldCheck,
 	Sparkles,
 	SplitText,
+	SportIcon,
+	SpotlightCard,
 	Swords,
 	Trophy,
 	Users,
@@ -166,7 +168,11 @@ function LandingPage() {
 						</div>
 
 						<div className="relative">
-							<div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+							<SpotlightCard
+								className="rounded-xl p-4"
+								spotlightColor="var(--primary)"
+								intensity={0.12}
+							>
 								<div className="flex flex-wrap items-center justify-between gap-2 px-1">
 									<span className="text-xs font-medium text-muted-foreground">
 										Llave · Eliminación directa
@@ -190,7 +196,7 @@ function LandingPage() {
 										Tigres vs Pumas · Cancha 2
 									</p>
 								</div>
-							</div>
+							</SpotlightCard>
 						</div>
 					</div>
 				</div>
@@ -202,18 +208,28 @@ function LandingPage() {
 						Un solo sistema para:
 					</span>
 					{[
-						"Fútbol",
-						"Básquet",
-						"Vóley",
-						"Béisbol",
-						"Tenis",
-						"Sóftbol",
-						"y más",
+						{ id: "football", name: "Fútbol" },
+						{ id: "basketball", name: "Básquet" },
+						{ id: "volleyball", name: "Vóley" },
+						{ id: "baseball", name: "Béisbol" },
+						{ id: "tennis", name: "Tenis" },
+						{ id: "softball", name: "Sóftbol" },
 					].map((sport) => (
-						<Badge key={sport} variant="outline" className="bg-background/60">
-							{sport}
+						<Badge
+							key={sport.id}
+							variant="outline"
+							className="gap-1.5 bg-background/60"
+						>
+							<SportIcon
+								sportId={sport.id}
+								className="size-5 border-0 bg-transparent"
+							/>
+							{sport.name}
 						</Badge>
 					))}
+					<Badge variant="outline" className="bg-background/60">
+						y más
+					</Badge>
 				</div>
 			</section>
 
@@ -226,21 +242,25 @@ function LandingPage() {
 					/>
 					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 						{FEATURES.map((feature) => (
-							<article
+							<SpotlightCard
 								key={feature.title}
-								className="h-full rounded-lg border border-border bg-card p-5"
+								className="h-full rounded-lg p-5"
+								spotlightColor="var(--primary)"
+								intensity={0.08}
 							>
-								<feature.icon
-									{...DECORATIVE}
-									className="size-5 text-muted-foreground"
-								/>
-								<h3 className="mt-4 text-base font-semibold text-foreground">
-									{feature.title}
-								</h3>
-								<p className="mt-1 text-sm text-muted-foreground">
-									{feature.body}
-								</p>
-							</article>
+								<article className="h-full">
+									<feature.icon
+										{...DECORATIVE}
+										className="size-5 text-muted-foreground"
+									/>
+									<h3 className="mt-4 text-base font-medium text-foreground">
+										{feature.title}
+									</h3>
+									<p className="mt-1 text-sm text-muted-foreground">
+										{feature.body}
+									</p>
+								</article>
+							</SpotlightCard>
 						))}
 					</div>
 				</section>
@@ -297,7 +317,7 @@ function LandingPage() {
 						{FAQ_ITEMS.map((item) => (
 							<details
 								key={item.question}
-								className="group rounded-xl border border-border bg-card p-4"
+								className="group rounded-lg border border-border bg-card p-4"
 							>
 								<summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-foreground">
 									{item.question}

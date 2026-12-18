@@ -1,6 +1,7 @@
 import { Button, Input, Label, Select, toast, UserPlus } from "@sports/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
+import { AuthShell } from "../../components/AuthShell";
 import { useAuth } from "../../lib/auth";
 
 export const Route = createFileRoute("/auth/register")({
@@ -44,17 +45,19 @@ function RegisterPage() {
 	}
 
 	return (
-		<div className="flex min-h-[calc(100dvh-9rem)] items-center justify-center px-4 py-12">
-			<form
-				onSubmit={onSubmit}
-				className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-6 shadow-sm"
-			>
-				<h1 className="text-2xl font-semibold tracking-tight text-foreground">
-					Crear cuenta
-				</h1>
+		<AuthShell
+			title="Crear cuenta"
+			description="Para organizar torneos o seguir los que te interesan."
+			footer={
 				<p className="text-sm text-muted-foreground">
-					Creá tu cuenta para organizar torneos o seguir los que te interesan.
+					¿Ya tenés cuenta?{" "}
+					<Link to="/auth/login" className="font-medium text-foreground">
+						Iniciá sesión
+					</Link>
 				</p>
+			}
+		>
+			<form onSubmit={onSubmit} className="space-y-4">
 				<div className="space-y-2">
 					<Label htmlFor="fullName">Nombre completo</Label>
 					<Input
@@ -115,13 +118,7 @@ function RegisterPage() {
 				>
 					{pending ? "Registrando…" : "Crear cuenta"}
 				</Button>
-				<p className="text-center text-sm text-muted-foreground">
-					¿Ya tenés cuenta?{" "}
-					<Link to="/auth/login" className="font-medium text-foreground">
-						Iniciá sesión
-					</Link>
-				</p>
 			</form>
-		</div>
+		</AuthShell>
 	);
 }

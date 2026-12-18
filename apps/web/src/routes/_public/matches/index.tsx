@@ -179,6 +179,11 @@ function MatchesPage() {
 						key={m.id}
 						to="/matches/$matchId"
 						params={{ matchId: m.id }}
+						search={
+							search.tournamentId
+								? { tournamentId: search.tournamentId }
+								: undefined
+						}
 						className="no-underline"
 					>
 						<MatchCard

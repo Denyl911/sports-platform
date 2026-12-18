@@ -1,14 +1,7 @@
-import {
-	Button,
-	DECORATIVE,
-	Info,
-	Input,
-	Label,
-	LogIn,
-	toast,
-} from "@sports/ui";
+import { Button, Input, Label, LogIn, toast } from "@sports/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
+import { AuthShell } from "../../components/AuthShell";
 import { useAuth } from "../../lib/auth";
 
 export const Route = createFileRoute("/auth/login")({
@@ -57,18 +50,19 @@ function LoginPage() {
 	}
 
 	return (
-		<div className="flex min-h-[calc(100dvh-9rem)] items-center justify-center px-4 py-12">
-			<form
-				onSubmit={onSubmit}
-				className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-6 shadow-sm"
-			>
-				<h1 className="text-2xl font-semibold tracking-tight text-foreground">
-					Iniciar sesión
-				</h1>
-				<p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-					<Info {...DECORATIVE} className="mt-0.5 size-4 shrink-0" />
-					<span>Ingresá con el email y la contraseña de tu cuenta.</span>
+		<AuthShell
+			title="Iniciar sesión"
+			description="Ingresá con el email y la contraseña de tu cuenta."
+			footer={
+				<p className="text-sm text-muted-foreground">
+					¿No tenés cuenta?{" "}
+					<Link to="/auth/register" className="font-medium text-foreground">
+						Registrate
+					</Link>
 				</p>
+			}
+		>
+			<form onSubmit={onSubmit} className="space-y-4">
 				<div className="space-y-2">
 					<Label htmlFor="email">Email</Label>
 					<Input
@@ -104,13 +98,7 @@ function LoginPage() {
 				>
 					{pending ? "Entrando…" : "Entrar"}
 				</Button>
-				<p className="text-center text-sm text-muted-foreground">
-					¿No tenés cuenta?{" "}
-					<Link to="/auth/register" className="font-medium text-foreground">
-						Registrate
-					</Link>
-				</p>
 			</form>
-		</div>
+		</AuthShell>
 	);
 }
