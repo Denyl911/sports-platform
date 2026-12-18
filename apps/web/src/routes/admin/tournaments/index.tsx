@@ -6,10 +6,8 @@ import {
 } from "@sports/api-client/hooks";
 import {
 	ArrowRight,
-	Badge,
 	Button,
 	Card,
-	CardTitle,
 	DECORATIVE,
 	Plus,
 	Select,
@@ -19,10 +17,8 @@ import {
 	useConfirm,
 } from "@sports/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import * as React from "react";
 import { AdminListPager } from "../../../components/AdminListPager";
-import { AdminPanel } from "../../../components/admin-ui";
-import { CreateTournamentWizard } from "../../../components/CreateTournamentWizard";
+import { AdminPageHeader } from "../../../components/AdminPageHeader";
 import { FirstTournamentGuide } from "../../../components/FirstTournamentGuide";
 import {
 	type AdminListSearch,
@@ -53,7 +49,6 @@ function AdminTournamentsPage() {
 	const { data: sportsData } = useSports(api);
 	const del = useDeleteTournament(api);
 	const confirm = useConfirm();
-	const [wizardOpen, setWizardOpen] = React.useState(false);
 
 	const envelope = tournamentsData as
 		| {
@@ -88,20 +83,20 @@ function AdminTournamentsPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-				Torneos
-			</h1>
-
-			{canAdmin && (
-				<AdminPanel
-					title="Crear torneo"
-					description="Deporte, torneo, edición y primera etapa en un solo flujo guiado."
-				>
-					<Button icon={Plus} onClick={() => setWizardOpen(true)}>
-						Crear torneo
-					</Button>
-				</AdminPanel>
-			)}
+			<AdminPageHeader
+				title="Torneos"
+				description="Ediciones, etapas y equipos de cada competencia."
+				actions={
+					canAdmin && (
+						<Button
+							icon={Plus}
+							onClick={() => void navigate({ to: "/admin/tournaments/new" })}
+						>
+							Crear torneo
+						</Button>
+					)
+				}
+			/>
 
 			<AdminListPager
 				search={search}
@@ -110,7 +105,7 @@ function AdminTournamentsPage() {
 				itemMany="torneos"
 				hasOrder={false}
 				extra={
-					<span className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+					<span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
 						Ordenar
 						<Select
 							aria-label="Ordenar los torneos"
@@ -135,57 +130,55 @@ function AdminTournamentsPage() {
 			/>
 
 			{isPending ? (
-				<div className="grid gap-3 sm:grid-cols-2">
-					<Skeleton className="h-28 rounded-xl" />
-					<Skeleton className="h-28 rounded-xl" />
-					<Skeleton className="h-28 rounded-xl" />
-					<Skeleton className="h-28 rounded-xl" />
+				<div className="space-y-2">
+					<Skeleton className="h-14 rounded-lg" />
+					<Skeleton className="h-14 rounded-lg" />
+					<Skeleton className="h-14 rounded-lg" />
 				</div>
-			) : tournaments.length === 0 ? (
+			) : total === 0 ? (
 				<FirstTournamentGuide cta={false} />
+			) : tournaments.length === 0 ? (
+				<p className="m-0 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+					No hay torneos en esta página.
+				</p>
 			) : (
-				<div className="grid gap-3 sm:grid-cols-2">
-					{tournaments.map((t) => (
-						<Card
-							key={t.id}
-							className="group flex flex-col justify-between gap-3 p-4"
-						>
-							<div className="flex items-start justify-between gap-3">
-								<div className="min-w-0">
-									<CardTitle className="truncate text-base">{t.name}</CardTitle>
-									<Badge variant="outline" className="mt-2">
-										{sportNames.get(t.sportId) ?? t.sportId}
-									</Badge>
-								</div>
+				<Card className="overflow-hidden p-0">
+					<div className="divide-y divide-border/60">
+						{tournaments.map((t) => (
+							<div key={t.id} className="group flex items-center gap-1 px-2">
+								<Link
+									to="/admin/tournaments/$tournamentId"
+									params={{ tournamentId: t.id }}
+									className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-3 no-underline hover:bg-accent/40"
+								>
+									<span className="min-w-0 flex-1">
+										<span className="block truncate text-sm font-medium text-foreground">
+											{t.name}
+										</span>
+										<span className="block truncate text-xs text-muted-foreground">
+											{sportNames.get(t.sportId) ?? t.sportId}
+										</span>
+									</span>
+									<ArrowRight
+										{...DECORATIVE}
+										className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+									/>
+								</Link>
 								{canAdmin && (
 									<Button
-										variant="destructive"
+										variant="ghost"
 										size="icon-sm"
 										icon={Trash2}
-										aria-label="Eliminar"
+										aria-label={`Eliminar ${t.name}`}
 										title="Eliminar"
-										className="shrink-0"
+										className="shrink-0 text-muted-foreground hover:text-destructive"
 										onClick={() => onDelete(t.id, t.name)}
 									/>
 								)}
 							</div>
-							<Link
-								to="/admin/tournaments/$tournamentId"
-								params={{ tournamentId: t.id }}
-								className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-foreground no-underline"
-							>
-								Ediciones y etapas
-								<ArrowRight
-									{...DECORATIVE}
-									className="size-4 transition-transform group-hover:translate-x-0.5"
-								/>
-							</Link>
-						</Card>
-					))}
-				</div>
-			)}
-			{wizardOpen && (
-				<CreateTournamentWizard onClose={() => setWizardOpen(false)} />
+						))}
+					</div>
+				</Card>
 			)}
 		</div>
 	);

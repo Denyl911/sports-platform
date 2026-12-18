@@ -1,3 +1,4 @@
+import { cn, Input } from "@sports/ui";
 import * as React from "react";
 import { CATEGORIES } from "../lib/categories";
 
@@ -8,6 +9,10 @@ type CategoryFieldProps = {
 	placeholder?: string;
 };
 
+/**
+ * Categoría con chips: el valor libre se escribe, los chips son atajos del
+ * catálogo. Un solo control de texto (sin datalist: los chips ya listan todo).
+ */
 export default function CategoryField({
 	id,
 	value,
@@ -41,26 +46,12 @@ export default function CategoryField({
 
 	return (
 		<div className="flex flex-col">
-			<input
+			<Input
 				id={id}
-				list={`${id}-options`}
 				value={display}
 				onChange={(e) => handleInputChange(e.target.value)}
 				placeholder={placeholder}
-				className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-foreground focus:ring-1 focus:ring-foreground"
 			/>
-			<datalist id={`${id}-options`}>
-				{(
-					Object.entries(CATEGORIES) as [
-						keyof typeof CATEGORIES,
-						(typeof CATEGORIES)[keyof typeof CATEGORIES],
-					][]
-				).map(([val, { label: l }]) => (
-					<option key={val} value={val}>
-						{l}
-					</option>
-				))}
-			</datalist>
 			<div className="mt-1.5 flex flex-wrap gap-1">
 				{(
 					Object.entries(CATEGORIES) as [
@@ -72,12 +63,14 @@ export default function CategoryField({
 						key={val}
 						type="button"
 						title={description}
+						aria-pressed={value === val}
 						onClick={() => handleChipClick(val)}
-						className={`rounded-full border px-2 py-0.5 text-xs font-medium transition ${
+						className={cn(
+							"rounded-md border px-2 py-0.5 text-xs font-medium transition-colors",
 							value === val
-								? "border-slate-900 bg-slate-900 text-white"
-								: "border-border bg-accent text-foreground hover:border-foreground"
-						}`}
+								? "border-primary bg-primary text-primary-foreground"
+								: "border-border bg-accent text-foreground hover:border-foreground/30",
+						)}
 					>
 						{l}
 					</button>

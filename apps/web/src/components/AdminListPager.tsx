@@ -70,7 +70,7 @@ export function AdminListPager({
 				</form>
 			)}
 			{hasOrder !== false && (
-				<span className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+				<span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
 					<ArrowUpDown {...DECORATIVE} className="size-3.5" />
 					Orden
 					<Select

@@ -7,25 +7,21 @@ import {
 } from "@sports/api-client/hooks";
 import {
 	ArrowRight,
-	Building2,
-	CountUp,
+	Button,
 	DECORATIVE,
-	Dumbbell,
 	EmptyState,
-	Gauge,
-	type LucideIcon,
+	Layers,
 	MATCH_STATUS_LABELS,
-	MapPin,
 	Radio,
 	Swords,
 	Trophy,
-	UserCog,
-	UserRound,
 	Users,
 } from "@sports/ui";
 import { useQueries } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { FirstTournamentGuide } from "../../components/FirstTournamentGuide";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AdminNextStep } from "../../components/AdminNextStep";
+import { AdminPageHeader } from "../../components/AdminPageHeader";
+import { useActiveTournament } from "../../components/admin-tournament";
 import { SectionHeader } from "../../components/SectionHeader";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -43,166 +39,165 @@ function AdminDashboard() {
 	const { data: liveData } = useMatches(api, { status: "in_progress" });
 	const { data: usersData } = useUsers(api, undefined, { enabled: isAdmin });
 
-	const totals = {
-		torneos: (tournamentsData as { total: number } | undefined)?.total,
-		enVivo: (liveData as { total: number } | undefined)?.total,
-		usuarios: (usersData as { total: number } | undefined)?.total,
-	};
+	const tournamentsTotal =
+		(tournamentsData as { total: number } | undefined)?.total ?? 0;
+	const usersTotal = (usersData as { total: number } | undefined)?.total;
+	const live = liveData as
+		| { items?: MatchWithTeams[]; total: number }
+		| undefined;
 
-	const cards = [
-		{
-			to: "/admin/tournaments",
-			title: "Torneos",
-			desc: "Ediciones, etapas, grupos y miembros.",
-			icon: Trophy,
-			stat: totals.torneos,
-			statOne: "torneo",
-			statMany: "torneos",
-		},
-		{
-			to: "/admin/clubs",
-			title: "Clubes",
-			desc: "Catálogo de clubes.",
-			icon: Building2,
-		},
-		{
-			to: "/admin/teams",
-			title: "Equipos",
-			desc: "Equipos por club y categoría.",
-			icon: Users,
-		},
-		{
-			to: "/admin/players",
-			title: "Jugadores",
-			desc: "Registro de jugadores.",
-			icon: UserRound,
-		},
-		{
-			to: "/admin/venues",
-			title: "Sedes",
-			desc: "Canchas y sedes de partidos.",
-			icon: MapPin,
-		},
-		{
-			to: "/admin/sports",
-			title: "Deportes",
-			desc: "Deportes y tipos de evento.",
-			icon: Dumbbell,
-		},
-		{
-			to: "/admin/users",
-			title: "Usuarios",
-			desc: "Usuarios y membresías por torneo.",
-			icon: UserCog,
-			stat: totals.usuarios,
-			statOne: "usuario",
-			statMany: "usuarios",
-		},
-	];
+	const meta = [
+		`${tournamentsTotal} ${tournamentsTotal === 1 ? "torneo" : "torneos"}`,
+		isAdmin && usersTotal != null ? `${usersTotal} usuarios` : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
 
 	return (
-		<div className="space-y-8">
-			<div className="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<p className="m-0 text-xs font-medium text-muted-foreground">
-						Administración
-					</p>
-					<h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-						Panel
-					</h1>
-					<p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-						{isStaff
-							? "Tus partidos y los torneos en los que participás."
-							: "Torneos, fixture y personas en un mismo lugar."}
-					</p>
-				</div>
-				{totals.enVivo != null && totals.enVivo > 0 && (
-					<span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-sm font-semibold text-primary">
-						<Radio {...DECORATIVE} className="size-4" />
-						{totals.enVivo} en vivo
-					</span>
-				)}
-			</div>
+		<div className="space-y-6">
+			<AdminPageHeader
+				kicker={isStaff ? "Tu trabajo del día" : meta}
+				title={isStaff ? "Tus partidos" : "Panel"}
+				description={
+					isStaff
+						? "Los torneos en los que tenés un rol y sus partidos."
+						: "El estado de la competencia y el próximo paso."
+				}
+			/>
 
-			{isStaff && user && <MyMatches userId={user.id} />}
-
-			{!isStaff && (
+			{isStaff ? (
+				user && <MyMatches userId={user.id} />
+			) : (
 				<>
-					<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-						<StatCard
-							label="Torneos"
-							value={totals.torneos}
-							icon={Trophy}
-							to="/admin/tournaments"
-						/>
-						<StatCard
-							label="Equipos"
-							value={undefined}
-							icon={Users}
-							to="/admin/teams"
-						/>
-						{isAdmin && (
-							<StatCard
-								label="Usuarios"
-								value={totals.usuarios}
-								icon={UserCog}
-								to="/admin/users"
-							/>
-						)}
-						<StatCard
-							label="En vivo"
-							value={totals.enVivo}
-							icon={Radio}
-							to="/matches"
-						/>
-					</div>
-
-					{totals.torneos === 0 && isAdmin && <FirstTournamentGuide />}
-
-					<section>
-						<SectionHeader
-							icon={Gauge}
-							title="Accesos rápidos"
-							subtitle="Cada área del catálogo y de la competencia."
-						/>
-						<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-							{cards.map((c) => (
-								<Link
-									key={c.to}
-									to={c.to}
-									className="group relative block overflow-hidden rounded-lg border border-border bg-card p-5 no-underline transition-colors hover:border-[color-mix(in_oklab,var(--foreground)_14%,var(--border))]"
-								>
-									<div className="relative flex items-start justify-between gap-3">
-										<c.icon
-											{...DECORATIVE}
-											className="size-5 text-muted-foreground"
-										/>
-										<ArrowRight
-											{...DECORATIVE}
-											className="size-4 text-muted-foreground transition-colors group-hover:text-foreground"
-										/>
-									</div>
-									<h3 className="relative mt-4 text-base font-semibold text-foreground">
-										{c.title}
-									</h3>
-									<p className="relative mt-1 text-sm text-muted-foreground">
-										{c.desc}
-									</p>
-									{c.stat != null && (
-										<p className="relative mt-3 font-mono text-2xl font-semibold text-foreground tabular-nums">
-											<CountUp to={c.stat} duration={1} />{" "}
-											<span className="font-sans text-sm font-normal text-muted-foreground">
-												{c.stat === 1 ? c.statOne : c.statMany}
-											</span>
-										</p>
-									)}
-								</Link>
-							))}
-						</div>
-					</section>
+					<NextStep />
+					<LiveMatches items={live?.items ?? []} total={live?.total ?? 0} />
 				</>
 			)}
 		</div>
+	);
+}
+
+/** El próximo paso, calculado con el contexto que el shell ya tiene. */
+function NextStep() {
+	const navigate = useNavigate();
+	const { activeTournament, activeStage } = useActiveTournament();
+
+	if (!activeTournament) {
+		return (
+			<AdminNextStep
+				icon={Trophy}
+				title="Creá tu primer torneo"
+				description="Deporte, torneo, edición y primera etapa en un solo flujo."
+				action={
+					<Button
+						onClick={() => void navigate({ to: "/admin/tournaments/new" })}
+					>
+						Crear torneo
+					</Button>
+				}
+			/>
+		);
+	}
+
+	if (!activeStage) {
+		return (
+			<AdminNextStep
+				icon={Layers}
+				title={`Armá la estructura de ${activeTournament.name}`}
+				description="Creá una edición y su primera etapa para empezar a jugar."
+				action={
+					<Button
+						variant="outline"
+						onClick={() =>
+							void navigate({
+								to: "/admin/tournaments/$tournamentId",
+								params: { tournamentId: activeTournament.id },
+							})
+						}
+					>
+						Abrir ficha
+					</Button>
+				}
+			/>
+		);
+	}
+
+	return (
+		<AdminNextStep
+			icon={Users}
+			title={`Trabajá en ${activeStage.name}`}
+			description="Inscribí equipos, armá grupos y generá el fixture."
+			action={
+				<Button
+					variant="outline"
+					onClick={() =>
+						void navigate({
+							to: "/admin/stages/$stageId",
+							params: { stageId: activeStage.id },
+							search: {
+								editionId: activeStage.editionId,
+								tournamentId: activeTournament.id,
+							},
+						})
+					}
+				>
+					Abrir etapa
+				</Button>
+			}
+		/>
+	);
+}
+
+/** Los partidos en curso, como filas de marcador. */
+function LiveMatches({
+	items,
+	total,
+}: {
+	items: MatchWithTeams[];
+	total: number;
+}) {
+	return (
+		<section>
+			<SectionHeader
+				icon={Radio}
+				title="En vivo"
+				subtitle={
+					total === 0
+						? "Sin partidos en curso."
+						: `${total} ${total === 1 ? "partido" : "partidos"} en curso`
+				}
+			/>
+			{items.length > 0 && (
+				<div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card">
+					{items.slice(0, 5).map((match) => (
+						<Link
+							key={match.id}
+							to="/admin/matches/$matchId"
+							params={{ matchId: match.id }}
+							className="flex items-center gap-3 px-4 py-3 no-underline transition-colors hover:bg-accent/40"
+						>
+							<span className="min-w-0 flex-1">
+								<span className="block truncate text-sm font-medium text-foreground">
+									{match.homeTeam?.name ?? "Por definir"}{" "}
+									<span className="text-muted-foreground">vs</span>{" "}
+									{match.awayTeam?.name ?? "Por definir"}
+								</span>
+								<span className="block truncate text-xs text-muted-foreground">
+									{MATCH_STATUS_LABELS[match.status] ?? match.status}
+									{match.venue ? ` · ${match.venue.name}` : ""}
+									{match.scheduledAt
+										? ` · ${formatDay(match.scheduledAt)} ${formatTime(match.scheduledAt)}`
+										: ""}
+								</span>
+							</span>
+							<span className="shrink-0 font-mono text-sm font-medium text-foreground tabular-nums">
+								{match.homeScore}–{match.awayScore}
+							</span>
+						</Link>
+					))}
+				</div>
+			)}
+		</section>
 	);
 }
 
@@ -247,11 +242,6 @@ function MyMatches({ userId }: { userId: string }) {
 
 	return (
 		<section>
-			<SectionHeader
-				icon={Swords}
-				title="Tus partidos"
-				subtitle="Partidos de los torneos en los que tenés un rol."
-			/>
 			{matches.length === 0 ? (
 				<EmptyState
 					icon={Swords}
@@ -272,7 +262,7 @@ function MyMatches({ userId }: { userId: string }) {
 									<p className="m-0 text-xs font-medium text-muted-foreground">
 										{match.tournamentName}
 									</p>
-									<p className="m-0 truncate text-sm font-semibold text-foreground">
+									<p className="m-0 truncate text-sm font-medium text-foreground">
 										{match.homeTeam?.name ?? "Por definir"} vs{" "}
 										{match.awayTeam?.name ?? "Por definir"}
 									</p>
@@ -293,34 +283,5 @@ function MyMatches({ userId }: { userId: string }) {
 				</div>
 			)}
 		</section>
-	);
-}
-
-function StatCard({
-	label,
-	value,
-	icon: Icon,
-	to,
-}: {
-	label: string;
-	value: number | undefined;
-	icon: LucideIcon;
-	to: string;
-}) {
-	return (
-		<Link
-			to={to}
-			className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 no-underline transition-colors hover:bg-accent/40"
-		>
-			<Icon {...DECORATIVE} className="size-5 shrink-0 text-muted-foreground" />
-			<span>
-				<span className="block font-mono text-2xl leading-none font-semibold text-foreground tabular-nums">
-					{value == null ? "—" : <CountUp to={value} duration={1} />}
-				</span>
-				<span className="mt-1 block text-xs font-medium text-muted-foreground">
-					{label}
-				</span>
-			</span>
-		</Link>
 	);
 }

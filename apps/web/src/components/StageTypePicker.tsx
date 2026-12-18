@@ -58,9 +58,9 @@ export function StageTypePicker({
 					<label
 						key={option.value}
 						className={cn(
-							"cursor-pointer rounded-xl border p-3 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+							"cursor-pointer rounded-lg border p-3 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
 							selected
-								? "border-primary bg-primary/10"
+								? "border-primary bg-accent"
 								: "border-border bg-card hover:border-primary/40 hover:bg-accent/40",
 						)}
 					>
@@ -72,7 +72,7 @@ export function StageTypePicker({
 							onChange={() => onChange(option.value)}
 							className="sr-only"
 						/>
-						<span className="block text-sm font-bold text-foreground">
+						<span className="block text-sm font-medium text-foreground">
 							{option.label}
 						</span>
 						<span className="mt-0.5 block text-xs text-muted-foreground">

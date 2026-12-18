@@ -1,4 +1,4 @@
-import { DECORATIVE, ExternalLink, Gauge, Trophy } from "@sports/ui";
+import { DECORATIVE, ExternalLink, Trophy } from "@sports/ui";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { AdminAccountCard, AdminAccountMenu } from "../components/AdminAccount";
 import { AdminMobileNav, AdminSidebar } from "../components/admin-nav";
@@ -32,13 +32,13 @@ function AdminLayout() {
 					<aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border/60 bg-card/40 px-3 py-4 lg:flex">
 						<Link
 							to="/admin"
-							className="mb-4 flex items-center gap-2.5 rounded-lg px-2 py-1.5 no-underline"
+							className="mb-3 flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline"
 						>
 							<span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
 								<Trophy {...DECORATIVE} className="size-4" />
 							</span>
 							<span className="min-w-0">
-								<span className="block truncate text-sm font-semibold tracking-tight text-foreground">
+								<span className="block truncate text-sm font-medium text-foreground">
 									Panel
 								</span>
 								<span className="block truncate text-xs text-muted-foreground">
@@ -46,17 +46,13 @@ function AdminLayout() {
 								</span>
 							</span>
 						</Link>
-						<div className="mb-3 space-y-2 px-1">
-							<ActiveTournamentSelect className="w-full" />
-							<ActiveStageSelect className="w-full" />
-						</div>
 						<div className="min-h-0 flex-1 overflow-y-auto pr-1">
 							<AdminSidebar />
 						</div>
 						<div className="mt-3 border-t border-border/60 pt-3">
 							<Link
 								to="/"
-								className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
+								className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
 							>
 								<ExternalLink {...DECORATIVE} className="size-4" />
 								Ver sitio
@@ -73,28 +69,23 @@ function AdminLayout() {
 								aria-label="Panel de administración"
 							>
 								<span className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground">
-									<Gauge {...DECORATIVE} className="size-4" />
+									<Trophy {...DECORATIVE} className="size-4" />
 								</span>
-								<span className="text-sm font-semibold tracking-tight text-foreground">
+								<span className="text-sm font-medium text-foreground">
 									Panel
 								</span>
 							</Link>
-							<ActiveTournamentSelect className="max-w-40 lg:hidden" />
-							<ActiveStageSelect className="max-w-40 lg:hidden" />
-							<p className="hidden text-sm font-semibold text-muted-foreground lg:block">
+							<p className="hidden text-sm font-medium text-muted-foreground lg:block">
 								Administración
 							</p>
+							<div className="hidden items-center gap-2 lg:flex">
+								<ActiveTournamentSelect className="w-48" />
+								<ActiveStageSelect className="w-44" />
+							</div>
 							<div className="ml-auto flex items-center gap-1.5">
 								<div className="lg:hidden">
 									<AdminAccountMenu />
 								</div>
-								<Link
-									to="/"
-									className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
-								>
-									<span className="hidden sm:inline">Ver sitio</span>
-									<ExternalLink {...DECORATIVE} className="size-4" />
-								</Link>
 								<ThemeToggle />
 							</div>
 						</header>

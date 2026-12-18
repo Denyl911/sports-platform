@@ -1,6 +1,5 @@
-import { useSportEventTypes, useSports } from "@sports/api-client/hooks";
+import { useSports } from "@sports/api-client/hooks";
 import {
-	Badge,
 	cn,
 	DECORATIVE,
 	Dumbbell,
@@ -68,29 +67,9 @@ export function SportPicker({
 		);
 	}, [sports, query]);
 
-	const selected = sports.find((sport) => sport.id === value);
-	const { data: eventTypesData } = useSportEventTypes(api, value, undefined, {
-		enabled: !!value,
-	});
-	const eventTypes =
-		(
-			eventTypesData as
-				| {
-						items: Array<{
-							id: string;
-							code: string;
-							name: string;
-							affectsScore: boolean;
-						}>;
-				  }
-				| undefined
-		)?.items ?? [];
-
 	if (isPending) {
 		return (
-			<div
-				className={cn("grid gap-2 sm:grid-cols-2 xl:grid-cols-3", className)}
-			>
+			<div className={cn("grid gap-2 sm:grid-cols-2", className)}>
 				{["s1", "s2", "s3", "s4", "s5", "s6"].map((key) => (
 					<Skeleton key={key} className="h-20 rounded-xl" />
 				))}
@@ -123,7 +102,7 @@ export function SportPicker({
 					onKeyDown={(event) => {
 						if (event.key === "Enter") event.preventDefault();
 					}}
-					placeholder="Buscar deporte…"
+					placeholder="Buscar deporte"
 					aria-label="Buscar deporte"
 					className="pl-9"
 					disabled={disabled}
@@ -133,7 +112,7 @@ export function SportPicker({
 			<div
 				role="radiogroup"
 				aria-label="Deporte del torneo"
-				className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"
+				className="grid gap-2 sm:grid-cols-2"
 			>
 				{filtered.map((sport) => {
 					const active = sport.id === value;
@@ -142,9 +121,9 @@ export function SportPicker({
 						<label
 							key={sport.id}
 							className={cn(
-								"flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+								"flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
 								active
-									? "border-primary bg-primary/10"
+									? "border-primary bg-accent"
 									: "border-border bg-card hover:border-primary/40 hover:bg-accent/40",
 								disabled && "cursor-not-allowed opacity-50",
 							)}
@@ -160,21 +139,19 @@ export function SportPicker({
 							/>
 							<SportIcon
 								sportId={sport.id}
-								className="size-9 shrink-0 text-base"
+								className="size-8 shrink-0 text-base"
 							/>
 							<span className="min-w-0">
-								<span className="block truncate text-sm font-bold text-foreground">
+								<span className="block truncate text-sm font-medium text-foreground">
 									{sport.name}
 								</span>
-								<span className="block truncate text-xs text-muted-foreground">
+								<span className="block text-xs text-muted-foreground">
 									Periodos: {sport.regularPeriods} · {sport.periodName} ·{" "}
 									{sport.hasDraws ? "con empates" : "sin empates"}
 								</span>
-								<span className="mt-1 flex flex-wrap gap-1">
-									<Badge variant="outline" className="text-[10px]">
-										V {rules.win ?? "—"} · E {rules.draw ?? "—"} · D{" "}
-										{rules.loss ?? "—"}
-									</Badge>
+								<span className="mt-1 block font-mono text-[11px] text-muted-foreground tabular-nums">
+									V {rules.win ?? "—"} · E {rules.draw ?? "—"} · D{" "}
+									{rules.loss ?? "—"}
 								</span>
 							</span>
 						</label>
@@ -183,62 +160,9 @@ export function SportPicker({
 			</div>
 
 			{filtered.length === 0 && (
-				<p className="m-0 rounded-xl border border-border bg-accent p-3 text-sm text-muted-foreground">
+				<p className="m-0 rounded-lg border border-border bg-accent p-3 text-sm text-muted-foreground">
 					Ningún deporte coincide con «{query}».
 				</p>
-			)}
-
-			{selected && (
-				<div className="rounded-xl border border-border bg-accent/50 p-3">
-					<div className="flex flex-wrap items-center gap-2">
-						<SportIcon sportId={selected.id} className="size-8" />
-						<span className="text-sm font-bold text-foreground">
-							{selected.name}
-						</span>
-						<Badge variant="secondary">Elegido</Badge>
-					</div>
-					<dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-						<div>
-							<dt className="text-muted-foreground">Periodos</dt>
-							<dd className="m-0 font-semibold text-foreground">
-								{selected.regularPeriods} · {selected.periodName}
-							</dd>
-						</div>
-						<div>
-							<dt className="text-muted-foreground">Empates</dt>
-							<dd className="m-0 font-semibold text-foreground">
-								{selected.hasDraws ? "Permitidos" : "No permitidos"}
-							</dd>
-						</div>
-						<div>
-							<dt className="text-muted-foreground">Puntos</dt>
-							<dd className="m-0 font-semibold text-foreground">
-								V {selected.scoringRules?.win ?? "—"} · E{" "}
-								{selected.scoringRules?.draw ?? "—"} · D{" "}
-								{selected.scoringRules?.loss ?? "—"}
-							</dd>
-						</div>
-						<div>
-							<dt className="text-muted-foreground">Tipos de evento</dt>
-							<dd className="m-0 font-semibold text-foreground">
-								{eventTypes.length}
-							</dd>
-						</div>
-					</dl>
-					{eventTypes.length > 0 && (
-						<div className="mt-2 flex flex-wrap gap-1">
-							{eventTypes.map((eventType) => (
-								<Badge
-									key={eventType.id}
-									variant={eventType.affectsScore ? "success" : "outline"}
-									className="text-[10px]"
-								>
-									{eventType.name}
-								</Badge>
-							))}
-						</div>
-					)}
-				</div>
 			)}
 		</div>
 	);

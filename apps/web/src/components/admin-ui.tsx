@@ -25,7 +25,7 @@ export function AdminPanel({
 	return (
 		<section
 			className={cn(
-				"rounded-2xl border border-border bg-card p-5 sm:p-6",
+				"rounded-xl border border-border bg-card p-5 sm:p-6",
 				className,
 			)}
 		>
@@ -33,7 +33,7 @@ export function AdminPanel({
 				<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
 					<div className="min-w-0">
 						{title && (
-							<h3 className="m-0 text-base font-bold tracking-tight text-foreground">
+							<h3 className="m-0 text-base font-medium text-foreground">
 								{title}
 							</h3>
 						)}

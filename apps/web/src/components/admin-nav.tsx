@@ -5,6 +5,7 @@ import {
 	ChevronRight,
 	DECORATIVE,
 	Dumbbell,
+	ExternalLink,
 	Gauge,
 	ListOrdered,
 	type LucideIcon,
@@ -21,7 +22,11 @@ import {
 import { Link, useMatches, useRouterState } from "@tanstack/react-router";
 import * as React from "react";
 import { useAuth } from "../lib/auth";
-import { useActiveTournament } from "./admin-tournament";
+import {
+	ActiveStageSelect,
+	ActiveTournamentSelect,
+	useActiveTournament,
+} from "./admin-tournament";
 
 /**
  * Nav admin en una sola fuente: la sidebar (≥lg) y el sheet móvil (<lg)
@@ -52,7 +57,7 @@ function buildAdminNav(
 ): AdminNavGroup[] {
 	const groups: AdminNavGroup[] = [
 		{
-			title: "Competencia",
+			title: "Panel",
 			items: [
 				{ to: "/admin", label: "Dashboard", icon: Gauge, exact: true },
 				{ to: "/admin/tournaments", label: "Torneos", icon: Trophy },
@@ -62,11 +67,11 @@ function buildAdminNav(
 
 	if (activeTournamentId) {
 		groups.push({
-			title: "Torneo activo",
+			title: "Torneo",
 			items: [
 				{
 					to: `/admin/tournaments/${activeTournamentId}`,
-					label: "Ficha del torneo",
+					label: "Ficha",
 					icon: Trophy,
 				},
 				{ to: "/admin/teams", label: "Equipos", icon: Users },
@@ -84,7 +89,7 @@ function buildAdminNav(
 			tournamentId: activeTournamentId,
 		};
 		groups.push({
-			title: "Etapa activa",
+			title: "Etapa",
 			items: [
 				{
 					to: base,
@@ -251,7 +256,7 @@ export function AdminSidebar() {
 							type="button"
 							onClick={() => toggle(group.title)}
 							aria-expanded={!userCollapsed}
-							className="flex w-full items-center justify-between gap-2 rounded-md px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+							className="flex w-full items-center justify-between gap-2 rounded-md px-3 pt-4 pb-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
 						>
 							{group.title}
 							{userCollapsed ? (
@@ -295,6 +300,12 @@ export function AdminMobileNav() {
 	const pathname = useActivePath();
 	const currentTab = useActiveStageTab();
 
+	// Elegir torneo/etapa en el sheet navega: al cambiar la ruta, se cierra.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: se cierra al navegar
+	React.useEffect(() => {
+		setOpen(false);
+	}, [pathname]);
+
 	return (
 		<div className="mb-5 lg:hidden">
 			<Button
@@ -311,10 +322,14 @@ export function AdminMobileNav() {
 				title="Navegación"
 				side="left"
 			>
-				<nav className="flex flex-col gap-4">
+				<div className="space-y-2">
+					<ActiveTournamentSelect className="w-full" />
+					<ActiveStageSelect className="w-full" />
+				</div>
+				<nav className="mt-4 flex flex-col gap-4">
 					{groups.map((group) => (
 						<div key={group.title}>
-							<div className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">
+							<div className="px-3 pb-2 text-xs font-medium text-muted-foreground">
 								{group.title}
 							</div>
 							<div className="flex flex-col gap-0.5">
@@ -343,6 +358,14 @@ export function AdminMobileNav() {
 						</div>
 					))}
 				</nav>
+				<Link
+					to="/"
+					onClick={() => setOpen(false)}
+					className="mt-4 flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
+				>
+					<ExternalLink {...DECORATIVE} className="size-4" />
+					Ver sitio
+				</Link>
 			</Sheet>
 		</div>
 	);

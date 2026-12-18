@@ -39,6 +39,8 @@ Not what shipped, which is [`CHANGELOG.md`](../CHANGELOG.md), and not what is co
 
 **A placeholder that reads as a result is a result to every consumer.** A bye in a bracket was stored as a `finished` match with a winner and a 0-0 score, so the bracket, the public recent-results list and anything counting played matches treated it as a game nobody played; hiding the score in the UI did not make the row less of a result. Seeding the team into the next round and not creating the match removed the special cases instead of adding them. When a row exists only to preserve a shape, the shape is the thing to fix ([`decided.md`](./decided.md)).
 
+**A number that animates lies to every reader that is not an eye.** The admin dashboard put `CountUp` on eleven figures; a snapshot of the same render read "0 Torneos" while the screenshot a moment later read "7", because the DOM holds the in-between value for the duration of the tween. Screen readers, tests and snapshots read the DOM, not the animation, so an animated counter reports wrong data to all of them. If a number must move, keep the final value in the accessible text and animate only the visual; an operations panel does not need the animation at all.
+
 ## Health
 **A field duplicated at two levels drifts into a second source of truth.** The team carried `category` while the edition already owned it; the admin let both be edited and the public surfaces printed the team copy. Removing the team column, its filters and form fields left category where the domain defines it. When a field describes a competition level, it belongs to the edition, not to each participant.
 

@@ -2,6 +2,7 @@ import {
 	ArrowRight,
 	CalendarDays,
 	Card,
+	cn,
 	DECORATIVE,
 	Layers,
 	type LucideIcon,
@@ -12,9 +13,9 @@ import { Link } from "@tanstack/react-router";
 
 /**
  * Guía del primer torneo: la cadena de una competencia contada antes de
- * tener datos. Vive aquí y no en cada página porque la usan el dashboard
- * (cuando no hay ningún torneo) y la lista de torneos (cuando está vacía),
- * y las dos deben decir lo mismo.
+ * tener datos. Vive aquí y no en cada página porque la usan la lista de
+ * torneos (vacía) y cualquier otro lugar sin competencias, y todas deben
+ * decir lo mismo.
  */
 const FIRST_TOURNAMENT_STEPS: Array<{
 	icon: LucideIcon;
@@ -52,31 +53,30 @@ export function FirstTournamentGuide({
 	cta?: boolean;
 }) {
 	return (
-		<Card className={className ? `p-5 ${className}` : "p-5"}>
-			<h3 className="font-bold text-foreground">
+		<Card className={cn("p-5", className)}>
+			<h3 className="text-sm font-medium text-foreground">
 				Tu primer torneo, en cuatro pasos
 			</h3>
-			<ol className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+			<ol className="mt-3 divide-y divide-border/60">
 				{FIRST_TOURNAMENT_STEPS.map((step) => (
-					<li
-						key={step.title}
-						className="rounded-xl border border-border bg-muted p-3"
-					>
-						<p className="flex items-center gap-2 text-sm font-bold text-foreground">
-							<step.icon
-								{...DECORATIVE}
-								className="size-4 text-muted-foreground"
-							/>
-							{step.title}
-						</p>
-						<p className="mt-1 text-xs text-muted-foreground">{step.body}</p>
+					<li key={step.title} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+						<step.icon
+							{...DECORATIVE}
+							className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+						/>
+						<div className="min-w-0">
+							<p className="text-sm font-medium text-foreground">
+								{step.title}
+							</p>
+							<p className="text-xs text-muted-foreground">{step.body}</p>
+						</div>
 					</li>
 				))}
 			</ol>
 			{cta && (
 				<Link
 					to="/admin/tournaments"
-					className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-foreground no-underline"
+					className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-foreground no-underline"
 				>
 					Crear el primer torneo
 					<ArrowRight {...DECORATIVE} className="size-4" />

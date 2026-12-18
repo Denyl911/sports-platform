@@ -15,6 +15,7 @@ import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PublicProfileRouteImport } from './routes/_public/profile'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminProfileRouteImport } from './routes/admin/profile'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
@@ -46,6 +47,7 @@ import { Route as AdminTeamsIndexRouteImport } from './routes/admin/teams/index'
 import { Route as AdminTeamsTeamIdRouteImport } from './routes/admin/teams/$teamId'
 import { Route as AdminTournamentsIndexRouteImport } from './routes/admin/tournaments/index'
 import { Route as AdminTournamentsTournamentIdRouteImport } from './routes/admin/tournaments/$tournamentId'
+import { Route as AdminTournamentsNewRouteImport } from './routes/admin/tournaments/new'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users/$userId'
 import { Route as AdminVenuesIndexRouteImport } from './routes/admin/venues/index'
@@ -78,6 +80,11 @@ const PublicProfileRoute = PublicProfileRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProfileRoute = AdminProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => AdminRoute,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
@@ -237,6 +244,11 @@ const AdminTournamentsTournamentIdRoute =
     path: '/tournaments/$tournamentId',
     getParentRoute: () => AdminRoute,
   } as any)
+const AdminTournamentsNewRoute = AdminTournamentsNewRouteImport.update({
+  id: '/tournaments/new',
+  path: '/tournaments/new',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -263,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/about': typeof PublicAboutRoute
   '/profile': typeof PublicProfileRoute
+  '/admin/profile': typeof AdminProfileRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -287,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/admin/standings/$groupId': typeof AdminStandingsGroupIdRoute
   '/admin/teams/$teamId': typeof AdminTeamsTeamIdRoute
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
+  '/admin/tournaments/new': typeof AdminTournamentsNewRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
   '/matches/': typeof PublicMatchesIndexRoute
@@ -303,6 +317,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/about': typeof PublicAboutRoute
   '/profile': typeof PublicProfileRoute
+  '/admin/profile': typeof AdminProfileRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -328,6 +343,7 @@ export interface FileRoutesByTo {
   '/admin/standings/$groupId': typeof AdminStandingsGroupIdRoute
   '/admin/teams/$teamId': typeof AdminTeamsTeamIdRoute
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
+  '/admin/tournaments/new': typeof AdminTournamentsNewRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
   '/matches': typeof PublicMatchesIndexRoute
@@ -347,6 +363,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
   '/_public/profile': typeof PublicProfileRoute
+  '/admin/profile': typeof AdminProfileRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -372,6 +389,7 @@ export interface FileRoutesById {
   '/admin/standings/$groupId': typeof AdminStandingsGroupIdRoute
   '/admin/teams/$teamId': typeof AdminTeamsTeamIdRoute
   '/admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
+  '/admin/tournaments/new': typeof AdminTournamentsNewRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/admin/venues/$venueId': typeof AdminVenuesVenueIdRoute
   '/_public/matches/': typeof PublicMatchesIndexRoute
@@ -392,6 +410,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/about'
     | '/profile'
+    | '/admin/profile'
     | '/auth/login'
     | '/auth/register'
     | '/invite/$token'
@@ -416,6 +435,7 @@ export interface FileRouteTypes {
     | '/admin/standings/$groupId'
     | '/admin/teams/$teamId'
     | '/admin/tournaments/$tournamentId'
+    | '/admin/tournaments/new'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
     | '/matches/'
@@ -432,6 +452,7 @@ export interface FileRouteTypes {
   to:
     | '/about'
     | '/profile'
+    | '/admin/profile'
     | '/auth/login'
     | '/auth/register'
     | '/invite/$token'
@@ -457,6 +478,7 @@ export interface FileRouteTypes {
     | '/admin/standings/$groupId'
     | '/admin/teams/$teamId'
     | '/admin/tournaments/$tournamentId'
+    | '/admin/tournaments/new'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
     | '/matches'
@@ -475,6 +497,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/_public/about'
     | '/_public/profile'
+    | '/admin/profile'
     | '/auth/login'
     | '/auth/register'
     | '/invite/$token'
@@ -500,6 +523,7 @@ export interface FileRouteTypes {
     | '/admin/standings/$groupId'
     | '/admin/teams/$teamId'
     | '/admin/tournaments/$tournamentId'
+    | '/admin/tournaments/new'
     | '/admin/users/$userId'
     | '/admin/venues/$venueId'
     | '/_public/matches/'
@@ -564,6 +588,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/profile': {
+      id: '/admin/profile'
+      path: '/profile'
+      fullPath: '/admin/profile'
+      preLoaderRoute: typeof AdminProfileRouteImport
       parentRoute: typeof AdminRoute
     }
     '/auth/login': {
@@ -783,6 +814,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTournamentsTournamentIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/tournaments/new': {
+      id: '/admin/tournaments/new'
+      path: '/tournaments/new'
+      fullPath: '/admin/tournaments/new'
+      preLoaderRoute: typeof AdminTournamentsNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users/': {
       id: '/admin/users/'
       path: '/users'
@@ -859,6 +897,7 @@ const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
 )
 
 interface AdminRouteChildren {
+  AdminProfileRoute: typeof AdminProfileRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminClubsClubIdRoute: typeof AdminClubsClubIdRoute
   AdminEditionsEditionIdRoute: typeof AdminEditionsEditionIdRoute
@@ -869,6 +908,7 @@ interface AdminRouteChildren {
   AdminStandingsGroupIdRoute: typeof AdminStandingsGroupIdRoute
   AdminTeamsTeamIdRoute: typeof AdminTeamsTeamIdRoute
   AdminTournamentsTournamentIdRoute: typeof AdminTournamentsTournamentIdRoute
+  AdminTournamentsNewRoute: typeof AdminTournamentsNewRoute
   AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
   AdminVenuesVenueIdRoute: typeof AdminVenuesVenueIdRoute
   AdminClubsIndexRoute: typeof AdminClubsIndexRoute
@@ -881,6 +921,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminProfileRoute: AdminProfileRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminClubsClubIdRoute: AdminClubsClubIdRoute,
   AdminEditionsEditionIdRoute: AdminEditionsEditionIdRoute,
@@ -891,6 +932,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminStandingsGroupIdRoute: AdminStandingsGroupIdRoute,
   AdminTeamsTeamIdRoute: AdminTeamsTeamIdRoute,
   AdminTournamentsTournamentIdRoute: AdminTournamentsTournamentIdRoute,
+  AdminTournamentsNewRoute: AdminTournamentsNewRoute,
   AdminUsersUserIdRoute: AdminUsersUserIdRoute,
   AdminVenuesVenueIdRoute: AdminVenuesVenueIdRoute,
   AdminClubsIndexRoute: AdminClubsIndexRoute,
