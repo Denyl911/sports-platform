@@ -8,8 +8,7 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 const variantClasses: Record<NonNullable<AlertProps["variant"]>, string> = {
 	default:
 		"border-[rgba(193,126,42,0.3)] bg-[rgba(193,126,42,0.1)] text-foreground",
-	destructive:
-		"border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.1)] text-[#9f3030]",
+	destructive: "border-destructive/30 bg-destructive/10 text-destructive",
 };
 
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
@@ -18,7 +17,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
 			ref={ref}
 			role="alert"
 			className={cn(
-				"relative w-full rounded-xl border p-4",
+				"relative w-full rounded-lg border p-4",
 				variantClasses[variant],
 				className,
 			)}

@@ -88,7 +88,7 @@ export function DatePicker({
 				disabled={disabled}
 				aria-label={ariaLabel}
 				className={cn(
-					"flex h-9 w-full items-center gap-2 rounded-xl border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+					"flex h-9 w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
 					className,
 				)}
 			>
@@ -176,7 +176,7 @@ export function DateTimePicker({
 				disabled={disabled}
 				aria-label={ariaLabel}
 				className={cn(
-					"flex h-9 w-full items-center gap-2 rounded-xl border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+					"flex h-9 w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
 					className,
 				)}
 			>

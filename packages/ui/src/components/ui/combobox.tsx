@@ -79,7 +79,7 @@ export function SearchableSelect({
 		>
 			<BaseCombobox.InputGroup
 				className={cn(
-					"flex h-9 w-full items-center gap-1 rounded-xl border border-border bg-card pr-1 pl-3 text-sm text-foreground focus-within:ring-2 focus-within:ring-ring",
+					"flex h-9 w-full items-center gap-1 rounded-md border border-border bg-card pr-1 pl-3 text-sm text-foreground focus-within:ring-2 focus-within:ring-ring",
 					disabled && "opacity-50",
 					className,
 				)}

@@ -118,7 +118,7 @@ export function Toaster({ className }: ToasterProps) {
 						key={item.id}
 						role="status"
 						className={cn(
-							"demo-card pointer-events-auto flex items-start gap-2 rounded-xl border px-3 py-2 text-sm shadow-[0_12px_24px_rgba(23,58,64,0.18)]",
+							"demo-card pointer-events-auto flex items-start gap-2 rounded-lg border px-3 py-2 text-sm shadow-[0_12px_24px_rgba(23,58,64,0.18)]",
 							variantClasses[item.variant],
 						)}
 					>
