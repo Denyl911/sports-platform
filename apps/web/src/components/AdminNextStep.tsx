@@ -22,7 +22,7 @@ export function AdminNextStep({
 				<Icon {...DECORATIVE} className="size-5" />
 			</span>
 			<div className="min-w-0 flex-1">
-				<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+				<p className="m-0 text-xs font-medium text-muted-foreground">
 					Próximo paso
 				</p>
 				<p className="m-0 text-base font-bold text-foreground">{title}</p>

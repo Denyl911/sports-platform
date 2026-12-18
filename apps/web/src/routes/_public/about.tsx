@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_public/about")({
 
 function About() {
 	return (
-		<main className="page-wrap space-y-6 px-4 py-12">
+		<div className="page-wrap space-y-6 px-4 py-12">
 			<section className="island-shell rounded-2xl p-6 sm:p-8">
 				<p className="island-kicker mb-2">Acerca de</p>
 				<h1 className="display-title mb-3 text-4xl font-bold text-foreground sm:text-5xl">
@@ -50,15 +50,19 @@ function About() {
 						desc: "El catálogo global que define reglas y tipos de evento.",
 					},
 				].map((c) => (
-					<Link key={c.to} to={c.to} className="demo-card no-underline">
+					<Link
+						key={c.to}
+						to={c.to}
+						className="rounded-lg border border-border bg-card p-5 shadow-sm no-underline"
+					>
 						<h3 className="flex items-center gap-2 font-bold">
 							<c.icon {...DECORATIVE} className="size-4" />
 							{c.title}
 						</h3>
-						<p className="demo-muted text-sm">{c.desc}</p>
+						<p className="text-muted-foreground text-sm">{c.desc}</p>
 					</Link>
 				))}
 			</section>
-		</main>
+		</div>
 	);
 }

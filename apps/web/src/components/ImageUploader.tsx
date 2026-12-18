@@ -151,7 +151,7 @@ export function ImageUploader({
 					<p className="text-sm font-semibold">Subiendo... {progress}%</p>
 					<div className="h-2 overflow-hidden rounded-full bg-border">
 						<div
-							className="h-full bg-foreground transition-all"
+							className="h-full bg-foreground transition-[width] duration-300"
 							style={{ width: `${progress}%` }}
 						/>
 					</div>

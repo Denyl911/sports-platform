@@ -22,11 +22,11 @@ export interface ButtonProps
 
 const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
 	default:
-		"border-[color-mix(in_oklab,var(--primary)_34%,var(--border))] bg-[color-mix(in_oklab,var(--primary)_22%,var(--card))] text-foreground hover:bg-[color-mix(in_oklab,var(--primary)_30%,var(--card))] hover:-translate-y-0.5",
+		"border-primary bg-primary text-primary-foreground hover:bg-primary/90",
 	secondary:
-		"border-border bg-[color-mix(in_oklab,var(--card)_74%,transparent)] text-muted-foreground hover:bg-card",
+		"border-border bg-secondary text-secondary-foreground hover:bg-secondary/70",
 	destructive:
-		"border-[rgba(196,71,71,0.28)] bg-[rgba(196,71,71,0.1)] text-[#9f3030] hover:bg-[rgba(196,71,71,0.18)]",
+		"border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20",
 	outline: "border-border bg-transparent text-foreground hover:bg-muted",
 	ghost:
 		"border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -35,10 +35,10 @@ const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
 
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
 	default: "h-10 px-4 py-2 text-sm",
-	sm: "h-8 rounded-md px-3 text-xs",
-	lg: "h-11 rounded-xl px-8 text-base",
+	sm: "h-8 rounded-sm px-3 text-xs",
+	lg: "h-11 rounded-lg px-8 text-base",
 	icon: "h-10 w-10 p-0",
-	"icon-sm": "h-8 w-8 p-0 rounded-md",
+	"icon-sm": "h-8 w-8 p-0 rounded-sm",
 };
 
 /** El icono crece con el botón, no al revés. */
@@ -66,10 +66,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 			<button
 				ref={ref}
 				className={cn(
-					"inline-flex items-center justify-center gap-2 rounded-[0.85rem] border text-sm font-bold leading-none transition-[background-color,border-color,color,transform,box-shadow] duration-180 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-55",
+					"inline-flex items-center justify-center gap-2 rounded-md border text-sm font-medium leading-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-55",
 					variantClasses[variant],
 					sizeClasses[size],
-					"active:translate-y-0",
 					className,
 				)}
 				{...props}

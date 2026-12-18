@@ -76,9 +76,7 @@ function FooterColumn({
 }) {
 	return (
 		<div>
-			<p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
-				{title}
-			</p>
+			<p className="text-xs font-medium text-muted-foreground">{title}</p>
 			<ul className="m-0 mt-2 list-none space-y-1.5 p-0">
 				{links.map((link) => (
 					<li key={`${link.to}-${link.hash ?? ""}`}>

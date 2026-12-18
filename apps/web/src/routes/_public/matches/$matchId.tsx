@@ -101,8 +101,13 @@ function MatchDetailPage() {
 	];
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			<AdminBreadcrumbs pieces={chain} />
+			{/* El hero muestra los equipos como texto; el h1 de la página es este. */}
+			<h1 className="sr-only">
+				{match.homeTeam?.name ?? "Por definir"} vs{" "}
+				{match.awayTeam?.name ?? "Por definir"}
+			</h1>
 			<div
 				className={`grid gap-6 ${
 					match.groupId
@@ -114,7 +119,7 @@ function MatchDetailPage() {
 					{/* Hero en vivo: equipos, marcador que late al anotar, insignia honesta. */}
 					<Card className="relative overflow-hidden p-5 sm:p-6">
 						<div className="mb-3 flex items-center justify-between gap-3">
-							<span className="text-xs font-bold uppercase tracking-widest text-primary">
+							<span className="text-xs font-medium text-muted-foreground">
 								{match.groupId ? "Fase de grupos" : "Partido"}
 							</span>
 							<LiveBadge status={live.status} matchStatus={match.status} />
@@ -124,7 +129,7 @@ function MatchDetailPage() {
 							<div className="flex flex-col items-center gap-2">
 								{match.status === "scheduled" ||
 								match.status === "cancelled" ? (
-									<span className="text-2xl font-black text-muted-foreground">
+									<span className="text-2xl font-semibold text-muted-foreground">
 										vs
 									</span>
 								) : (
@@ -188,7 +193,7 @@ function MatchDetailPage() {
 function HeroTeam({ name }: { name?: string | null }) {
 	return (
 		<div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-			<div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-sm font-black sm:h-14 sm:w-14">
+			<div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-sm font-semibold sm:h-14 sm:w-14">
 				{(name ?? "?").slice(0, 2).toUpperCase()}
 			</div>
 			<span className="truncate text-sm font-bold text-foreground sm:text-base">

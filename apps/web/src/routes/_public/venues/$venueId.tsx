@@ -80,8 +80,10 @@ function VenueDetailPage() {
 			: null;
 
 	return (
-		<div className="demo-page space-y-4">
-			<h1 className="demo-title">{v.name}</h1>
+		<div className="page-wrap py-8 sm:py-12 space-y-4">
+			<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+				{v.name}
+			</h1>
 			<VenuePill name={v.name} address={v.address} />
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
 				<div className="min-w-0 space-y-4">
@@ -126,7 +128,12 @@ function VenueDetailPage() {
 function VenueMatches({ venueId }: { venueId: string }) {
 	const { data, isPending, error } = useMatches(api, { venueId });
 
-	if (error) return <div className="demo-alert-danger">{String(error)}</div>;
+	if (error)
+		return (
+			<div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-foreground">
+				{String(error)}
+			</div>
+		);
 
 	// La respuesta viene validada por el contrato de la API; el hook la tipa
 	// unknown, así que se afirma la forma del envelope una sola vez.
@@ -148,7 +155,9 @@ function VenueMatches({ venueId }: { venueId: string }) {
 
 	return (
 		<section>
-			<h2 className="demo-section-title mb-3">Partidos en esta sede</h2>
+			<h2 className="text-lg font-semibold tracking-tight mb-3">
+				Partidos en esta sede
+			</h2>
 			{isPending ? (
 				<Skeleton className="h-24 w-full" />
 			) : matches.length === 0 ? (

@@ -128,7 +128,10 @@ function InvitePage() {
 
 	if (isPending) {
 		return (
-			<main className="page-wrap flex min-h-screen items-center justify-center px-4">
+			<main
+				id="main"
+				className="page-wrap flex min-h-screen items-center justify-center px-4"
+			>
 				<div className="w-full max-w-md space-y-4">
 					<Skeleton className="h-8 w-3/4" />
 					<Skeleton className="h-4 w-full" />
@@ -140,7 +143,10 @@ function InvitePage() {
 
 	if (error || !info) {
 		return (
-			<main className="page-wrap flex min-h-screen items-center justify-center px-4">
+			<main
+				id="main"
+				className="page-wrap flex min-h-screen items-center justify-center px-4"
+			>
 				<Card className="w-full max-w-md p-6 text-center">
 					<h1 className="text-xl font-bold text-foreground">
 						Link inválido o expirado
@@ -161,7 +167,10 @@ function InvitePage() {
 	}
 
 	return (
-		<main className="page-wrap flex min-h-screen items-center justify-center px-4 py-12">
+		<main
+			id="main"
+			className="page-wrap flex min-h-screen items-center justify-center px-4 py-12"
+		>
 			<div className="w-full max-w-2xl space-y-6">
 				<div className="text-center">
 					<p className="island-kicker mb-2">Inscripción de equipo</p>
@@ -445,7 +454,7 @@ function RegistrationWizard({
 		<div className="space-y-5">
 			<Card className="flex flex-wrap items-center justify-between gap-3 p-5">
 				<div>
-					<p className="m-0 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+					<p className="m-0 text-xs font-medium text-muted-foreground">
 						{detail.tournament.name} · {detail.edition.name}
 					</p>
 					<h2 className="m-0 mt-1 text-xl font-bold text-foreground">

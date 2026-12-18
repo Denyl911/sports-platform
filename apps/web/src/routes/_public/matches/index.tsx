@@ -109,12 +109,12 @@ function MatchesPage() {
 	};
 
 	return (
-		<div className="demo-page space-y-4">
+		<div className="page-wrap py-8 sm:py-12 space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<BlurText
 					tag="h1"
 					text="Partidos"
-					className="demo-title"
+					className="text-2xl font-semibold tracking-tight sm:text-3xl"
 					animateBy="words"
 				/>
 				<Badge variant="secondary">{total} partidos</Badge>

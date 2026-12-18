@@ -1,13 +1,4 @@
-import {
-	Button,
-	DECORATIVE,
-	Info,
-	Input,
-	Label,
-	Select,
-	toast,
-	UserPlus,
-} from "@sports/ui";
+import { Button, Input, Label, Select, toast, UserPlus } from "@sports/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useAuth } from "../../lib/auth";
@@ -53,24 +44,23 @@ function RegisterPage() {
 	}
 
 	return (
-		<div className="demo-center">
+		<div className="flex min-h-[calc(100dvh-9rem)] items-center justify-center px-4 py-12">
 			<form
 				onSubmit={onSubmit}
-				className="demo-panel w-full max-w-md space-y-4"
+				className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-6 shadow-sm"
 			>
-				<h1 className="demo-title text-2xl">Registro</h1>
-				<p className="demo-muted flex items-start gap-1.5 text-sm">
-					<Info {...DECORATIVE} className="mt-0.5 size-4 shrink-0" />
-					<span>
-						Crea tu cuenta. Solo <code>viewer_staff</code> /{" "}
-						<code>organizer</code> vía <code>POST /auth/register</code>; el
-						resto se normaliza a <code>viewer_staff</code>.
-					</span>
+				<h1 className="text-2xl font-semibold tracking-tight text-foreground">
+					Crear cuenta
+				</h1>
+				<p className="text-sm text-muted-foreground">
+					Creá tu cuenta para organizar torneos o seguir los que te interesan.
 				</p>
 				<div className="space-y-2">
 					<Label htmlFor="fullName">Nombre completo</Label>
 					<Input
 						id="fullName"
+						name="fullName"
+						autoComplete="name"
 						value={fullName}
 						onChange={(e) => setFullName(e.target.value)}
 						required
@@ -82,6 +72,9 @@ function RegisterPage() {
 					<Input
 						id="email"
 						type="email"
+						name="email"
+						autoComplete="email"
+						spellCheck={false}
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
 						required
@@ -93,6 +86,8 @@ function RegisterPage() {
 					<Input
 						id="password"
 						type="password"
+						name="password"
+						autoComplete="new-password"
 						value={password}
 						onChange={(e) => setPassword(e.target.value)}
 						required
@@ -100,7 +95,7 @@ function RegisterPage() {
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="role">Rol inicial</Label>
+					<Label htmlFor="role">¿Qué querés hacer?</Label>
 					<Select
 						id="role"
 						value={role}
@@ -108,8 +103,8 @@ function RegisterPage() {
 							setRole(e.target.value as "viewer_staff" | "organizer")
 						}
 					>
-						<option value="viewer_staff">viewer_staff</option>
-						<option value="organizer">organizer</option>
+						<option value="viewer_staff">Seguir torneos</option>
+						<option value="organizer">Organizar torneos</option>
 					</Select>
 				</div>
 				<Button
@@ -121,9 +116,9 @@ function RegisterPage() {
 					{pending ? "Registrando…" : "Crear cuenta"}
 				</Button>
 				<p className="text-center text-sm text-muted-foreground">
-					¿Ya tienes cuenta?{" "}
-					<Link to="/auth/login" className="font-bold">
-						Inicia sesión
+					¿Ya tenés cuenta?{" "}
+					<Link to="/auth/login" className="font-medium text-foreground">
+						Iniciá sesión
 					</Link>
 				</p>
 			</form>

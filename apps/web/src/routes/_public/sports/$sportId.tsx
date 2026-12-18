@@ -69,10 +69,12 @@ function SportDetailPage() {
 	).items;
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			<div className="flex items-center gap-3">
 				<SportIcon sportId={s.id} />
-				<h1 className="demo-title">{s.name}</h1>
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+					{s.name}
+				</h1>
 			</div>
 			<div className="flex gap-2">
 				<Badge variant="outline" className="gap-1.5">
@@ -84,7 +86,9 @@ function SportDetailPage() {
 				</Badge>
 			</div>
 			<div>
-				<h2 className="demo-section-title mb-2">Tipos de evento</h2>
+				<h2 className="text-lg font-semibold tracking-tight mb-2">
+					Tipos de evento
+				</h2>
 				<div className="flex flex-wrap gap-2">
 					{eventTypes.map((e) => (
 						<Badge
@@ -100,7 +104,7 @@ function SportDetailPage() {
 					))}
 				</div>
 				{eventTypes.length === 0 && (
-					<div className="demo-card text-center text-sm mt-2">
+					<div className="rounded-lg border border-border bg-card p-5 shadow-sm text-center text-sm mt-2">
 						Sin tipos de evento.
 					</div>
 				)}

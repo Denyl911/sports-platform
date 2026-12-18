@@ -119,7 +119,7 @@ export function SearchableSelect({
 			</BaseCombobox.InputGroup>
 			<BaseCombobox.Portal>
 				<BaseCombobox.Positioner sideOffset={6} className="z-50">
-					<BaseCombobox.Popup className="max-h-72 min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl outline-none">
+					<BaseCombobox.Popup className="max-h-72 min-w-[var(--anchor-width)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
 						<BaseCombobox.Empty className="px-3 py-2 text-sm text-muted-foreground">
 							{emptyText}
 						</BaseCombobox.Empty>

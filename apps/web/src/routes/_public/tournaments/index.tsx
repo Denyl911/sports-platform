@@ -113,14 +113,16 @@ function TournamentsPage() {
 
 	if (isPending)
 		return (
-			<div className="demo-page">
+			<div className="page-wrap py-8 sm:py-12">
 				<Skeleton className="h-32 w-full" />
 			</div>
 		);
 	if (error)
 		return (
-			<div className="demo-page">
-				<div className="demo-alert-danger">{String(error)}</div>
+			<div className="page-wrap py-8 sm:py-12">
+				<div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-foreground">
+					{String(error)}
+				</div>
 			</div>
 		);
 
@@ -146,12 +148,12 @@ function TournamentsPage() {
 	const totalPages = Math.ceil(total / limit);
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<BlurText
 					tag="h1"
 					text="Torneos"
-					className="demo-title"
+					className="text-2xl font-semibold tracking-tight sm:text-3xl"
 					animateBy="words"
 				/>
 				<Badge variant="secondary">{total} total</Badge>

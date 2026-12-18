@@ -52,6 +52,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<HeadContent />
 			</head>
 			<body className="flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased wrap-anywhere selection:bg-[rgba(79,184,178,0.24)]">
+				<a
+					href="#main"
+					className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-md focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:shadow-lg"
+				>
+					Saltar al contenido
+				</a>
 				<AppProviders>
 					<AuthProvider>{children}</AuthProvider>
 					<TanStackDevtools

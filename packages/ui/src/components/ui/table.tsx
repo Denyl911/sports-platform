@@ -74,7 +74,7 @@ export const TableHead = React.forwardRef<
 	<th
 		ref={ref}
 		className={cn(
-			"h-10 bg-[color-mix(in_oklab,var(--accent)_88%,transparent)] px-4 text-left align-middle text-xs font-bold uppercase tracking-wide text-foreground",
+			"h-10 bg-[color-mix(in_oklab,var(--accent)_88%,transparent)] px-4 text-left align-middle text-xs font-medium text-muted-foreground",
 			className,
 		)}
 		{...props}

@@ -20,16 +20,15 @@ export function SectionHeader({
 	return (
 		<div className="mb-5 flex flex-wrap items-end justify-between gap-3">
 			<div>
-				<h2 className="m-0 flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground sm:text-xl">
-					<span className="grid size-8 place-items-center rounded-xl bg-primary/12 text-primary">
-						<Icon {...DECORATIVE} className="size-4" />
-					</span>
+				<h2 className="m-0 flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+					<Icon
+						{...DECORATIVE}
+						className="size-4 shrink-0 text-muted-foreground"
+					/>
 					{title}
 				</h2>
 				{subtitle ? (
-					<p className="mt-1.5 ml-10.5 text-sm text-muted-foreground">
-						{subtitle}
-					</p>
+					<p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
 				) : null}
 			</div>
 			{action}

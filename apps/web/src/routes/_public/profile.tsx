@@ -32,8 +32,8 @@ function ProfilePage() {
 	if (!isAuthenticated || !user) return <Navigate to="/auth/login" />;
 
 	return (
-		<div className="demo-page space-y-6">
-			<h1 className="demo-title flex items-center gap-2">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
+			<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl flex items-center gap-2">
 				<CircleUserRound
 					{...DECORATIVE}
 					className="size-5 text-muted-foreground"

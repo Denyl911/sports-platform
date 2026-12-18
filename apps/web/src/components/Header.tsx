@@ -29,7 +29,6 @@ import {
 } from "@sports/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { motion } from "motion/react";
 import * as React from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -123,13 +122,7 @@ function NavPill({
 					: "text-muted-foreground hover:text-foreground",
 			)}
 		>
-			{active && (
-				<motion.span
-					layoutId="nav-pill"
-					className="absolute inset-0 rounded-full bg-accent"
-					transition={{ type: "spring", stiffness: 480, damping: 38 }}
-				/>
-			)}
+			{active && <span className="absolute inset-0 rounded-full bg-accent" />}
 			<span className="relative z-10">{label}</span>
 		</Link>
 	);
@@ -204,19 +197,25 @@ export default function Header() {
 		enabled: competitionPath && Boolean(slugFromPath || tournamentIdFromUrl),
 		staleTime: 5 * 60_000,
 	});
-	const contextTournament =
-		(slugFromPath
-			? (
-					contextTournamentData as
-						| { items?: Array<{ id: string; name: string; slug: string }> }
-						| undefined
-				)?.items?.[0]
-			: (contextTournamentData as
-					| { id: string; name: string; slug: string }
-					| undefined)) ?? null;
+	// El nombre sale de una query: el servidor la resuelve y el primer render
+	// del cliente no, así que se muestra recién al montar para que la
+	// hidratación coincida. El link se arma con la URL, sin esperar datos.
+	const [mounted, setMounted] = React.useState(false);
+	React.useEffect(() => setMounted(true), []);
+	const contextTournament = !mounted
+		? null
+		: ((slugFromPath
+				? (
+						contextTournamentData as
+							| { items?: Array<{ id: string; name: string; slug: string }> }
+							| undefined
+					)?.items?.[0]
+				: (contextTournamentData as
+						| { id: string; name: string; slug: string }
+						| undefined)) ?? null);
 
-	const competitionHubTo = contextTournament
-		? `/t/${contextTournament.slug}`
+	const competitionHubTo = slugFromPath
+		? `/t/${slugFromPath}`
 		: tournamentIdFromUrl
 			? `/tournaments/${tournamentIdFromUrl}`
 			: "/tournaments";
@@ -245,8 +244,8 @@ export default function Header() {
 				className={cn(
 					"mx-auto flex w-full max-w-[1360px] items-center gap-1.5 rounded-full border px-2 py-1.5 pl-2.5 transition-[background-color,border-color,box-shadow] duration-300",
 					scrolled
-						? "border-border/80 bg-card/90 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.35)]"
-						: "border-border/50 bg-card/65 shadow-[0_8px_30px_-16px_rgba(0,0,0,0.25)]",
+						? "border-border/80 bg-card/90 shadow-lg"
+						: "border-border/50 bg-card/65 shadow-sm",
 					"backdrop-blur-xl",
 				)}
 			>
@@ -255,11 +254,11 @@ export default function Header() {
 					className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full pr-2 no-underline"
 					aria-label="Sports Platform — inicio"
 				>
-					<span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_18px_-8px_var(--primary)]">
+					<span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
 						<Trophy {...DECORATIVE} className="size-4" />
 					</span>
 					{!competitionPath && (
-						<span className="hidden text-sm font-bold tracking-tight text-foreground sm:block">
+						<span className="hidden text-sm font-semibold tracking-tight text-foreground sm:block">
 							Sports Platform
 						</span>
 					)}
@@ -321,7 +320,7 @@ export default function Header() {
 					{isAuthenticated ? (
 						<DropdownMenu>
 							<DropdownMenuTrigger className="h-9 gap-1.5 rounded-full border border-border/70 bg-card pr-2.5 pl-1.5 hover:bg-accent">
-								<span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+								<span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
 									{initials(user?.fullName)}
 								</span>
 								<ChevronDown
@@ -372,11 +371,11 @@ export default function Header() {
 							</Link>
 							<Link
 								to="/auth/register"
-								className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline shadow-[0_8px_24px_-10px_var(--primary)] transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px"
+								className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90"
 							>
 								<UserPlus {...DECORATIVE} className="size-4" />
-								<span className="hidden sm:inline">Empezar gratis</span>
-								<span className="sm:hidden">Empezar</span>
+								<span className="hidden sm:inline">Crear cuenta</span>
+								<span className="sm:hidden">Cuenta</span>
 							</Link>
 						</>
 					)}
@@ -523,7 +522,7 @@ export default function Header() {
 									setMenuOpen(false);
 									logout();
 								}}
-								className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+								className="flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 							>
 								<LogOut {...DECORATIVE} className="size-4 shrink-0" />
 								Salir
@@ -564,7 +563,7 @@ function SheetSection({
 }) {
 	return (
 		<div className="mb-5">
-			<div className="px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+			<div className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">
 				{title}
 			</div>
 			{children}
@@ -592,10 +591,10 @@ function SheetLink({
 			hash={hash}
 			search={search}
 			onClick={onNavigate}
-			className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
+			className="flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground"
 			activeProps={{
 				className:
-					"flex items-center gap-2.5 rounded-2xl px-3 py-2.5 bg-accent text-sm font-semibold text-foreground no-underline",
+					"flex items-center gap-2.5 rounded-md px-3 py-2.5 bg-accent text-sm font-medium text-foreground no-underline",
 			}}
 		>
 			{Icon && <Icon {...DECORATIVE} className="size-4 shrink-0" />}

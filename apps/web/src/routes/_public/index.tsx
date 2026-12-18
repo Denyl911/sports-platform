@@ -16,7 +16,6 @@ import {
 	ShieldCheck,
 	Sparkles,
 	SplitText,
-	SpotlightCard,
 	Swords,
 	Trophy,
 	Users,
@@ -122,13 +121,8 @@ const HERO_BRACKET: BracketMatch[] = [
 
 function LandingPage() {
 	return (
-		<main className="flex-1">
-			<section className="relative isolate overflow-hidden border-b border-border/60">
-				<div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-					<div className="absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(70%_60%_at_50%_-10%,var(--accent),transparent_70%)]" />
-					<div className="absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:56px_56px] opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_72%)]" />
-				</div>
-
+		<div className="flex-1">
+			<section className="relative isolate border-b border-border/60">
 				<div className="page-wrap px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-20">
 					<div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
 						<div>
@@ -138,7 +132,7 @@ function LandingPage() {
 							<SplitText
 								tag="h1"
 								text="Organizá el torneo. Nosotros llevamos el resto."
-								className="display-title max-w-[22ch] text-4xl leading-[1.05] font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl"
+								className="display-title max-w-[22ch] text-4xl leading-[1.05] font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl"
 								textAlign="left"
 								effect="rise"
 								splitType="words"
@@ -153,14 +147,14 @@ function LandingPage() {
 							<div className="mt-8 flex flex-wrap items-center gap-3">
 								<Link
 									to="/auth/register"
-									className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground no-underline shadow-[0_12px_30px_-12px_var(--primary)] transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-primary/90"
+									className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90"
 								>
-									Empezar gratis
+									Crear cuenta
 									<ArrowRight {...DECORATIVE} className="size-4" />
 								</Link>
 								<Link
 									to="/tournaments"
-									className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/70 px-6 text-sm font-semibold text-foreground no-underline backdrop-blur transition-colors hover:bg-accent"
+									className="inline-flex h-11 items-center gap-2 rounded-md border border-border bg-card px-6 text-sm font-medium text-foreground no-underline transition-colors hover:bg-accent"
 								>
 									<Trophy {...DECORATIVE} className="size-4" />
 									Ver torneos
@@ -172,34 +166,23 @@ function LandingPage() {
 						</div>
 
 						<div className="relative">
-							<div
-								aria-hidden
-								className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-primary/10 blur-3xl"
-							/>
-							<SpotlightCard
-								className="rounded-[1.75rem] p-4"
-								spotlightColor="var(--primary)"
-								intensity={0.1}
-							>
+							<div className="rounded-xl border border-border bg-card p-4 shadow-sm">
 								<div className="flex flex-wrap items-center justify-between gap-2 px-1">
-									<span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+									<span className="text-xs font-medium text-muted-foreground">
 										Llave · Eliminación directa
 									</span>
 									<Badge variant="success" className="gap-1.5">
-										<span className="relative flex size-1.5">
-											<span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-											<span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-										</span>
+										<span className="size-1.5 rounded-full bg-chart-2" />
 										En vivo
 									</Badge>
 								</div>
 								<Bracket className="mt-3" matches={HERO_BRACKET} />
-								<div className="mt-2 rounded-xl bg-background/60 px-3 py-2 text-xs">
+								<div className="mt-2 rounded-md bg-muted/60 px-3 py-2 text-xs">
 									<div className="flex items-center justify-between gap-3">
-										<span className="font-semibold text-foreground">
+										<span className="font-medium text-foreground">
 											Final · 2.º tiempo
 										</span>
-										<span className="font-black text-foreground tabular-nums">
+										<span className="font-mono font-semibold text-foreground tabular-nums">
 											1 : 1
 										</span>
 									</div>
@@ -207,7 +190,7 @@ function LandingPage() {
 										Tigres vs Pumas · Cancha 2
 									</p>
 								</div>
-							</SpotlightCard>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -243,22 +226,21 @@ function LandingPage() {
 					/>
 					<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 						{FEATURES.map((feature) => (
-							<SpotlightCard
+							<article
 								key={feature.title}
-								className="h-full rounded-[1.25rem] p-5"
-								spotlightColor="var(--primary)"
-								intensity={0.1}
+								className="h-full rounded-lg border border-border bg-card p-5"
 							>
-								<span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
-									<feature.icon {...DECORATIVE} className="size-5" />
-								</span>
-								<h3 className="mt-4 text-base font-bold text-foreground">
+								<feature.icon
+									{...DECORATIVE}
+									className="size-5 text-muted-foreground"
+								/>
+								<h3 className="mt-4 text-base font-semibold text-foreground">
 									{feature.title}
 								</h3>
 								<p className="mt-1 text-sm text-muted-foreground">
 									{feature.body}
 								</p>
-							</SpotlightCard>
+							</article>
 						))}
 					</div>
 				</section>
@@ -273,12 +255,12 @@ function LandingPage() {
 						{STEPS.map((step, index) => (
 							<div
 								key={step.title}
-								className="rounded-2xl border border-border bg-card p-5"
+								className="rounded-lg border border-border bg-card p-5"
 							>
-								<span className="text-xs font-bold tracking-wider text-primary uppercase">
+								<span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
 									Paso {index + 1}
 								</span>
-								<h3 className="mt-2 text-base font-bold text-foreground">
+								<h3 className="mt-2 text-base font-semibold text-foreground">
 									{step.title}
 								</h3>
 								<p className="mt-1 text-sm text-muted-foreground">
@@ -332,9 +314,9 @@ function LandingPage() {
 					</div>
 				</section>
 
-				<section className="rounded-[2rem] border border-border bg-card/60 px-6 py-10 text-center sm:px-10">
+				<section className="rounded-xl border border-border bg-card px-6 py-10 text-center sm:px-10">
 					<p className="island-kicker">Tu próximo torneo</p>
-					<h2 className="display-title mx-auto mt-2 max-w-2xl text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+					<h2 className="display-title mx-auto mt-2 max-w-2xl text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
 						Creá la competencia y dejá que el fixture se arme solo.
 					</h2>
 					<p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
@@ -344,14 +326,14 @@ function LandingPage() {
 					<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
 						<Link
 							to="/auth/register"
-							className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
+							className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90"
 						>
-							Empezar gratis
+							Crear cuenta
 							<ArrowRight {...DECORATIVE} className="size-4" />
 						</Link>
 						<Link
 							to="/matches"
-							className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-accent"
+							className="inline-flex h-10 items-center gap-2 rounded-md border border-border px-5 text-sm font-medium text-foreground no-underline transition-colors hover:bg-accent"
 						>
 							<Swords {...DECORATIVE} className="size-4" />
 							Ver partidos
@@ -359,7 +341,7 @@ function LandingPage() {
 					</div>
 				</section>
 			</div>
-		</main>
+		</div>
 	);
 }
 
@@ -367,20 +349,18 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
 	return (
 		<div
 			className={cn(
-				"relative flex flex-col rounded-[1.5rem] border bg-card p-6",
-				plan.highlighted
-					? "border-primary/50 shadow-[0_24px_60px_-30px_var(--primary)]"
-					: "border-border",
+				"relative flex flex-col rounded-lg border bg-card p-6",
+				plan.highlighted ? "border-primary/40" : "border-border",
 			)}
 		>
 			{plan.badge && (
 				<Badge className="absolute -top-3 left-6">{plan.badge}</Badge>
 			)}
-			<h3 className="text-base font-bold text-foreground">{plan.name}</h3>
-			<p className="mt-2 text-3xl font-black tracking-tight text-foreground">
+			<h3 className="text-base font-semibold text-foreground">{plan.name}</h3>
+			<p className="mt-2 font-mono text-3xl font-semibold tracking-tight text-foreground tabular-nums">
 				{plan.price}
 				{plan.period && (
-					<span className="text-sm font-medium text-muted-foreground">
+					<span className="font-sans text-sm font-normal text-muted-foreground">
 						{plan.period}
 					</span>
 				)}
@@ -403,7 +383,7 @@ function PricingCard({ plan }: { plan: PricingPlan }) {
 			<Link
 				to="/auth/register"
 				className={cn(
-					"mt-5 inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold no-underline transition-colors",
+					"mt-5 inline-flex h-10 items-center justify-center rounded-md px-4 text-sm font-medium no-underline transition-colors",
 					plan.highlighted
 						? "bg-primary text-primary-foreground hover:bg-primary/90"
 						: "border border-border bg-background text-foreground hover:bg-accent",

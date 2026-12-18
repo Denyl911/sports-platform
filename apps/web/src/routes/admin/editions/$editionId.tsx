@@ -654,7 +654,7 @@ function RegistrationReviewDialog({
 						<div>
 							<Label>Nota para el capitán</Label>
 							<textarea
-								className="demo-textarea mt-1"
+								className="w-full rounded-md border border-border bg-input px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring mt-1"
 								rows={3}
 								value={note}
 								onChange={(event) => setNote(event.target.value)}

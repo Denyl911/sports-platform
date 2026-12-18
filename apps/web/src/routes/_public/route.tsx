@@ -12,7 +12,9 @@ function PublicLayout() {
 	return (
 		<>
 			<Header />
-			<Outlet />
+			<main id="main" className="flex-1 scroll-mt-24">
+				<Outlet />
+			</main>
 			<SiteFooter />
 		</>
 	);

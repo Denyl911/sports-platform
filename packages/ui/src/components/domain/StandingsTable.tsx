@@ -114,7 +114,7 @@ export function StandingsTable({
 									</TableCell>
 									<TableCell>
 										<div className="flex items-center gap-2">
-											<span className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-accent text-[10px] font-black">
+											<span className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-accent text-[10px] font-semibold">
 												{r.team.name.slice(0, 2).toUpperCase()}
 											</span>
 											{renderTeamName ? (
@@ -149,7 +149,7 @@ export function StandingsTable({
 											{r.scoreDifference}
 										</span>
 									</TableCell>
-									<TableCell className="text-center font-black">
+									<TableCell className="text-center font-semibold">
 										{r.points}
 									</TableCell>
 								</TableRow>

@@ -1377,7 +1377,7 @@ function InviteDialog({
 							}
 							disabled={isPending}
 						>
-							{isPending ? "Creando..." : "Crear link"}
+							{isPending ? "Creando…" : "Crear link"}
 						</Button>
 					)}
 				</>
@@ -1487,7 +1487,7 @@ function RegistrationRow({
 		}
 	};
 	return (
-		<div className="demo-list-item flex flex-wrap items-center justify-between gap-2 text-sm">
+		<div className="rounded-lg border border-border bg-accent/60 p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
 			<span className="flex flex-wrap items-center gap-2">
 				{team.name}
 				{groupName ? (

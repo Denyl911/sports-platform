@@ -17,14 +17,16 @@ export function RoleGuard({
 
 	if (isLoading) {
 		return (
-			<div className="demo-center text-sm text-muted-foreground">Cargando…</div>
+			<div className="flex min-h-[calc(100dvh-9rem)] items-center justify-center text-sm text-muted-foreground">
+				Cargando…
+			</div>
 		);
 	}
 	if (!user) return <Navigate to={fallback} />;
 	if (!hasRole(...roles)) {
 		return (
-			<div className="demo-page">
-				<div className="demo-alert-danger">
+			<div className="page-wrap py-8 sm:py-12">
+				<div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-foreground">
 					No tienes permisos para esta sección. Requiere: {roles.join(", ")}
 				</div>
 			</div>

@@ -80,7 +80,7 @@ function ClubDetailPage() {
 		)?.items ?? [];
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			<div className="flex items-center gap-3">
 				{club.logoUrl ? (
 					<img
@@ -89,15 +89,17 @@ function ClubDetailPage() {
 						className="h-14 w-14 rounded-full object-cover"
 					/>
 				) : (
-					<span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-2xl font-black text-foreground">
+					<span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-2xl font-semibold text-foreground">
 						{club.name.charAt(0).toUpperCase()}
 					</span>
 				)}
-				<h1 className="demo-title">{club.name}</h1>
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+					{club.name}
+				</h1>
 			</div>
 
 			<div>
-				<h2 className="demo-section-title mb-2">Equipos</h2>
+				<h2 className="text-lg font-semibold tracking-tight mb-2">Equipos</h2>
 				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					{teams.map((t) => (
 						<Link
@@ -115,7 +117,7 @@ function ClubDetailPage() {
 					))}
 				</div>
 				{teams.length === 0 && (
-					<div className="demo-card flex items-center justify-center gap-2 text-center text-sm">
+					<div className="rounded-lg border border-border bg-card p-5 shadow-sm flex items-center justify-center gap-2 text-center text-sm">
 						<Users {...DECORATIVE} className="size-4 text-muted-foreground" />
 						Este club aún no tiene equipos.
 					</div>

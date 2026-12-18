@@ -63,7 +63,7 @@ export function LiveBadge({
 		<span aria-live="polite">
 			<Badge variant={variant} className="gap-1">
 				{status === "open" ? (
-					<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+					<span className="h-1.5 w-1.5 rounded-full bg-primary" />
 				) : (
 					<StatusIcon {...DECORATIVE} className="size-3.5" />
 				)}
@@ -102,15 +102,18 @@ export function AnimatedScore({
 		pulse === which ? "scale-125 text-primary" : "scale-100 text-foreground";
 
 	return (
-		<div aria-live="polite" className="flex items-baseline gap-3 font-black">
+		<div
+			aria-live="polite"
+			className="flex items-baseline gap-3 font-mono font-semibold tabular-nums"
+		>
 			<span
-				className={`text-5xl transition-all duration-500 ease-out sm:text-6xl ${side("home")}`}
+				className={`text-5xl transition-colors duration-300 ease-out sm:text-6xl ${side("home")}`}
 			>
 				{homeScore}
 			</span>
 			<span className="text-2xl font-bold text-muted-foreground">:</span>
 			<span
-				className={`text-5xl transition-all duration-500 ease-out sm:text-6xl ${side("away")}`}
+				className={`text-5xl transition-colors duration-300 ease-out sm:text-6xl ${side("away")}`}
 			>
 				{awayScore}
 			</span>

@@ -179,13 +179,13 @@ function PlayerDetailPage() {
 	}
 
 	return (
-		<div className="demo-page space-y-6">
-			<h1 className="demo-title">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
+			<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
 				{p.firstName} {p.lastName}
 			</h1>
 
 			<div>
-				<h2 className="demo-section-title mb-3">Planteles</h2>
+				<h2 className="text-lg font-semibold tracking-tight mb-3">Planteles</h2>
 				{rosters.length === 0 ? (
 					<EmptyState
 						icon={UserRound}
@@ -229,7 +229,9 @@ function PlayerDetailPage() {
 			</div>
 
 			<div>
-				<h2 className="demo-section-title mb-3">Partidos con eventos</h2>
+				<h2 className="text-lg font-semibold tracking-tight mb-3">
+					Partidos con eventos
+				</h2>
 				{matches.length === 0 ? (
 					<EmptyState
 						icon={Swords}
@@ -291,7 +293,7 @@ function PlayerMatchCard({
 					<span className="truncate text-sm font-bold">
 						{match.homeTeam?.name ?? "Por definir"}
 					</span>
-					<span className="text-lg font-black tabular-nums text-foreground">
+					<span className="text-lg font-semibold tabular-nums text-foreground">
 						{showScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
 					</span>
 					<span className="truncate text-right text-sm font-bold">

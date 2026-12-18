@@ -109,7 +109,7 @@ export function MatchCard({
 			{...props}
 		>
 			{roundLabel && (
-				<div className="mb-2 text-xs font-bold uppercase tracking-wide text-primary">
+				<div className="mb-2 text-xs font-medium text-muted-foreground">
 					{roundLabel}
 				</div>
 			)}
@@ -117,7 +117,7 @@ export function MatchCard({
 				<TeamMini team={homeTeam} align="left" />
 				<div className="flex flex-col items-center gap-1.5">
 					{showScore ? (
-						<div className="flex items-baseline gap-1 font-black text-foreground">
+						<div className="flex items-baseline gap-1 font-semibold text-foreground">
 							<span className="text-2xl">{homeScore}</span>
 							<span className="text-sm font-bold text-muted-foreground">:</span>
 							<span className="text-2xl">{awayScore}</span>
@@ -167,7 +167,7 @@ function TeamMini({
 				align === "right" && "flex-row-reverse text-right",
 			)}
 		>
-			<div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-xs font-black">
+			<div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-xs font-semibold">
 				{team.logo ? (
 					<img
 						src={team.logo}
@@ -204,11 +204,11 @@ export function LiveScore({
 			)}
 			{...props}
 		>
-			<span className="text-lg font-black">{homeScore}</span>
+			<span className="text-lg font-semibold">{homeScore}</span>
 			<span className="text-xs text-muted-foreground">:</span>
-			<span className="text-lg font-black">{awayScore}</span>
+			<span className="text-lg font-semibold">{awayScore}</span>
 			{status === "in_progress" && (
-				<span className="ml-1 h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+				<span className="ml-1 h-1.5 w-1.5 rounded-full bg-primary" />
 			)}
 		</div>
 	);

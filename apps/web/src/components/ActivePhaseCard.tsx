@@ -37,7 +37,7 @@ export function ActivePhaseCard({
 		<Card className="relative overflow-hidden border-primary/25 bg-primary/5 p-5">
 			<div className="flex flex-wrap items-start justify-between gap-4">
 				<div className="min-w-0">
-					<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+					<p className="m-0 text-xs font-medium text-muted-foreground">
 						Fase actual
 					</p>
 					<h3 className="mt-1 flex items-center gap-2 text-lg font-bold text-foreground">

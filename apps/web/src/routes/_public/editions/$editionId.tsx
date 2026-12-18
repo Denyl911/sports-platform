@@ -204,7 +204,7 @@ function EditionDetailPage() {
 	};
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			<AdminBreadcrumbs pieces={chain} />
 			<TournamentHeader
 				tournament={{
@@ -221,7 +221,9 @@ function EditionDetailPage() {
 					endDate: edition.endDate,
 				}}
 			/>
-			<h1 className="demo-title">{edition.name}</h1>
+			<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+				{edition.name}
+			</h1>
 			<CompetitionNav
 				tournament={{ id: tournament.id, slug: tournament.slug }}
 				edition={{ id: edition.id }}
@@ -231,7 +233,7 @@ function EditionDetailPage() {
 
 			{liveMatches.length > 0 && (
 				<section>
-					<h2 className="demo-section-title mb-2">En vivo</h2>
+					<h2 className="text-lg font-semibold tracking-tight mb-2">En vivo</h2>
 					<div className="grid gap-3 sm:grid-cols-2">
 						{liveMatches.slice(0, 4).map((match) => (
 							<LiveMatchCard
@@ -262,7 +264,7 @@ function EditionDetailPage() {
 			/>
 
 			<div>
-				<h2 className="demo-section-title mb-3">Etapas</h2>
+				<h2 className="text-lg font-semibold tracking-tight mb-3">Etapas</h2>
 				<div className="grid gap-3 sm:grid-cols-2">
 					{orderedStages.map((s) => (
 						<Card
@@ -458,7 +460,7 @@ function RosterSection({
 								{players.map(({ roster: r, player }) => (
 									<div
 										key={r.id}
-										className="demo-list-item flex items-center justify-between gap-2 text-sm"
+										className="rounded-lg border border-border bg-accent/60 p-4 flex items-center justify-between gap-2 text-sm"
 									>
 										<Link
 											to="/players/$playerId"

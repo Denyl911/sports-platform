@@ -32,13 +32,13 @@ function AdminLayout() {
 					<aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border/60 bg-card/40 px-3 py-4 lg:flex">
 						<Link
 							to="/admin"
-							className="mb-4 flex items-center gap-2.5 rounded-2xl px-2 py-1.5 no-underline"
+							className="mb-4 flex items-center gap-2.5 rounded-lg px-2 py-1.5 no-underline"
 						>
-							<span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+							<span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
 								<Trophy {...DECORATIVE} className="size-4" />
 							</span>
 							<span className="min-w-0">
-								<span className="block truncate text-sm font-bold tracking-tight text-foreground">
+								<span className="block truncate text-sm font-semibold tracking-tight text-foreground">
 									Panel
 								</span>
 								<span className="block truncate text-xs text-muted-foreground">
@@ -72,10 +72,10 @@ function AdminLayout() {
 								className="flex items-center gap-2 no-underline lg:hidden"
 								aria-label="Panel de administración"
 							>
-								<span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
+								<span className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground">
 									<Gauge {...DECORATIVE} className="size-4" />
 								</span>
-								<span className="text-sm font-bold tracking-tight text-foreground">
+								<span className="text-sm font-semibold tracking-tight text-foreground">
 									Panel
 								</span>
 							</Link>
@@ -99,7 +99,10 @@ function AdminLayout() {
 							</div>
 						</header>
 
-						<main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+						<main
+							id="main"
+							className="flex-1 scroll-mt-24 px-4 py-6 sm:px-6 lg:px-8"
+						>
 							<AdminMobileNav />
 							<Outlet />
 						</main>

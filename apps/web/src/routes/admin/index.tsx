@@ -104,10 +104,10 @@ function AdminDashboard() {
 		<div className="space-y-8">
 			<div className="flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+					<p className="m-0 text-xs font-medium text-muted-foreground">
 						Administración
 					</p>
-					<h1 className="mt-1 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+					<h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
 						Panel
 					</h1>
 					<p className="mt-2 max-w-2xl text-sm text-muted-foreground">
@@ -170,31 +170,28 @@ function AdminDashboard() {
 								<Link
 									key={c.to}
 									to={c.to}
-									className="group relative block overflow-hidden rounded-[1.5rem] border border-border bg-card p-5 no-underline transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_24px_60px_-30px_var(--primary)]"
+									className="group relative block overflow-hidden rounded-lg border border-border bg-card p-5 no-underline transition-colors hover:border-[color-mix(in_oklab,var(--foreground)_14%,var(--border))]"
 								>
-									<div
-										aria-hidden
-										className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-primary/15 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
-									/>
 									<div className="relative flex items-start justify-between gap-3">
-										<span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
-											<c.icon {...DECORATIVE} className="size-5" />
-										</span>
+										<c.icon
+											{...DECORATIVE}
+											className="size-5 text-muted-foreground"
+										/>
 										<ArrowRight
 											{...DECORATIVE}
-											className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+											className="size-4 text-muted-foreground transition-colors group-hover:text-foreground"
 										/>
 									</div>
-									<h3 className="relative mt-4 text-base font-bold text-foreground">
+									<h3 className="relative mt-4 text-base font-semibold text-foreground">
 										{c.title}
 									</h3>
 									<p className="relative mt-1 text-sm text-muted-foreground">
 										{c.desc}
 									</p>
 									{c.stat != null && (
-										<p className="relative mt-3 text-2xl font-black text-foreground tabular-nums">
+										<p className="relative mt-3 font-mono text-2xl font-semibold text-foreground tabular-nums">
 											<CountUp to={c.stat} duration={1} />{" "}
-											<span className="text-sm font-normal text-muted-foreground">
+											<span className="font-sans text-sm font-normal text-muted-foreground">
 												{c.stat === 1 ? c.statOne : c.statMany}
 											</span>
 										</p>
@@ -270,9 +267,9 @@ function MyMatches({ userId }: { userId: string }) {
 							params={{ matchId: match.id }}
 							className="no-underline"
 						>
-							<div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent/40">
+							<div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/40">
 								<div className="min-w-0">
-									<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+									<p className="m-0 text-xs font-medium text-muted-foreground">
 										{match.tournamentName}
 									</p>
 									<p className="m-0 truncate text-sm font-semibold text-foreground">
@@ -313,13 +310,11 @@ function StatCard({
 	return (
 		<Link
 			to={to}
-			className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 no-underline transition-colors hover:border-primary/35 hover:bg-accent/40"
+			className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 no-underline transition-colors hover:bg-accent/40"
 		>
-			<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-				<Icon {...DECORATIVE} className="size-5" />
-			</span>
+			<Icon {...DECORATIVE} className="size-5 shrink-0 text-muted-foreground" />
 			<span>
-				<span className="block text-2xl leading-none font-black text-foreground tabular-nums">
+				<span className="block font-mono text-2xl leading-none font-semibold text-foreground tabular-nums">
 					{value == null ? "—" : <CountUp to={value} duration={1} />}
 				</span>
 				<span className="mt-1 block text-xs font-medium text-muted-foreground">

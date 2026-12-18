@@ -108,7 +108,7 @@ export function TournamentHeader({
 					</Badge>
 				)}
 			</div>
-			<h2 className="mt-2 text-lg font-black leading-tight text-foreground">
+			<h2 className="mt-2 text-lg font-semibold leading-tight text-foreground">
 				{tournament.name}
 			</h2>
 			{edition && (
@@ -148,7 +148,7 @@ export function VenuePill({
 	return (
 		<div
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full border border-border bg-accent px-3 py-1 text-xs font-bold text-muted-foreground",
+				"inline-flex items-center gap-1.5 rounded-md border border-border bg-accent px-3 py-1 text-xs font-medium text-muted-foreground",
 				className,
 			)}
 			{...props}

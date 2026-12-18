@@ -135,9 +135,9 @@ function buildAdminNav(
 	return groups;
 }
 
-const sidebarActive = "bg-accent font-semibold text-foreground";
+const sidebarActive = "bg-accent font-medium text-foreground";
 const sidebarIdle =
-	"rounded-xl px-3 py-2 text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground";
+	"rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground";
 
 const ADMIN_ONLY = new Set(["/admin/users", "/admin/venues", "/admin/sports"]);
 const ORGANIZER_ONLY = new Set([
@@ -251,7 +251,7 @@ export function AdminSidebar() {
 							type="button"
 							onClick={() => toggle(group.title)}
 							aria-expanded={!userCollapsed}
-							className="flex w-full items-center justify-between gap-2 rounded-lg px-3 pt-3 pb-1.5 text-[10px] font-bold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground"
+							className="flex w-full items-center justify-between gap-2 rounded-md px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
 						>
 							{group.title}
 							{userCollapsed ? (
@@ -314,7 +314,7 @@ export function AdminMobileNav() {
 				<nav className="flex flex-col gap-4">
 					{groups.map((group) => (
 						<div key={group.title}>
-							<div className="px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+							<div className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">
 								{group.title}
 							</div>
 							<div className="flex flex-col gap-0.5">
@@ -328,9 +328,9 @@ export function AdminMobileNav() {
 											to={item.to}
 											search={item.search}
 											onClick={() => setOpen(false)}
-											className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
+											className={`flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
 												itemActive
-													? "bg-accent font-semibold text-foreground"
+													? "bg-accent text-foreground"
 													: "text-muted-foreground hover:bg-accent hover:text-foreground"
 											}`}
 										>

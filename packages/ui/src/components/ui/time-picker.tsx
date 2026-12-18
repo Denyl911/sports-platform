@@ -78,7 +78,7 @@ export function TimePicker({
 					<Popover.Popup className="rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-2xl outline-none">
 						<div className="flex gap-2">
 							<div>
-								<p className="m-0 px-2 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+								<p className="m-0 px-2 pb-1 text-xs font-medium text-muted-foreground">
 									Hora
 								</p>
 								<div
@@ -99,7 +99,7 @@ export function TimePicker({
 								</div>
 							</div>
 							<div>
-								<p className="m-0 px-2 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+								<p className="m-0 px-2 pb-1 text-xs font-medium text-muted-foreground">
 									Minutos
 								</p>
 								<div

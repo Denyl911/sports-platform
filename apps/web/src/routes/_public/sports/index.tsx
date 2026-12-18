@@ -44,11 +44,11 @@ function SportsPage() {
 	).items;
 
 	return (
-		<div className="demo-page space-y-4">
+		<div className="page-wrap py-8 sm:py-12 space-y-4">
 			<BlurText
 				tag="h1"
 				text="Deportes"
-				className="demo-title"
+				className="text-2xl font-semibold tracking-tight sm:text-3xl"
 				animateBy="words"
 			/>
 			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

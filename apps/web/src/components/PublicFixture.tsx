@@ -349,7 +349,7 @@ function PublicMatchCard({
 					<span className="truncate text-sm font-bold">
 						{match.homeTeam?.name ?? "Por definir"}
 					</span>
-					<span className="text-lg font-black tabular-nums text-foreground">
+					<span className="text-lg font-semibold tabular-nums text-foreground">
 						{showScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
 					</span>
 					<span className="truncate text-right text-sm font-bold">

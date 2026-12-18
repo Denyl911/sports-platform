@@ -40,7 +40,7 @@ export function DropdownMenuContent({
 			<Menu.Positioner align={align} sideOffset={sideOffset} className="z-50">
 				<Menu.Popup
 					className={cn(
-						"min-w-52 rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl outline-none transition-[transform,opacity] duration-150 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
+						"min-w-52 rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-lg outline-none transition-[transform,opacity] duration-150 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
 						className,
 					)}
 					{...props}

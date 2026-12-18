@@ -1,5 +1,6 @@
 import { cn } from "@sports/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
+import * as React from "react";
 
 type NavTarget = {
 	id: string;
@@ -29,9 +30,14 @@ export function CompetitionNav({
 	active?: "tournament" | "edition" | "stage" | "matches";
 	className?: string;
 }) {
-	const hash = useRouterState({
+	const rawHash = useRouterState({
 		select: (state) => state.location.hash ?? "",
 	});
+	// El hash no viaja al servidor: usarlo en el primer render haría que el HTML
+	// del servidor y el del cliente difieran. Se aplica al montar.
+	const [mounted, setMounted] = React.useState(false);
+	React.useEffect(() => setMounted(true), []);
+	const hash = mounted ? rawHash : "";
 
 	const targets: NavTarget[] = [
 		{
@@ -89,7 +95,7 @@ export function CompetitionNav({
 					to={target.to}
 					hash={target.hash}
 					className={cn(
-						"inline-flex shrink-0 items-center rounded-full border px-3.5 py-1.5 text-sm font-semibold no-underline transition-colors",
+						"inline-flex shrink-0 items-center rounded-md border px-3.5 py-1.5 text-sm font-medium no-underline transition-colors",
 						isActive(target)
 							? "border-primary/40 bg-primary/10 text-foreground"
 							: "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",

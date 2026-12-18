@@ -88,11 +88,11 @@ function TickerCopy({
 function TickerEntry({ match: m }: { match: MatchWithTeams }) {
 	return (
 		<span className="flex items-center gap-2 pr-8 text-xs whitespace-nowrap">
-			<span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary" />
+			<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
 			<span className="text-muted-foreground">
 				{m.homeTeam?.name ?? "Por definir"}
 			</span>
-			<strong className="font-black tabular-nums text-foreground">
+			<strong className="font-semibold tabular-nums text-foreground">
 				{m.homeScore} : {m.awayScore}
 			</strong>
 			<span className="text-muted-foreground">

@@ -305,7 +305,7 @@ function StageDetailPage() {
 	};
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			<AdminBreadcrumbs pieces={chain} />
 			{tournament && (
 				<TournamentHeader
@@ -339,7 +339,9 @@ function StageDetailPage() {
 				/>
 			)}
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h1 className="demo-title">{stage?.name ?? "Etapa"}</h1>
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+					{stage?.name ?? "Etapa"}
+				</h1>
 				<Badge variant="outline">
 					{stage ? StageTypeLabels[stage.stageType] : "Etapa"}
 				</Badge>
@@ -356,7 +358,7 @@ function StageDetailPage() {
 
 			{liveMatches.length > 0 && (
 				<section>
-					<h2 className="demo-section-title mb-2">En vivo</h2>
+					<h2 className="text-lg font-semibold tracking-tight mb-2">En vivo</h2>
 					<div className="grid gap-3 sm:grid-cols-2">
 						{liveMatches.map((match) => (
 							<LiveMatchCard key={match.id} match={match} />
@@ -367,13 +369,15 @@ function StageDetailPage() {
 
 			{knockout && (
 				<section id="llave" className="scroll-mt-24">
-					<h2 className="demo-section-title mb-2">Llave</h2>
+					<h2 className="text-lg font-semibold tracking-tight mb-2">Llave</h2>
 					<BracketSections items={matches} />
 				</section>
 			)}
 
 			<section id="posiciones" className="scroll-mt-24">
-				<h2 className="demo-section-title mb-2">Tabla de posiciones</h2>
+				<h2 className="text-lg font-semibold tracking-tight mb-2">
+					Tabla de posiciones
+				</h2>
 				<StandingsBoard
 					items={qualifiers}
 					showQualified
@@ -399,7 +403,7 @@ function StageDetailPage() {
 
 			<section id="fixture" className="scroll-mt-24">
 				<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-					<h2 className="demo-section-title">Fixture</h2>
+					<h2 className="text-lg font-semibold tracking-tight">Fixture</h2>
 					<Badge variant="secondary">{matches.length} partidos</Badge>
 				</div>
 				<PublicFixture
@@ -419,7 +423,7 @@ function StageDetailPage() {
 					{registrations.map(({ registration, team }) => (
 						<div
 							key={registration.id}
-							className="demo-list-item flex items-center justify-between gap-2 text-sm"
+							className="rounded-lg border border-border bg-accent/60 p-4 flex items-center justify-between gap-2 text-sm"
 						>
 							<Link
 								to="/teams/$teamId"

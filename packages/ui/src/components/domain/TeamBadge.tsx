@@ -74,7 +74,7 @@ export function ClubLogo({
 					className="h-full w-full rounded-xl object-cover"
 				/>
 			) : (
-				<span className="text-xs font-black">
+				<span className="text-xs font-semibold">
 					{name.slice(0, 2).toUpperCase()}
 				</span>
 			)}

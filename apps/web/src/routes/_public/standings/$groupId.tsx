@@ -247,7 +247,7 @@ function StandingsPage() {
 	];
 
 	return (
-		<div className="demo-page space-y-4">
+		<div className="page-wrap py-8 sm:py-12 space-y-4">
 			<AdminBreadcrumbs pieces={chain} />
 			{tournament && (
 				<TournamentHeader
@@ -282,7 +282,9 @@ function StandingsPage() {
 				/>
 			)}
 			<div className="flex items-center gap-2">
-				<h1 className="demo-title">{group?.name ?? "Tabla de posiciones"}</h1>
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+					{group?.name ?? "Tabla de posiciones"}
+				</h1>
 				<Badge
 					variant={live.isOpen ? "success" : "secondary"}
 					className="gap-1.5"
@@ -305,7 +307,7 @@ function StandingsPage() {
 				)}
 			/>
 			{live.lastError && (
-				<div className="demo-alert-danger text-sm">
+				<div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-foreground text-sm">
 					{live.lastError.message}
 				</div>
 			)}

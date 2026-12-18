@@ -216,10 +216,12 @@ function TeamDetailPage() {
 	);
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			{(editionId || tournamentId) && <AdminBreadcrumbs pieces={chain} />}
 			<div>
-				<h1 className="demo-title">{team.name}</h1>
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+					{team.name}
+				</h1>
 				<div className="mt-2 flex gap-2">
 					<Badge variant="outline" className="gap-1.5">
 						<Building2 {...DECORATIVE} className="size-3.5" />
@@ -231,7 +233,9 @@ function TeamDetailPage() {
 			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
 				<div className="min-w-0 space-y-6">
 					<div>
-						<h2 className="demo-section-title mb-3">Próximos partidos</h2>
+						<h2 className="text-lg font-semibold tracking-tight mb-3">
+							Próximos partidos
+						</h2>
 						{upcoming.length === 0 ? (
 							<EmptyState
 								icon={Swords}
@@ -248,7 +252,9 @@ function TeamDetailPage() {
 					</div>
 
 					<div>
-						<h2 className="demo-section-title mb-3">Resultados</h2>
+						<h2 className="text-lg font-semibold tracking-tight mb-3">
+							Resultados
+						</h2>
 						{results.length === 0 ? (
 							<EmptyState
 								icon={Swords}
@@ -275,7 +281,9 @@ function TeamDetailPage() {
 
 					{standingGroups.length > 0 && (
 						<div>
-							<h2 className="demo-section-title mb-2">Tablas donde aparece</h2>
+							<h2 className="text-lg font-semibold tracking-tight mb-2">
+								Tablas donde aparece
+							</h2>
 							<div className="flex flex-wrap gap-2">
 								{standingGroups.map((groupId) => {
 									const group = groupById.get(groupId);
@@ -354,7 +362,7 @@ function TeamRosterSection({
 
 	return (
 		<div>
-			<h2 className="demo-section-title mb-2">
+			<h2 className="text-lg font-semibold tracking-tight mb-2">
 				Plantel{editionName ? ` en ${editionName}` : " en la edición"}
 			</h2>
 			{items.length === 0 ? (
@@ -369,7 +377,7 @@ function TeamRosterSection({
 						{items.map(({ roster: r, player }) => (
 							<div
 								key={r.id}
-								className="demo-list-item flex items-center justify-between gap-2 text-sm"
+								className="rounded-lg border border-border bg-accent/60 p-4 flex items-center justify-between gap-2 text-sm"
 							>
 								<Link
 									to="/players/$playerId"

@@ -133,7 +133,9 @@ function AdminPlayersPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="demo-title">Jugadores</h1>
+			<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+				Jugadores
+			</h1>
 			{activeTournament && (
 				<p className="m-0 text-sm text-muted-foreground">
 					Torneo activo:{" "}

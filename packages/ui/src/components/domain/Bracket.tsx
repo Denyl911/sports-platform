@@ -124,7 +124,7 @@ export function Bracket({
 		>
 			{rounds.map(([round, ms], roundIndex) => (
 				<div key={round} className="min-w-65 flex-1">
-					<div className="mb-2 text-xs font-bold uppercase tracking-wide text-primary">
+					<div className="mb-2 text-xs font-medium text-muted-foreground">
 						{round}
 					</div>
 					<div className="flex flex-col gap-3">
@@ -164,7 +164,7 @@ export function Bracket({
 										>
 											{m.homeTeam?.name ?? "Por definir"}
 										</span>
-										<span className="font-black tabular-nums">
+										<span className="font-semibold tabular-nums">
 											{sideScore(m, "home")}
 										</span>
 									</div>
@@ -178,7 +178,7 @@ export function Bracket({
 										>
 											{m.awayTeam?.name ?? "Por definir"}
 										</span>
-										<span className="font-black tabular-nums">
+										<span className="font-semibold tabular-nums">
 											{sideScore(m, "away")}
 										</span>
 									</div>

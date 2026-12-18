@@ -31,7 +31,7 @@ export const PRICING_PLANS: PricingPlan[] = [
 			"Fixture, llaves y tabla general",
 			"Marcador en vivo",
 		],
-		cta: "Empezar gratis",
+		cta: "Crear cuenta",
 	},
 	{
 		id: "club",

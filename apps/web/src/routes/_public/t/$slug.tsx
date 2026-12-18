@@ -258,14 +258,14 @@ function TournamentLandingPage() {
 	const following = favorite?.id === tournament.id;
 
 	return (
-		<main className="flex-1">
+		<div className="flex-1">
 			<section className="relative isolate overflow-hidden border-b border-border/60">
 				<div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
 					<div className="absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(70%_60%_at_50%_-10%,var(--accent),transparent_70%)]" />
 				</div>
 				<div className="page-wrap px-4 py-12 sm:px-6 sm:py-16">
 					<p className="island-kicker mb-3">{sportName}</p>
-					<h1 className="display-title max-w-[24ch] text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl">
+					<h1 className="display-title max-w-[24ch] text-4xl font-semibold tracking-tight text-foreground sm:text-6xl">
 						{tournament.name}
 					</h1>
 					<p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
@@ -281,7 +281,7 @@ function TournamentLandingPage() {
 									editionId: activeEdition.id,
 									tournamentId: tournament.id,
 								}}
-								className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground no-underline shadow-[0_12px_30px_-12px_var(--primary)] transition hover:bg-primary/90"
+								className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90"
 							>
 								<Layers {...DECORATIVE} className="size-4" />
 								Ver fase actual
@@ -290,7 +290,7 @@ function TournamentLandingPage() {
 							<Link
 								to="/matches"
 								search={{ tournamentId: tournament.id }}
-								className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground no-underline shadow-[0_12px_30px_-12px_var(--primary)] transition hover:bg-primary/90"
+								className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90"
 							>
 								<Swords {...DECORATIVE} className="size-4" />
 								Fixture del torneo
@@ -299,11 +299,11 @@ function TournamentLandingPage() {
 						<Link
 							to="/matches"
 							search={{ tournamentId: tournament.id }}
-							className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/70 px-6 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-accent"
+							className="inline-flex h-11 items-center gap-2 rounded-md border border-border bg-card px-6 text-sm font-medium text-foreground no-underline transition-colors hover:bg-accent"
 						>
 							Todos los partidos
 						</Link>
-						<span className="inline-flex items-center gap-2.5 rounded-full border border-border bg-card/70 px-4 py-2.5 text-sm font-semibold text-foreground">
+						<span className="inline-flex items-center gap-2.5 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground">
 							<PulseHeart
 								liked={following}
 								onChange={(liked) => {
@@ -523,7 +523,9 @@ function TournamentLandingPage() {
 				</section>
 
 				<section className="space-y-3">
-					<h2 className="demo-section-title">Más del torneo</h2>
+					<h2 className="text-lg font-semibold tracking-tight">
+						Más del torneo
+					</h2>
 					<CollapsibleSection
 						title="Equipos"
 						description="Inscriptos en el torneo."
@@ -542,7 +544,7 @@ function TournamentLandingPage() {
 					</CollapsibleSection>
 				</section>
 			</div>
-		</main>
+		</div>
 	);
 }
 

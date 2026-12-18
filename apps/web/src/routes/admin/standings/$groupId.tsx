@@ -113,9 +113,11 @@ function AdminStandingsPage() {
 	};
 
 	return (
-		<div className="demo-page space-y-6">
+		<div className="page-wrap py-8 sm:py-12 space-y-6">
 			<div className="flex items-center gap-2">
-				<h1 className="demo-title">Standings Admin</h1>
+				<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+					Standings Admin
+				</h1>
 				<Badge variant={live.isOpen ? "success" : "secondary"}>
 					{live.status}
 				</Badge>
@@ -129,7 +131,7 @@ function AdminStandingsPage() {
 				</Button>
 			</div>
 			{live.lastStanding && (
-				<div className="demo-alert text-sm">
+				<div className="rounded-md border border-chart-3/30 bg-chart-3/10 p-4 text-foreground text-sm">
 					Live standing actualizado:{" "}
 					{JSON.stringify(live.lastStanding).slice(0, 120)}
 				</div>

@@ -33,7 +33,7 @@ export function PlayerRow({
 			{...props}
 		>
 			<div className="flex items-center gap-3 min-w-0">
-				<div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-black border border-border">
+				<div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-semibold border border-border">
 					{jerseyNumber ?? "—"}
 				</div>
 				<div className="min-w-0">

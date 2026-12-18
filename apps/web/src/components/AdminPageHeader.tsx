@@ -28,11 +28,11 @@ export function AdminPageHeader({
 		>
 			<div className="min-w-0">
 				{kicker && (
-					<p className="m-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+					<p className="m-0 text-xs font-medium text-muted-foreground">
 						{kicker}
 					</p>
 				)}
-				<h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+				<h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
 					{title}
 				</h1>
 				{description && (

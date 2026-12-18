@@ -112,7 +112,9 @@ function AdminUsersPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="demo-title">Usuarios</h1>
+			<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+				Usuarios
+			</h1>
 			<Card className="p-4">
 				<h3 className="font-bold">Crear usuario (admin)</h3>
 				<form

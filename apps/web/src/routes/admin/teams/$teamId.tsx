@@ -422,7 +422,7 @@ function RosterSection({
 					{roster.map(({ roster: entry, player }) => (
 						<div
 							key={entry.id}
-							className="demo-list-item flex items-center justify-between gap-2 text-sm"
+							className="rounded-lg border border-border bg-accent/60 p-4 flex items-center justify-between gap-2 text-sm"
 						>
 							<span className="flex flex-wrap items-center gap-1">
 								<span>
@@ -553,7 +553,7 @@ function RosterEditDialog({
 						<Input
 							value={position}
 							onChange={(e) => setPosition(e.target.value)}
-							placeholder="DEL / DEF / ..."
+							placeholder="DEL / DEF / …"
 							maxLength={30}
 						/>
 					</div>

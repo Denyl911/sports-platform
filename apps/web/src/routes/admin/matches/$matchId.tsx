@@ -125,7 +125,7 @@ function AdminMatchLivePage() {
 
 	if (!match)
 		return (
-			<div className="demo-center space-y-3 w-full">
+			<div className="flex min-h-[calc(100dvh-9rem)] items-center justify-center space-y-3 w-full">
 				<Skeleton className="mx-auto h-24 w-full max-w-2xl rounded-xl" />
 				<div className="mx-auto grid w-full max-w-2xl grid-cols-2 gap-3">
 					<Skeleton className="h-16 rounded-xl" />
@@ -382,7 +382,7 @@ function ScoreTab({
 				</Button>
 			</div>
 			{live.lastError && (
-				<div className="demo-alert-danger text-sm">
+				<div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-foreground text-sm">
 					WS error: {live.lastError.message}
 				</div>
 			)}
@@ -401,16 +401,14 @@ function ScorePad({
 }) {
 	return (
 		<div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-muted px-5 py-3">
-			<span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-				{title}
-			</span>
-			<span className="text-4xl font-black text-foreground">{score}</span>
+			<span className="text-xs font-medium text-muted-foreground">{title}</span>
+			<span className="text-4xl font-semibold text-foreground">{score}</span>
 			<div className="flex gap-2">
 				<button
 					type="button"
 					aria-label={`Restar gol de ${title}`}
 					onClick={() => onQuick(-1)}
-					className="h-9 w-9 rounded-full border border-border bg-accent text-lg font-black text-muted-foreground hover:bg-card"
+					className="h-9 w-9 rounded-full border border-border bg-accent text-lg font-semibold text-muted-foreground hover:bg-card"
 				>
 					−
 				</button>
@@ -418,7 +416,7 @@ function ScorePad({
 					type="button"
 					aria-label={`Anotar gol de ${title}`}
 					onClick={() => onQuick(1)}
-					className="h-9 w-9 rounded-full border border-primary bg-primary text-lg font-black text-white hover:opacity-90"
+					className="h-9 w-9 rounded-full border border-primary bg-primary text-lg font-semibold text-white hover:opacity-90"
 				>
 					+
 				</button>

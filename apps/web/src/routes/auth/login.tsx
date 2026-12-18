@@ -57,13 +57,15 @@ function LoginPage() {
 	}
 
 	return (
-		<div className="demo-center">
+		<div className="flex min-h-[calc(100dvh-9rem)] items-center justify-center px-4 py-12">
 			<form
 				onSubmit={onSubmit}
-				className="demo-panel w-full max-w-md space-y-4"
+				className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-6 shadow-sm"
 			>
-				<h1 className="demo-title text-2xl">Iniciar sesión</h1>
-				<p className="demo-muted flex items-start gap-1.5 text-sm">
+				<h1 className="text-2xl font-semibold tracking-tight text-foreground">
+					Iniciar sesión
+				</h1>
+				<p className="flex items-start gap-1.5 text-sm text-muted-foreground">
 					<Info {...DECORATIVE} className="mt-0.5 size-4 shrink-0" />
 					<span>Ingresá con el email y la contraseña de tu cuenta.</span>
 				</p>
@@ -72,6 +74,9 @@ function LoginPage() {
 					<Input
 						id="email"
 						type="email"
+						name="email"
+						autoComplete="email"
+						spellCheck={false}
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
 						required
@@ -83,6 +88,8 @@ function LoginPage() {
 					<Input
 						id="password"
 						type="password"
+						name="password"
+						autoComplete="current-password"
 						value={password}
 						onChange={(e) => setPassword(e.target.value)}
 						required
@@ -98,9 +105,9 @@ function LoginPage() {
 					{pending ? "Entrando…" : "Entrar"}
 				</Button>
 				<p className="text-center text-sm text-muted-foreground">
-					¿No tienes cuenta?{" "}
-					<Link to="/auth/register" className="font-bold">
-						Regístrate
+					¿No tenés cuenta?{" "}
+					<Link to="/auth/register" className="font-medium text-foreground">
+						Registrate
 					</Link>
 				</p>
 			</form>
